@@ -201,7 +201,7 @@ class Section(_Part):
 class TerrainObject(_Part):
     """A vector edit of the terrain, applied when the tables are built; the DEM file never changes."""
 
-    kind: Literal["crest_line", "wall", "burn_line", "spillway", "embankment", "channel", "channel_dyke"]
+    kind: Literal["crest_line", "wall", "burn_line", "spillway", "embankment", "channel", "channel_dyke", "breakline"]
     name: str = Field("", description="Name in reports and messages")
     coordinates: list[tuple[float, float]] = Field(description="Polyline vertices in the DEM CRS, m")
     z: list[float] | None = Field(None, description="Crest or invert elevation per vertex, m")

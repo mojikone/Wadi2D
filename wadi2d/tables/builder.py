@@ -48,7 +48,12 @@ class ArrayBed:
 
 @dataclass
 class CrestFaces:
-    """Faces edited by terrain objects, as (ny, nx) grids; NaN means untouched. A wall face is closed."""
+    """Faces edited by terrain objects, as (ny, nx) grids; NaN means untouched. A wall face is closed.
+
+    A breakline face has a row of ``ridge``, its ground pixel by pixel along the face, in the order the table builder
+    walks it (west to east on a north face, north to south on a west face); ``xridge`` and ``yridge`` hold that row,
+    -1 where a face has none. Such a face carries no weir law, not even a natural one.
+    """
 
     xz: np.ndarray
     xlen: np.ndarray
@@ -58,6 +63,9 @@ class CrestFaces:
     yc: np.ndarray
     xwall: np.ndarray | None = None
     ywall: np.ndarray | None = None
+    xridge: np.ndarray | None = None
+    yridge: np.ndarray | None = None
+    ridge: np.ndarray | None = None
 
     @classmethod
     def empty(cls, shape: tuple[int, int]) -> CrestFaces:
@@ -65,6 +73,19 @@ class CrestFaces:
         one = np.ones(shape)
         zero = np.zeros(shape)
         return cls(nan.copy(), one.copy(), zero.copy(), nan.copy(), one.copy(), zero.copy())
+
+    def ridges_of(self, rows: np.ndarray, work: np.ndarray) -> np.ndarray:
+        """The ground profiles of a block of faces, NaN where none, in ``work``; ``NO_RIDGE`` when the block has none."""
+        on = rows >= 0
+        if self.ridge is None or not on.any():
+            return NO_RIDGE
+        work.fill(np.nan)
+        work[on] = self.ridge[rows[on]]
+        return work
+
+
+NO_RIDGE = np.full((1, 1, 1), np.nan)
+"""What ``tile_tables`` gets for a tile with no breakline face: one entry, so it knows to look no further."""
 
 
 @dataclass
@@ -137,6 +158,8 @@ def build_tables(
     w_ftabx = np.zeros((TILE, TILE, rows, 2))
     w_ftaby = np.zeros((TILE, TILE, rows, 2))
     npix = np.full((1, 1), np.nan)
+    _check_ridge(crest, k)
+    w_rx, w_ry = np.empty((TILE, TILE, k)), np.empty((TILE, TILE, k))
     for t in range(1, nt):
         tj, ti = grid.tiles[t]
         j0, i0 = int(tj) * TILE, int(ti) * TILE
@@ -147,9 +170,10 @@ def build_tables(
             npix = np.full(z.shape, np.nan)
             lining(z, npix, j0 * k - 1, i0 * k - 1)
         sl = (slice(j0, j0 + TILE), slice(i0, i0 + TILE))
+        rx, ry = _tile_ridges(crest, sl, w_rx, w_ry)
         tile_tables(
             z, k, TILE, bed.pixel, nman[sl], npix,
-            crest.xz[sl], crest.xlen[sl], crest.yz[sl], crest.ylen[sl],
+            crest.xz[sl], crest.xlen[sl], crest.yz[sl], crest.ylen[sl], rx, ry,
             cfg.face_depth_min, cfg.face_depth_max,
             w_zmin, w_rel, w_hc, w_dtab, w_zfx, w_efx, w_ftabx, w_zfy, w_efy, w_ftaby,
         )  # fmt: skip
@@ -158,8 +182,9 @@ def build_tables(
 
     zbar_g = zmin_g + rel_g
     active = grid.mask
-    fx = _faces(zfx_g, zmin_g, zbar_g, active, 1, crest.xc, cfg.crest_tolerance, crest.xwall)
-    fy = _faces(zfy_g, zmin_g, zbar_g, active, 0, crest.yc, cfg.crest_tolerance, crest.ywall)
+    free_x, free_y = free_of_weir(crest.xridge), free_of_weir(crest.yridge)
+    fx = _faces(zfx_g, zmin_g, zbar_g, active, 1, crest.xc, cfg.crest_tolerance, crest.xwall, free_x)
+    fy = _faces(zfy_g, zmin_g, zbar_g, active, 0, crest.yc, cfg.crest_tolerance, crest.ywall, free_y)
     return GridTables(
         grid, zmin_g, zbar_g, hc, dtab,
         *(grid.to_tiles(a) for a in fx[:4]), efx, grid.to_tiles(fx[4]), ftabx,
@@ -167,10 +192,28 @@ def build_tables(
     )  # fmt: skip
 
 
-def _faces(zf, zmin, zbar, active, axis, crest_c, tol, wall=None):
+def _check_ridge(crest: CrestFaces, k: int) -> None:
+    if crest.ridge is not None and crest.ridge.shape[1] != k:
+        raise ValueError(f"breakline profiles hold {crest.ridge.shape[1]} pixels a face, the grid {k}")
+
+
+def _tile_ridges(crest: CrestFaces, sl, w_rx: np.ndarray, w_ry: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The breakline profiles of one tile's west and north faces, or ``NO_RIDGE``."""
+    if crest.xridge is None:
+        return NO_RIDGE, NO_RIDGE
+    return crest.ridges_of(crest.xridge[sl], w_rx), crest.ridges_of(crest.yridge[sl], w_ry)
+
+
+def free_of_weir(rows: np.ndarray | None) -> np.ndarray | None:
+    """Faces that must carry no weir law, natural or given: those with a breakline profile."""
+    return None if rows is None else rows >= 0
+
+
+def _faces(zf, zmin, zbar, active, axis, crest_c, tol, wall=None, free=None):
     """Invert over zmin and over the mean bed on both sides; closed faces; natural crests.
 
-    ``axis`` 1: x faces, the neighbour is (j, i-1). ``axis`` 0: y faces, the neighbour is (j-1, i).
+    ``axis`` 1: x faces, the neighbour is (j, i-1). ``axis`` 0: y faces, the neighbour is (j-1, i). ``free`` faces get
+    no coefficient at all: a breakline carries the ground, and flow over it is the face's own momentum.
     """
     zmin_n = np.roll(zmin, 1, axis=axis)
     zbar_n = np.roll(zbar, 1, axis=axis)
@@ -185,6 +228,8 @@ def _faces(zf, zmin, zbar, active, axis, crest_c, tol, wall=None):
     natural = open_face & (gl > tol) & (gr > tol)
     cw = np.where(crest_c != 0.0, crest_c, np.where(natural, CRITICAL_WEIR_COEFF, 0.0))
     cw = np.where(open_face, cw, 0.0)
+    if free is not None:
+        cw = np.where(free, 0.0, cw)
     return fl, fr, gl, gr, cw
 
 

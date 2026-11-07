@@ -80,6 +80,14 @@ def _face_table(
 
 
 @njit(cache=True)
+def _raise_to(prof: np.ndarray, ridge: np.ndarray) -> None:
+    """A face's ground lifted to a breakline's, pixel by pixel; a NaN pixel of ``ridge`` lifts nothing."""
+    for q in range(prof.size):
+        if ridge[q] > prof[q]:
+            prof[q] = ridge[q]
+
+
+@njit(cache=True)
 def _lined(pixel_n: float, cell_n: float) -> float:
     """Conveyance of a pixel over what the cell's n gives it."""
     return 1.0 if np.isnan(pixel_n) else cell_n / pixel_n
@@ -97,6 +105,8 @@ def tile_tables(
     xlen: np.ndarray,
     ycrest: np.ndarray,
     ylen: np.ndarray,
+    xridge: np.ndarray,
+    yridge: np.ndarray,
     e_lo: float,
     e_hi: float,
     zmin: np.ndarray,
@@ -116,9 +126,14 @@ def tile_tables(
     Along a face, the ground is the higher of the two pixels that meet there: the face sees a ridge exactly one
     pixel wide, on either side of it, and takes that pixel's lining. ``npix`` is a Manning n per pixel of ``z``, NaN
     where the cell's own n holds; a 1 x 1 array means no pixel is lined.
+
+    ``xridge`` and ``yridge`` are (tile, tile, k) ground profiles of breaklines, NaN where a face has none: the face
+    takes the higher of its own ground and the profile, pixel by pixel. A 1 x 1 x 1 array means no breakline here.
     """
     rows = dtab.shape[2]
     lined = npix.shape[0] > 1
+    ridged_x = xridge.shape[0] > 1
+    ridged_y = yridge.shape[0] > 1
     for j in prange(tile):
         prof = np.empty(k)
         weight = np.ones(k)
@@ -131,6 +146,8 @@ def tile_tables(
                 prof[q] = max(far, near)
                 if lined:
                     weight[q] = _lined(npix[r0 + q, c0 - 1] if far > near else npix[r0 + q, c0], nman[j, i])
+            if ridged_x:
+                _raise_to(prof, xridge[j, i])
             zfx[j, i], efx[j, i] = _face_table(
                 prof, xcrest[j, i], pixel, 1.0 / nman[j, i], weight, xlen[j, i], e_lo, e_hi, ftabx[j, i]
             )
@@ -139,6 +156,8 @@ def tile_tables(
                 prof[q] = max(far, near)
                 if lined:
                     weight[q] = _lined(npix[r0 - 1, c0 + q] if far > near else npix[r0, c0 + q], nman[j, i])
+            if ridged_y:
+                _raise_to(prof, yridge[j, i])
             zfy[j, i], efy[j, i] = _face_table(
                 prof, ycrest[j, i], pixel, 1.0 / nman[j, i], weight, ylen[j, i], e_lo, e_hi, ftaby[j, i]
             )
