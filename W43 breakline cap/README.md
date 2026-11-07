@@ -61,7 +61,7 @@ are not run yet: see "The gate".
 | W8 embankment, diagonal | 0.9895 (main) | 1.0100 | PASS |
 | W36's tests (23), W8's shaped-crest, Block 2 earthworks, mesh and old-job tests (34) | | 57 of 57 | |
 | Full suite | | PENDING | |
-| W36's dock scenario on Bidah, banks as Breaklines | -1.2 % at both dam lines, 21 of 21 | PENDING | |
+| W36's dock scenario on Bidah at 20 m, banks as Breaklines (`log_dock_breaklines_w43.txt` in `W36 breakline faces`) | -1.2 % at both dam lines, steps 5,061 against 4,947; 21 of 21 | **-0.0 % at both** (327.7 against 327.8, 340.2 against 340.3 m3/s), steps 4,947 against 4,947: the banks are a no-op, as the rule says; a line given an elevation field lifts and reads -1.8 %; 21 of 21 | PASS |
 
 ### The parity finding
 

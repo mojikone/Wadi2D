@@ -1,0 +1,43 @@
+    0.0 script loaded
+    4.2 PASS plugin from this checkout D:\Mojtaba\Renardet\Wadi2D\.claude\worktrees\breakline-cap\plugin\wadi2d_qgis\__init__.py
+    4.6 PASS engine found Engine ready.
+    4.6 === 1 the row
+    4.6 PASS a Breaklines layer in Structures ['crest_line', 'wall', 'spillway', 'burn_line', 'breakline', 'embankment', 'channel', 'channel_dyke']
+    4.6 PASS labelled Breaklines Breaklines
+    4.6 PASS with an optional elevation field ['crest_z']
+    4.7 === 2 Bidah at 20 m with no lines
+    4.8 dock says: Starting...
+    6.8 dock says: line P16 crosses no active face
+    7.8 dock says: water stood 7.6 m deep against the domain edge at (432636, 2727270): an edge is a wall, so check the domain polygon there
+   10.9 PASS run without lines finished Finished. line P2 crosses no active face. line P3 crosses no active face. line P4 crosses no active face. line P5 crosses no active face. line P7 crosses no active face. line P9 crosses no active face. line P10 crosses no active face. line P11 crosses no activ
+   10.9 peaks without lines {'P1': 327.8, 'P6': 340.3}
+   10.9 PASS the dam lines in the domain give peaks {'P1': 327.8, 'P6': 340.3}
+   10.9 === 3 suggest, keep the banks
+   10.9 dock says: Reading the ground, its streams and its crests...
+   26.5 PASS suggested Suggested 148 bank lines along 21 thalwegs and 423 crests (420 other crest, 3 dam), from the ground at 5 m. The layer is in editing: delete what is wrong and save it. Use the bank lines as Refinement lines in the Mesh section, where their near_dx, rows and far
+   26.5 PASS banks found 148
+   26.5 PASS bank layer has Z on its vertices LineStringZ
+   26.5 PASS every bank of the file (148, 148)
+   26.5 === 4 the banks as breaklines, no field
+   26.6 dock says: Starting...
+   29.9 dock says: line P16 crosses no active face
+   30.9 dock says: water stood 7.6 m deep against the domain edge at (432636, 2727270): an edge is a wall, so check the domain polygon there
+   35.0 PASS run with breaklines finished Finished. line P2 crosses no active face. line P3 crosses no active face. line P4 crosses no active face. line P5 crosses no active face. line P7 crosses no active face. line P9 crosses no active face. line P10 crosses no active face. line P11 crosses no activ
+   35.0 PASS every line became a breakline (148, 148)
+   35.0 PASS none carries an elevation: the DEM is read 
+   35.0 PASS the engine took them 
+   35.0 peaks with breaklines {'P1': 327.7, 'P10': 0.0, 'P11': 0.0, 'P12': 0.0, 'P13': 0.0, 'P14': 0.0, 'P15': 0.0, 'P16': 0.0, 'P2': 0.0, 'P3': 0.0, 'P4': 0.0, 'P5': 0.0, 'P6': 340.2, 'P7': 0.0, 'P8': 0.1, 'P9': 0.0}
+   35.0 PASS P1 within 3 % of the run with no lines 327.7 against 327.8, -0.0 %
+   35.0 PASS P6 within 3 % of the run with no lines 340.2 against 340.3, -0.0 %
+   35.0 PASS the same cells (71934, 71934)
+   35.0 steps without lines 4947, with 4947
+   35.1 === 5 an elevation field on one line
+   35.2 dock says: Starting...
+   38.2 dock says: line P16 crosses no active face
+   39.2 dock says: water stood 7.6 m deep against the domain edge at (432636, 2727270): an edge is a wall, so check the domain polygon there
+   43.2 PASS run with a field finished Finished. line P2 crosses no active face. line P3 crosses no active face. line P4 crosses no active face. line P5 crosses no active face. line P7 crosses no active face. line P9 crosses no active face. line P10 crosses no active face. line P11 crosses no activ
+   43.2 PASS the line with a value takes it (263.53, 263.53)
+   43.2 PASS the lines without one read the DEM 
+   43.2 peaks with the field {'P1': 321.9, 'P10': 0.0, 'P11': 0.0, 'P12': 0.0, 'P13': 0.0, 'P14': 0.0, 'P15': 0.0, 'P16': 0.0, 'P2': 0.0, 'P3': 0.0, 'P4': 0.0, 'P5': 0.0, 'P6': 334.3, 'P7': 0.0, 'P8': 0.1, 'P9': 0.0}
+   43.3 SUMMARY 21 passed, 0 failed 
+   43.3 DONE
