@@ -103,10 +103,14 @@ __device__ __forceinline__ float face_step(
     if (c != 0.0f) {
         float Ac = A, Wc = W;
         if (c < 0.0f) {
-            // a shaped object's crest may be resolved: the cell before the face has already spent its velocity head
-            const float ua = from_left ? um : up;
+            // the head is the upstream cell's energy, TUFLOW's upstream energy on a breakline face: its velocity from
+            // its other three faces, raw, this face's own over-carried flow left out as D-Flow FM leaves the weir's out.
+            // The gated um/up mirror this face's velocity where the neighbour is exactly still, and a cap fed its
+            // own velocity head binds on nothing; the CPU twin holds exact zeros the GPU does not (W43)
+            const float ua = from_left ? u[k - S] : u[k + S];
+            const float ut = from_left ? 0.5f * (vp[k - S] + vp[k - S + Q_P]) : 0.5f * (vp[k] + vp[k + Q_P]);
             float Tc;
-            face_lookup(eup + 0.5f * ua * ua / P.g, ef[id], ftab + 2 * P.rows * id, Ac, Tc, Wc);
+            face_lookup(eup + 0.5f * (ua * ua + ut * ut) / P.g, ef[id], ftab + 2 * P.rows * id, Ac, Tc, Wc);
         }
         const float qc = fabsf(c) * Ac * sqrtf(Ac / fmaxf(Wc, 1e-9f));
         if (fabsf(qn) > qc) {

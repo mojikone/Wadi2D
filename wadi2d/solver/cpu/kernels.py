@@ -179,10 +179,15 @@ def face_step(
     if c != ZERO:
         area_c, w_c = area, w
         if c < ZERO:
-            # a shaped object's crest may be resolved: the cell before the face has already spent its velocity head
+            # the head is the upstream cell's energy, TUFLOW's upstream energy on a breakline face: its velocity from
+            # its other three faces, raw, this face's own over-carried flow left out as D-Flow FM leaves the weir's out.
+            # The gated um/up mirror this face's velocity where the neighbour is exactly still, and a cap fed its
+            # own velocity head binds on nothing; this twin holds exact zeros the GPU does not (W43)
             c = -c
-            ua = um if from_left else up
-            area_c, _t, w_c = face_lookup(eup + HALF * ua * ua / g, ef[fid], ftab[start : start + 2 * rows], rows)
+            ua = u[k - s] if from_left else u[k + s]
+            ut = HALF * (vp[k - s] + vp[k - s + p]) if from_left else HALF * (vp[k] + vp[k + p])
+            head = eup + HALF * (ua * ua + ut * ut) / g
+            area_c, _t, w_c = face_lookup(head, ef[fid], ftab[start : start + 2 * rows], rows)
         qc = c * area_c * F(np.sqrt(area_c / max(w_c, F(1e-9))))
         if abs(qn) > qc:
             qn = qc if qn > ZERO else -qc
