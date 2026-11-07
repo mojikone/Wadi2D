@@ -62,6 +62,11 @@ one field, the Python or `wadi2d` executable, checked with `wadi2d doctor`. The 
    area-weighted mean of the pixels under its polygon. Tables paste from a spreadsheet. Pick a rain file and the dock says
    what it holds. Area reduction belongs to design storms: a hyetograph or gridded rain is the rain itself.
 5. **Structures.** Line layers. Crest lines and spillways need an elevation: a field, or Z on the vertices.
+   **Breaklines** carry the ground along the line onto the faces they cross, so a road or a bank holds water on cells far
+   wider than it: closed until the level passes the ground, then the ordinary flow of the face, with no weir law. The
+   ground is the DEM along the line, with every other structure's edit applied; an elevation field, if chosen, overrides
+   it line by line, and Z on the vertices is not read. **Nothing caps the flow over one**: a thin crest overtopped as a
+   breakline passes about three times critical flow (`W36`), so a dam or a weir that is overtopped belongs in Crest lines.
    Embankments, channels and channels with dykes rebuild the ground along the line (section below). **Preview terrain**
    shows the result on the map in seconds, without a run.
 6. **Boundaries.** One line layer holds them all. The table lists each line with its kind and value, editable, and needs no fields in the layer; a value starts from the default of its kind. Kind and Value above it set every line you have not touched. If the layer has fields named `kind` and `value`, each line starts from its own; a `name` field names the row. Click a row to flash its line on the map.

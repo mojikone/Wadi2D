@@ -69,8 +69,12 @@ PREFERRED_DX = 20.0
 SECONDS_PER_HOUR = 3600.0
 MINUTES_PER_HOUR = 60.0
 COORDINATE_DECIMALS = 3
-STRUCTURE_KINDS = ("crest_line", "wall", "spillway", "burn_line", *SHAPED_KINDS)
+STRUCTURE_KINDS = ("crest_line", "wall", "spillway", "burn_line", "breakline", *SHAPED_KINDS)
 ELEVATED_KINDS = ("crest_line", "spillway")
+DEM_KINDS = ("breakline",)
+"""Lines the engine reads the DEM along unless a field gives the elevation: Z on a layer's vertices is not used. The
+suggested breaklines carry Z read on a coarser grid and drawn straight between simplified vertices, which W26 found
+stands above the ground between them."""
 GROUND_KINDS = ("burn_line", *SHAPED_KINDS)
 """Objects that change the ground, so a preview has something to show."""
 HMS_KEYS = ("basin", "met", "control")
@@ -337,7 +341,7 @@ def _object(kind: str, feature: Feature) -> dict:
     constant = feature.properties.get("crest_z")
     if constant is not None:
         entry["z_constant"] = constant
-    elif feature.vertex_z() is not None:
+    elif feature.vertex_z() is not None and kind not in DEM_KINDS:
         entry["z"] = feature.vertex_z()
     for key in ("coefficient", "length"):
         if feature.properties.get(key) is not None:
