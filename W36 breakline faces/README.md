@@ -7,7 +7,8 @@ Bidah at 10 and 20 m and on Faydh 01 at 10 m (-1.3, -2.2, -2.4 %), and lose 11.1
 and on a gorge wall that is ground far above the face: at Faydh 20 m half the faces rise more than 0.5 m, a tenth more
 than 4.3 m. Lifting only where the line is a ridge brings all four within 0.3 % of no lines, which also shows a bank on a
 slope is no ridge and a breakline there adds nothing. And nothing caps the flow over a breakline: a thin crest overtopped
-in a flume passes 2.6 to 3.8 times critical flow. Old jobs: 750 of 750 fingerprint items identical to `main`.
+in a flume passes 2.6 to 3.8 times critical flow. Old jobs: 750 of 750 fingerprint items identical to `main`. Full suite
+1,816 of 1,816 (29 new: 13 terrain, 8 solver with the GPU, 2 old-job hashes, 6 plugin); through the real dock 21 of 21.
 
 ## [PRESERVE-CHECK]
 
