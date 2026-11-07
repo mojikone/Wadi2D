@@ -60,6 +60,7 @@ are not run yet: see "The gate".
 | W8 embankment, straight, against critical along its length | 0.9622 (main) | 0.9627 | PASS |
 | W8 embankment, diagonal | 0.9895 (main) | 1.0100 | PASS |
 | W36's tests (23), W8's shaped-crest, Block 2 earthworks, mesh and old-job tests (34) | | 57 of 57 | |
+| W36's old-jobs fingerprint, today's `main` against this branch, both after the phantom-series change (`W36 breakline faces/old_jobs_base_2b657f7.json`, `old_jobs_cap_c782214.json`) | | **662 of 662 items identical** on all eight jobs, the every-kind jobs with embankments and channel dykes on the CPU and the GPU and the shaped crest on a mesh included: the altered head moves no recorded result | PASS |
 | Full suite on the branch (`--ignore=tests/dock`) | W36: 1,816 of 1,816 | 1,876 collected, none failed | PASS |
 | W36's dock scenario on Bidah at 20 m, banks as Breaklines (`log_dock_breaklines_w43.txt` in `W36 breakline faces`) | -1.2 % at both dam lines, steps 5,061 against 4,947; 21 of 21 | **-0.0 % at both** (327.7 against 327.8, 340.2 against 340.3 m3/s), steps 4,947 against 4,947: the banks are a no-op, as the rule says; a line given an elevation field lifts and reads -1.8 %; 21 of 21 | PASS |
 
