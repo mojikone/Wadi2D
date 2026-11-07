@@ -1,0 +1,10 @@
+{
+ "steps": [
+  600,
+  600
+ ],
+ "max_depth_difference_m": 2.650544047355652e-05,
+ "max_qy_difference_m3s": 8.422043174505234e-05,
+ "max_qy_m3s": 0.011279517784714699,
+ "outside_depth_max_m": 0.23298288881778717
+}

@@ -1,0 +1,18 @@
+{
+ "bidah 10 m": {
+  "share": -0.012606933813597565,
+  "pass": true
+ },
+ "bidah 20 m": {
+  "share": -0.021760090431544477,
+  "pass": true
+ },
+ "faydh 10 m": {
+  "share": -0.023791861240827217,
+  "pass": true
+ },
+ "faydh 20 m": {
+  "share": -0.11075813139927093,
+  "pass": false
+ }
+}

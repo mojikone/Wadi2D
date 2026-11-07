@@ -1,0 +1,24 @@
+{
+ "backend": "gpu",
+ "still_over_the_road": {
+  "level": 102.0,
+  "max_u": 0.0,
+  "max_v": 0.0,
+  "volume_change": 0.0,
+  "max_level_change_m": 0.0
+ },
+ "still_against_the_road": {
+  "level": 95.0,
+  "max_u": 3.7498621168197133e-06,
+  "max_v": 4.32464003097266e-06,
+  "volume_change": 6.289988530028268e-10,
+  "max_level_change_m": 7.62939453125e-06
+ },
+ "banks": {
+  "levee_top_m": 101.0,
+  "spill_level_with_lines_m": 101.00980520248413,
+  "outside_at_end_m3": 7765.204501152039,
+  "spill_level_without_lines_m": 99.0,
+  "bed_m": 99.0
+ }
+}
