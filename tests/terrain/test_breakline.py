@@ -1,4 +1,5 @@
-"""A breakline's faces: the ground along the line, closed until passed, and no weir law (W36).
+"""A breakline's faces: the ground along the line where the line is a ridge, closed until passed, then capped
+at critical flow on the energy head (W36; the ridge rule and the cap of W43).
 
 The bed is 1 m pixels on a 10 m grid whose origin is one padding cell west and north of (0, 320): pixel column c holds
 x = c - 10 + 0.5, so a ridge drawn on x = 165.5 sits in pixel column 175, in the middle of the cells 160 to 170.
@@ -23,6 +24,8 @@ RIDGE = 2.0
 """Height of the ridge above the plain, m."""
 NORTH_SOUTH = [(165.5, 300.0), (165.5, 20.0)]
 CFG = Terrain()
+LIFT_ALL = Terrain(breakline_ridge_cells=0.0)
+"""Every pixel to the line's ground, ridge or not: W36 as built, for the tests of the profile machinery."""
 
 
 def ridged_bed(column: int = 175, height: float = RIDGE) -> ArrayBed:
@@ -32,13 +35,13 @@ def ridged_bed(column: int = 175, height: float = RIDGE) -> ArrayBed:
     return ArrayBed(z, 1.0)
 
 
-def edits_of(objects, bed: ArrayBed):
+def edits_of(objects, bed: ArrayBed, cfg: Terrain = CFG):
     grid = grid_of()
-    return apply_objects(grid, objects, 1.0, CFG, Ground(bed, grid.x0, grid.y0)), grid
+    return apply_objects(grid, objects, 1.0, cfg, Ground(bed, grid.x0, grid.y0)), grid
 
 
-def tables_of(objects, bed: ArrayBed):
-    edits, grid = edits_of(objects, bed)
+def tables_of(objects, bed: ArrayBed, cfg: Terrain = CFG):
+    edits, grid = edits_of(objects, bed, cfg)
     return build_tables(grid, bed, Tables(), 0.03, edits.crest, edits.edit, edits.lining), edits.crest, grid
 
 
@@ -59,10 +62,35 @@ def test_a_ridge_inside_a_cell_closes_the_faces_beside_it_up_to_its_top():
     # the invert of each line face is the ridge top: its depth over the lower cell's lowest point is the ridge height
     np.testing.assert_allclose(fl[rows, column] + zmin[rows, column - 1], GROUND + RIDGE)
     assert np.all(fl0[rows, column] + zmin[rows, column - 1] == GROUND)  # the cell edge alone sees the plain
+    # the cap: negative, so the kernel reads the energy head, as it does on a shaped crest
+    assert np.all(west_faces(with_line, "cwx")[rows, column] == -CRITICAL_WEIR_COEFF)
+
+
+def test_without_the_cap_the_faces_carry_no_weir_law():
+    with_line, crest, _grid = tables_of([obj("breakline", NORTH_SOUTH)], ridged_bed(), Terrain(breakline_cap=False))
+    column = round((165.5 - grid_of().x0) / grid_of().dx)
+    rows = np.nonzero(crest.xridge[:, column] >= 0)[0]
+    assert rows.size == 28
     assert np.all(west_faces(with_line, "cwx")[rows, column] == 0.0)
 
 
-def test_the_faces_carry_no_weir_law_not_even_a_natural_one():
+def test_a_bank_on_a_slope_is_no_ridge_and_lifts_nothing():
+    # a plane rising 1 % east: the ground half a cell east of the line stands above the line, so nothing is lifted
+    # and every table is the one without the line (W36's finding, now the rule)
+    grid = grid_of()
+    ny, nx = grid.shape[0] * 10, grid.shape[1] * 10
+    x = grid.x0 + np.arange(nx) + 0.5
+    rising = ArrayBed(np.tile(GROUND + 0.01 * x, (ny, 1)), 1.0)
+    with_line, crest, _grid = tables_of([obj("breakline", NORTH_SOUTH)], rising)
+    without = build_tables(grid, rising, Tables(), 0.03)
+    assert crest.ridge is None and not np.any(crest.xridge >= 0)
+    for name in ("flx", "frx", "efx", "cwx", "ftabx", "fly", "cwy"):
+        np.testing.assert_array_equal(getattr(with_line, name), getattr(without, name), err_msg=name)
+    _lifted, crest_all, _grid = tables_of([obj("breakline", NORTH_SOUTH)], rising, LIFT_ALL)
+    assert crest_all.ridge is not None  # W36 as built would have walled the slope
+
+
+def test_the_faces_carry_the_energy_cap_not_the_natural_depth_cap():
     # a ridge exactly on a cell edge is a natural crest without the line, and no crest at all with it
     edge = 170 + 10  # pixel column just east of x = 170, the cell edge the line snaps to
     bed = ridged_bed(edge)
@@ -72,7 +100,7 @@ def test_the_faces_carry_no_weir_law_not_even_a_natural_one():
     column = round((170.0 - grid.x0) / grid.dx)
     rows = np.nonzero(crest.xridge[:, column] >= 0)[0]
     assert np.all(west_faces(without, "cwx")[rows, column] == pytest.approx(CRITICAL_WEIR_COEFF))
-    assert np.all(west_faces(with_line, "cwx")[rows, column] == 0.0)
+    assert np.all(west_faces(with_line, "cwx")[rows, column] == -CRITICAL_WEIR_COEFF)
     np.testing.assert_array_equal(west_faces(with_line, "flx"), west_faces(without, "flx"))
 
 
@@ -117,8 +145,8 @@ def test_a_profile_follows_the_ground_pixel_by_pixel_whichever_way_the_line_was_
     rising = ArrayBed(np.tile(GROUND + 0.01 * x, (ny, 1)), 1.0)  # rising 1 % east
     east_west = [(300.0, 165.5), (20.0, 165.5)]
     west_east = east_west[::-1]
-    a = apply_objects(grid, [obj("breakline", east_west)], 1.0, CFG, Ground(rising, grid.x0, grid.y0)).crest
-    b = apply_objects(grid, [obj("breakline", west_east)], 1.0, CFG, Ground(rising, grid.x0, grid.y0)).crest
+    a = apply_objects(grid, [obj("breakline", east_west)], 1.0, LIFT_ALL, Ground(rising, grid.x0, grid.y0)).crest
+    b = apply_objects(grid, [obj("breakline", west_east)], 1.0, LIFT_ALL, Ground(rising, grid.x0, grid.y0)).crest
     assert a.ridge.shape == b.ridge.shape
     rows_a = a.ridge[a.yridge[a.yridge >= 0]]
     rows_b = b.ridge[b.yridge[b.yridge >= 0]]
@@ -140,7 +168,7 @@ def test_face_stations_split_each_stretch_evenly_in_the_builders_order():
 
 def test_the_length_factor_stays_one_on_a_diagonal():
     diagonal = obj("breakline", [(20.0, 300.0), (300.0, 20.0)])
-    crest = edits_of([diagonal], ridged_bed())[0].crest
+    crest = edits_of([diagonal], ridged_bed(), LIFT_ALL)[0].crest
     assert np.all(crest.xlen == 1.0)
     assert np.all(crest.ylen == 1.0)
     assert (crest.xridge >= 0).sum() > 20 and (crest.yridge >= 0).sum() > 20
@@ -169,11 +197,11 @@ def test_two_breaklines_never_join_but_one_joins_a_crest_line():
     # two banks ending two cells apart would close the channel between them if they joined
     left = obj("breakline", [(150.0, 300.0), (150.0, 100.0)])
     right = obj("breakline", [(170.0, 300.0), (170.0, 100.0)])
-    crest = edits_of([left, right], flat_bed())[0].crest
+    crest = edits_of([left, right], flat_bed(), LIFT_ALL)[0].crest
     assert not np.any(crest.yridge >= 0)  # no face runs across between them
     alone = south_end(crest, 150.0)
     dam = obj("crest_line", [(100.0, 85.0), (300.0, 85.0)], z_constant=103.0)
-    crest = edits_of([left, dam], flat_bed())[0].crest
+    crest = edits_of([left, dam], flat_bed(), LIFT_ALL)[0].crest
     assert south_end(crest, 150.0) == alone + 1  # walked on past its own end to meet the dam
 
 
@@ -212,8 +240,9 @@ def test_a_mesh_takes_the_same_faces_as_the_uniform_grid():
     flx = quad.from_tiles(tables.flx[: quad.ntiles])
     zmin = tables.zmin
     np.testing.assert_allclose(flx[rows, column] + zmin[rows, column - 1], GROUND + RIDGE)
-    assert np.all(quad.from_tiles(tables.cwx[: quad.ntiles])[rows, column] == 0.0)
-    coarse = obj("breakline", [(1000.0, 620.0), (1000.0, 20.0)])
+    assert np.all(quad.from_tiles(tables.cwx[: quad.ntiles])[rows, column] == -CRITICAL_WEIR_COEFF)
+    z[:, 1000 + 10] = GROUND + RIDGE  # a ridge under the line: the rule lifts only a ridge, and a lifted face
+    coarse = obj("breakline", [(1000.5, 620.0), (1000.5, 20.0)])  # in a coarse tile is refused
     edits = apply_objects(quad, [coarse], 1.0, CFG, Ground(bed, quad.x0, quad.y0))
     with pytest.raises(ValueError, match="coarse tiles"):
         build_quad_tables(quad, bed, Tables(), 0.03, edits.crest)

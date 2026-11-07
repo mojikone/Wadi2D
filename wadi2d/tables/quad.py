@@ -31,7 +31,7 @@ def _opening(zf, zmin_a, zbar_a, zmin_b, zbar_b, open_face, tol, crest_c=None, f
     # a negative coefficient is a shaped crest, which reads the energy head: it is a crest, not an absence of one
     cw = np.where(given != 0.0, given, np.where(natural, CRITICAL_WEIR_COEFF, 0.0))
     cw = np.where(open_face, cw, 0.0)
-    return fl, fr, gl, gr, cw if free is None else np.where(free, 0.0, cw)
+    return fl, fr, gl, gr, cw if free is None else np.where(free & (given == 0.0), 0.0, cw)
 
 
 def _coarse_cells(row: np.ndarray) -> np.ndarray:

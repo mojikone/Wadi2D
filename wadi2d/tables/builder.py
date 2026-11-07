@@ -52,7 +52,8 @@ class CrestFaces:
 
     A breakline face has a row of ``ridge``, its ground pixel by pixel along the face, in the order the table builder
     walks it (west to east on a north face, north to south on a west face); ``xridge`` and ``yridge`` hold that row,
-    -1 where a face has none. Such a face carries no weir law, not even a natural one.
+    -1 where a face has none. Such a face carries no natural weir law: only the coefficient the breakline gave it, the
+    critical-flow cap on the energy head, or none.
     """
 
     xz: np.ndarray
@@ -205,7 +206,7 @@ def _tile_ridges(crest: CrestFaces, sl, w_rx: np.ndarray, w_ry: np.ndarray) -> t
 
 
 def free_of_weir(rows: np.ndarray | None) -> np.ndarray | None:
-    """Faces that must carry no weir law, natural or given: those with a breakline profile."""
+    """Faces that must carry no natural weir law: those with a breakline profile, whose own coefficient stands."""
     return None if rows is None else rows >= 0
 
 
@@ -213,7 +214,7 @@ def _faces(zf, zmin, zbar, active, axis, crest_c, tol, wall=None, free=None):
     """Invert over zmin and over the mean bed on both sides; closed faces; natural crests.
 
     ``axis`` 1: x faces, the neighbour is (j, i-1). ``axis`` 0: y faces, the neighbour is (j-1, i). ``free`` faces get
-    no coefficient at all: a breakline carries the ground, and flow over it is the face's own momentum.
+    no natural crest: a breakline face keeps the coefficient it was given, the cap or none.
     """
     zmin_n = np.roll(zmin, 1, axis=axis)
     zbar_n = np.roll(zbar, 1, axis=axis)
@@ -229,7 +230,7 @@ def _faces(zf, zmin, zbar, active, axis, crest_c, tol, wall=None, free=None):
     cw = np.where(crest_c != 0.0, crest_c, np.where(natural, CRITICAL_WEIR_COEFF, 0.0))
     cw = np.where(open_face, cw, 0.0)
     if free is not None:
-        cw = np.where(free, 0.0, cw)
+        cw = np.where(free & (crest_c == 0.0), 0.0, cw)
     return fl, fr, gl, gr, cw
 
 

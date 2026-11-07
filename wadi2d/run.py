@@ -208,6 +208,16 @@ def grid_window(cfg: RunConfig, bed: RasterBed) -> GridWindow:
     return bed.snap(extent, cfg.grid.dx)
 
 
+BREAKLINE_SETTINGS = ("breakline_ridge_cells", "breakline_cap")
+"""Terrain settings that touch only breakline faces: a job without a breakline keeps its cache key and its hash."""
+
+
+def _breakline_settings(t) -> list:
+    if not any(o.kind == "breakline" for o in t.objects):
+        return []
+    return [getattr(t, name) for name in BREAKLINE_SETTINGS]
+
+
 def grid_key(cfg: RunConfig, bed: RasterBed, window: GridWindow) -> str:
     """Hash of everything the tables depend on."""
     limit = cfg.grid.content_hash_limit_mb
@@ -233,6 +243,7 @@ def grid_key(cfg: RunConfig, bed: RasterBed, window: GridWindow) -> str:
                 t.crest_eased_ratio,
                 t.crest_resolved_ratio,
                 t.crest_eased_coefficient,
+                *_breakline_settings(t),
             ],
             "tables": cfg.tables.model_dump(),
             "manning": t.manning,
@@ -275,6 +286,9 @@ def job_hash(cfg: RunConfig) -> str:
     if not cfg.dam_levels:
         data.pop("dam_levels")
     _drop_point_entries(data["hydrology"])
+    if not _breakline_settings(cfg.terrain):
+        for name in BREAKLINE_SETTINGS:
+            data["terrain"].pop(name)
     limit = cfg.grid.content_hash_limit_mb
     files = {}
     for part, name in PATH_FIELDS:

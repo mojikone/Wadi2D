@@ -24,9 +24,11 @@ PLAIN, BED, LEVEE = 100.0, 99.0, 101.0
 """The bank case: floodplain, channel bed and the top of the two levees, m."""
 
 
-def tables_for(tg: TileGrid, z: np.ndarray, lines: list[TerrainObject], n: float = 0.03):
+def tables_for(
+    tg: TileGrid, z: np.ndarray, lines: list[TerrainObject], n: float = 0.03, cfg: Terrain | None = None
+):
     bed = ArrayBed(z, DX / K)
-    edits = apply_objects(tg, lines, DX / K, Terrain(), Ground(bed, tg.x0, tg.y0))
+    edits = apply_objects(tg, lines, DX / K, cfg or Terrain(), Ground(bed, tg.x0, tg.y0))
     return build_tables(tg, bed, Tables(), n, edits.crest, edits.edit, edits.lining)
 
 
@@ -127,7 +129,7 @@ def test_without_the_lines_the_same_levees_hold_nothing():
     assert leaked < BED + 0.3
 
 
-def flume(way: str, head: float = 1.0) -> float:
+def flume(way: str, head: float = 1.0, cap: bool = True) -> float:
     """Unit discharge over a crest 3 m high across a flume, as a share of critical flow for the energy head."""
     crest, ny, nx = 3.0, 4, 80
     tg = TileGrid.from_mask(np.ones((ny, nx), bool), 0.0, 0.0, DX)
@@ -136,7 +138,7 @@ def flume(way: str, head: float = 1.0) -> float:
     z = np.zeros((tg.shape[0] * K, tg.shape[1] * K))
     on_face = [(x_face, tg.y0), (x_face, tg.y0 - 400.0)]
     lines = [TerrainObject(kind=way, coordinates=on_face, z_constant=crest)]
-    tables = tables_for(tg, z, lines, n=0.012)
+    tables = tables_for(tg, z, lines, n=0.012, cfg=Terrain(breakline_cap=cap))
     m = Model(tables, Numerics(cfl=0.4), "cpu")
     level = crest + head
     up = np.zeros(tg.shape, bool)
@@ -157,11 +159,12 @@ def flume(way: str, head: float = 1.0) -> float:
     return q / (CRITICAL_WEIR_COEFF * energy**1.5)
 
 
-def test_overtopping_a_breakline_is_not_capped_at_critical_flow():
-    # W36's number of record: a thin crest carried as a breakline passes about 2.9 times critical flow at 1 m of head,
-    # because nothing caps it; the same face as a crest line passes critical flow
-    assert flume("breakline") == pytest.approx(2.92, rel=0.03)
+def test_overtopping_a_breakline_is_capped_at_critical_flow_as_a_crest_line_is():
+    # the cap, TUFLOW HPC's way (his word of 2026-11-07): a thin crest carried as a breakline passes critical flow
+    # for the upstream energy head, as the same face does as a crest line; without the cap, W36's 2.9 times that
+    assert flume("breakline") == pytest.approx(1.0, rel=0.03)
     assert flume("crest_line") == pytest.approx(0.99, rel=0.03)
+    assert flume("breakline", cap=False) == pytest.approx(2.92, rel=0.03)
 
 
 @pytest.mark.gpu

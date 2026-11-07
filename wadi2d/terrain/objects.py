@@ -239,11 +239,12 @@ class Shaped:
 
 @TERRAIN_OBJECTS.register("breakline")
 class Breakline:
-    """Faces that carry the ground along a line: closed until the level passes it, then ordinary flow, no weir law.
+    """Faces that carry the ground of a line where the line is a ridge: closed until the level passes it, then capped
+    at critical flow on the upstream energy head, as TUFLOW HPC caps its breakline faces (``terrain.breakline_cap``).
 
-    It runs last, so the ground it reads carries every pixel edit and it never takes a face another object holds. Its
-    length factor stays 1: flow through a staircase face is that face's own momentum, which sums to the flow across the
-    line on any staircase, where a weir law needs the true length.
+    Where the line is no ridge (``terrain.breakline_ridge_cells``), a bank on a slope, it lifts nothing and its faces
+    stay ordinary faces. It runs last, so the ground it reads carries every pixel edit and it never takes a face another
+    object holds. Its length factor stays 1, as TUFLOW's: each face caps on its own width.
     """
 
     phase = 3
@@ -256,8 +257,10 @@ class Breakline:
         if st.size == 0:
             return
         k = round(target.grid.dx / target.pixel)
-        profiles = ridge_profiles(obj, st, k, target.grid.dx, target.ground)
-        lay_ridges(target.crest, target.ridges, st, profiles)
+        cfg = target.cfg
+        profiles = ridge_profiles(obj, st, k, target.grid.dx, target.ground, cfg.breakline_ridge_cells)
+        cap = -CRITICAL_WEIR_COEFF if cfg.breakline_cap else 0.0  # negative: the kernel reads the energy head
+        lay_ridges(target.crest, target.ridges, st, profiles, cap)
 
     def pixels(self, _obj, _grid, _pixel, _cfg) -> PixelEdit | None:
         return None

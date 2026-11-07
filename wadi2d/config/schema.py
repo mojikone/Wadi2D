@@ -279,6 +279,21 @@ class Terrain(_Part):
         description="A crest face this close to a spillway line carries the spillway, cells",
     )
     burn_pixels: int = Field(2, ge=1, le=64, description="Burn width when an object gives none, DEM pixels")
+    breakline_ridge_cells: float = Field(
+        0.5,
+        ge=0.0,
+        le=5.0,
+        description="A breakline lifts a face pixel only where its ground stands above the ground this many cells out "
+        "on both sides of the line: a road, levee or dyke crest lifts its faces, a bank on a slope lifts nothing. A "
+        "breakline reflects high ground, it is not a barrier (his rule of 2026-11-07); W36's diagnostic of this rule "
+        "kept four bank cases within 0.3 % of no lines. 0 lifts every pixel to the line's ground, as W36 was built",
+    )
+    breakline_cap: bool = Field(
+        True,
+        description="A lifted breakline face passes at most critical flow on the upstream energy head, as TUFLOW HPC "
+        "caps its breakline faces; drowned, the face's own momentum governs. False leaves the face uncapped, which "
+        "passes 2.6 to 3.8 x critical flow over a free overfall (W36)",
+    )
     spillway_stretch: float = Field(
         1.5, ge=1.0, le=20.0, description="A spillway longer than its drawn line by this ratio gets a warning"
     )
