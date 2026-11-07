@@ -1,0 +1,26 @@
+{
+ "backend": "cpu",
+ "still_over_the_road": {
+  "level": 102.0,
+  "max_u": 0.0,
+  "max_v": 0.0,
+  "volume_change": 0.0,
+  "max_level_change_m": 0.0
+ },
+ "still_against_the_road": {
+  "level": 95.0,
+  "max_u": 2.478352826074115e-06,
+  "max_v": 2.1183182070672046e-06,
+  "volume_change": -5.175306849736216e-10,
+  "max_level_change_m": 2.86102294921875e-06
+ },
+ "banks": {
+  "levee_top_m": 101.0,
+  "spill_level_with_lines_m": 101.00980520248413,
+  "outside_at_end_m3": 7765.204548835754,
+  "spill_level_without_lines_m": 99.0,
+  "bed_m": 99.0
+ },
+ "flume_ratio_breakline": 2.9258615130653745,
+ "flume_ratio_crest_line": 0.9860029293954956
+}

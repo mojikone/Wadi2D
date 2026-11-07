@@ -14,7 +14,7 @@ from wadi2d.terrain.alignment import Alignment
 from wadi2d.terrain.earthworks import Sampler, Shape, _stretches
 from wadi2d.terrain.template import crest_edge
 
-BARRIER_KINDS = ("crest_line", "wall", "embankment", "channel_dyke")
+BARRIER_KINDS = ("crest_line", "wall", "embankment", "channel_dyke", "breakline")
 
 
 def _long(mask: np.ndarray, s: np.ndarray, length: float) -> list[tuple[int, int]]:

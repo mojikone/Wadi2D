@@ -9,6 +9,10 @@ its own lattice only where none are near. Burn lines edit pixels through the ``e
 
 Shaped objects (embankment, channel, channel_dyke, see :mod:`wadi2d.terrain.earthworks`) do both: they rebuild the
 ground pixels and, where they stand above it, run as crest lines of their own, one per stretch and per bank.
+
+A breakline comes last: its faces carry the ground along the line and no weir law (see :mod:`wadi2d.terrain.ridge`),
+on faces no other object holds. It joins other barrier lines, never another breakline: two banks of a wadi must not
+close it where their ends come near.
 """
 
 from __future__ import annotations
@@ -37,6 +41,7 @@ from wadi2d.terrain.earthworks import (
     crest_coefficient,
     notch_shapes,
 )
+from wadi2d.terrain.ridge import edited_ground, lay_ridges, ridge_profiles
 
 PixelEdit = Callable[[np.ndarray, int, int], None]
 
@@ -45,7 +50,11 @@ STAIR_FIELDS = ("axis", "j", "i", "side", "s", "factor")
 
 @dataclass
 class FaceSet:
-    """The face grids under construction, the joined barrier lines, and which faces crest lines own."""
+    """The face grids under construction, the joined barrier lines, and which faces crest lines own.
+
+    ``ground`` is the ground with every pixel edit applied, for breaklines; ``pixel`` the bed pixel; ``ridges`` the
+    breakline profiles laid so far, one row per face.
+    """
 
     grid: TileGrid
     crest: CrestFaces
@@ -53,6 +62,9 @@ class FaceSet:
     stairs: dict[int, Staircase] = field(default_factory=dict)
     lines: list[Staircase] = field(default_factory=list)
     runs: dict[int, list[tuple[Staircase, CrestRun]]] = field(default_factory=dict)
+    ground: Sampler | None = None
+    pixel: float = 0.0
+    ridges: list[np.ndarray] = field(default_factory=list)
 
     def crest_faces(self) -> Staircase | None:
         if not self.lines:
@@ -225,6 +237,32 @@ class Shaped:
         return None  # the shape carries the notches of its spillways: apply_objects makes its edit
 
 
+@TERRAIN_OBJECTS.register("breakline")
+class Breakline:
+    """Faces that carry the ground along a line: closed until the level passes it, then ordinary flow, no weir law.
+
+    It runs last, so the ground it reads carries every pixel edit and it never takes a face another object holds. Its
+    length factor stays 1: flow through a staircase face is that face's own momentum, which sums to the flow across the
+    line on any staircase, where a weir law needs the true length.
+    """
+
+    phase = 3
+    barrier = True
+    group = "breakline"
+    """Breaklines never join each other."""
+
+    def faces(self, obj: TerrainObject, target: FaceSet) -> None:
+        st = target.stairs[id(obj)]
+        if st.size == 0:
+            return
+        k = round(target.grid.dx / target.pixel)
+        profiles = ridge_profiles(obj, st, k, target.grid.dx, target.ground)
+        lay_ridges(target.crest, target.ridges, st, profiles)
+
+    def pixels(self, _obj, _grid, _pixel, _cfg) -> PixelEdit | None:
+        return None
+
+
 def _run_stairs(grid: TileGrid, obj: TerrainObject, shape: Shape, cfg: Terrain, ground) -> list:
     out = []
     for run in shape.crest_runs(grid.dx, cfg, ground):
@@ -265,11 +303,16 @@ def apply_objects(
     shapes = {id(o): Shape.of(o) for o in objects if o.kind in SHAPED_KINDS}
     notch_shapes(shapes.values(), objects, cfg.spillway_snap_cells * grid.dx)
     stairs = {id(o): staircase(grid, o.coordinates) for kind, o in built if kind.barrier}
+    for kind, o in built:
+        if getattr(kind, "group", None) is not None:
+            stairs[id(o)].group = kind.group
     runs = {key: _run_stairs(grid, o, shapes[key], cfg, ground) for o in objects if (key := id(o)) in shapes}
     lines = list(stairs.values()) + [st for found in runs.values() for st, _run in found]
     join_ends(lines, cfg.join_cells, grid)
-    target = FaceSet(grid, crest, cfg, stairs, runs=runs)
     steps: list[tuple[TerrainObject, PixelEdit]] = []
+    # read when the breaklines come, after every edit is in
+    seen = edited_ground(ground, grid.x0, grid.y0, steps)
+    target = FaceSet(grid, crest, cfg, stairs, runs=runs, ground=seen, pixel=pixel)
     lined: list[ShapeEdit] = []
     for kind, obj in sorted(built, key=lambda item: item[0].phase):
         kind.faces(obj, target)
@@ -280,6 +323,8 @@ def apply_objects(
                 lined.append(edit)
         if edit is not None:
             steps.append((obj, edit))
+    if target.ridges:
+        crest.ridge = np.vstack(target.ridges)
     if not steps:
         return TerrainEdits(crest, None)
 

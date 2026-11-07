@@ -2787,7 +2787,8 @@
             "spillway",
             "embankment",
             "channel",
-            "channel_dyke"
+            "channel_dyke",
+            "breakline"
           ],
           "title": "Kind",
           "type": "string"

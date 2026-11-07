@@ -45,7 +45,7 @@ def levels_above(cfg: RunConfig) -> int:
 
 def must_be_fine(cfg: RunConfig, ground=None) -> list[list[tuple[float, float]]]:
     """Every line whose faces are read or edited: barriers, the crests of shaped objects, boundaries, design lines."""
-    lines = [o.coordinates for o in cfg.terrain.objects if o.kind in ("crest_line", "wall", "spillway")]
+    lines = [o.coordinates for o in cfg.terrain.objects if o.kind in ("crest_line", "wall", "spillway", "breakline")]
     for obj in cfg.terrain.objects:
         if obj.kind in SHAPED_KINDS:
             runs = Shape.of(obj).crest_runs(cfg.grid.dx, cfg.terrain, ground)

@@ -1,7 +1,7 @@
 # Wadi2D QGIS plugin. Copyright (C) 2026 Mojtaba.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""5. Structures: line layers for crests, walls, spillways, burn lines, embankments and channels, each with its fields;
-where each dam's pool and any other pond stand when the run starts."""
+"""5. Structures: line layers for crests, walls, spillways, burn lines, breaklines, embankments and channels, each with its
+fields; where each dam's pool and any other pond stand when the run starts."""
 
 from __future__ import annotations
 
@@ -26,6 +26,7 @@ RELATED = {
         {"crest_z": "Crest elevation field", "coefficient": "C field", "length": "Length field"},
     ),
     "burn_line": ("Burn lines", {"crest_z": "Invert elevation field"}),
+    "breakline": ("Breaklines", {"crest_z": "Elevation field (optional; else the DEM)"}),
 }
 
 
