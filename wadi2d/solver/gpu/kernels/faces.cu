@@ -28,8 +28,12 @@ __device__ __forceinline__ float face_step(
         q1[k] = 0.0f;
         return 0.0f;
     }
+    // the section at the level carried to the face, the mean of both sides where both are wet (W47); the upwind
+    // level alone stands half a cell upstream and held every cell on a slope too low. At a front it stays.
+    const float edown_raw = from_left ? eR : eL;
+    const float eface = edown_raw > P.e_wet ? 0.5f * (eLp + eRp) : eup;
     float A, T, W;
-    face_lookup(eup, ef[id], ftab + 2 * P.rows * id, A, T, W);
+    face_lookup(eface, ef[id], ftab + 2 * P.rows * id, A, T, W);
     const float hL = h[k - S];
     const float hR = h[k];
     const float hup = from_left ? hL : hR;

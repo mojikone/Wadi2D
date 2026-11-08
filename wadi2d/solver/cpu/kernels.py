@@ -106,8 +106,14 @@ def face_step(
         m1[k] = ZERO
         q1[k] = ZERO
         return ZERO
+    # the section is read at the level carried to the face, the mean of the two cells' levels over its invert, where
+    # both sides are wet: the upwind level alone stands half a cell upstream of the face and held every cell on a
+    # slope about half the bed's drop within it too low, 9 % of the stored water on Faydh's gorge at 20 m (W47).
+    # At a front, the downstream side dry, the upwind reading stays.
+    edown_raw = e_r if from_left else e_l
+    eface = HALF * (e_lp + e_rp) if edown_raw > e_wet else eup
     start = 2 * rows * fid
-    area, t, w = face_lookup(eup, ef[fid], ftab[start : start + 2 * rows], rows)
+    area, t, w = face_lookup(eface, ef[fid], ftab[start : start + 2 * rows], rows)
     h_l = h[k - s]
     h_r = h[k]
     hup = h_l if from_left else h_r

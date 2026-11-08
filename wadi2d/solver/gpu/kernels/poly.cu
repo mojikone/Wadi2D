@@ -166,9 +166,13 @@ extern "C" __global__ void poly_faces(
         q1[f] = 0.0f;
         return;
     }
+    // the section at the level carried to the face, the mean of both sides where both are wet (W47); the upwind
+    // level alone stands half a cell upstream and held every cell on a slope too low. At a front it stays.
+    const float edown_raw = from_left ? e_r : e_l;
+    const float eface = edown_raw > P.e_wet ? 0.5f * (e_lp + e_rp) : eup;
     const float* tab = ftab + 2 * P.rows * f;
     float A, T, W;
-    face_lookup(eup, ef[f], tab, A, T, W);
+    face_lookup(eface, ef[f], tab, A, T, W);
     const float dnf = dn[f];
     const float v_l = h[a] * area[a];
     const float v_r = h[b] * area[b];
@@ -202,7 +206,9 @@ extern "C" __global__ void poly_faces(
     const float press = dt * g * d_eta / dnf;
     float us;
     if (abar > 1e-6f * dx) {
-        const float flux = 0.5f * (nfx[f] * (Rx[a] + Rx[b]) + nfy[f] * (Ry[a] + Ry[b]));
+        // the upwind cell's advection rate: the mean of both left a standing wave along a uniform channel (W47)
+        const int up_c = from_left ? a : b;
+        const float flux = nfx[f] * Rx[up_c] + nfy[f] * Ry[up_c];
         us = (m[f] - dt * flux / dnf) / abar - press;
     } else {
         us = uf - press;

@@ -115,8 +115,12 @@ def faces(
             m1[f] = ZERO
             q1[f] = ZERO
             continue
+        # the section at the level carried to the face, the mean of both sides where both are wet (W47); the upwind
+        # level alone stands half a cell upstream and held every cell on a slope too low. At a front it stays.
+        edown_raw = e_r if from_left else e_l
+        eface = HALF * (e_lp + e_rp) if edown_raw > e_wet else eup
         start = 2 * rows * f
-        A, T, W = face_lookup(eup, ef[f], ftab[start : start + 2 * rows], rows)
+        A, T, W = face_lookup(eface, ef[f], ftab[start : start + 2 * rows], rows)
         dnf = dn[f]
         v_l = h[a] * area[a]
         v_r = h[b] * area[b]
@@ -147,7 +151,10 @@ def faces(
         abar = HALF * (v_l + v_r) / dnf
         press = dt * g * d_eta / dnf
         if abar > F(1e-6) * dx:
-            flux = HALF * (nfx[f] * (Rx[a] + Rx[b]) + nfy[f] * (Ry[a] + Ry[b]))
+            # the upwind cell's advection rate: with the section read at the mean level, the mean of both cells' rates
+            # left a standing wave of 20 % in the level along a uniform channel, the upwind rate none (W47)
+            up_c = a if from_left else b
+            flux = nfx[f] * Rx[up_c] + nfy[f] * Ry[up_c]
             us = (m[f] - dt * flux / dnf) / abar - press
         else:
             us = uf - press
