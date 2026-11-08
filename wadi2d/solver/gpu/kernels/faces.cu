@@ -8,13 +8,13 @@
 // held in a halo entry, which has only one halo entry beyond it.
 template <int S, int Q_P, int FAR = 2>
 __device__ __forceinline__ float face_step(
-    const int k, const int id, const float dt, const float L, const int want_wave, const float* __restrict__ om,
+    const int k, const int id, const float dt, const float L, const int want_wave, const float* __restrict__ om, const float* __restrict__ bnd,
     const float* __restrict__ h, const float* __restrict__ d, const float* __restrict__ u,
     const float* __restrict__ m, const float* __restrict__ q, const float* __restrict__ qp,
     const float* __restrict__ vp, const float* __restrict__ fl, const float* __restrict__ fr,
     const float* __restrict__ gl, const float* __restrict__ gr, const float* __restrict__ ef,
     const float* __restrict__ cw, const float* __restrict__ ftab,
-    float* __restrict__ u1, float* __restrict__ m1, float* __restrict__ q1) {
+    float* __restrict__ u1, float* __restrict__ m1, float* __restrict__ q1, const float tface = 0.5f) {
     const float eL = d[k - S] - fl[id];
     const float eR = d[k] - fr[id];
     const float uf = u[k];
@@ -28,10 +28,16 @@ __device__ __forceinline__ float face_step(
         q1[k] = 0.0f;
         return 0.0f;
     }
-    // the section at the level carried to the face, the mean of both sides where both are wet (W47); the upwind
-    // level alone stands half a cell upstream and held every cell on a slope too low. At a front it stays.
+    // the section at the level carried to the face from both cells (W47); upwind alone stood half the bed's drop
+    // too high and held every cell on a slope too low. Upwind stays at a crest, a boundary cell and a front, into
+    // which the carry fades as the downstream depth thins; tface is where the face stands between the centres
     const float edown_raw = from_left ? eR : eL;
-    const float eface = edown_raw > P.e_wet ? 0.5f * (eLp + eRp) : eup;
+    float eface = eup;
+    if (cw[id] == 0.0f && bnd[k - S] <= 0.0f && bnd[k] <= 0.0f && edown_raw > P.e_wet) {
+        const float phi = fminf(fmaxf((edown_raw / eup - P.carry_r0) / (P.carry_r1 - P.carry_r0), 0.0f), 1.0f);
+        const float w_down = from_left ? tface : 1.0f - tface;
+        eface = eup - w_down * phi * (eup - edown_raw);
+    }
     float A, T, W;
     face_lookup(eface, ef[id], ftab + 2 * P.rows * id, A, T, W);
     const float hL = h[k - S];
@@ -138,7 +144,7 @@ __device__ __forceinline__ float face_step(
 }
 
 extern "C" __global__ void faces(
-    const int* __restrict__ active, const float dt, const int want_wave, const float* __restrict__ om,
+    const int* __restrict__ active, const float dt, const int want_wave, const float* __restrict__ om, const float* __restrict__ bnd,
     const float* __restrict__ h, const float* __restrict__ d, const float* __restrict__ u,
     const float* __restrict__ v, const float* __restrict__ mx, const float* __restrict__ my,
     const float* __restrict__ qx, const float* __restrict__ qy,
@@ -157,9 +163,9 @@ extern "C" __global__ void faces(
         const int j = threadIdx.y * CELLS_PER_THREAD + r;
         const int k = t * STRIDE2 + (j + HALO) * STRIDE + i + HALO;
         const int id = t * TILE2 + j * TILE + i;
-        const float wx = face_step<1, STRIDE>(k, id, dt, P.dx, want_wave, om, h, d, u, mx, qx, qy, v, flx, frx, glx, grx, efx, cwx, ftabx,
+        const float wx = face_step<1, STRIDE>(k, id, dt, P.dx, want_wave, om, bnd, h, d, u, mx, qx, qy, v, flx, frx, glx, grx, efx, cwx, ftabx,
                                               u1, mx1, qx1);
-        const float wy = face_step<STRIDE, 1>(k, id, dt, P.dx, want_wave, om, h, d, v, my, qy, qx, u, fly, fry, gly, gry, efy, cwy, ftaby,
+        const float wy = face_step<STRIDE, 1>(k, id, dt, P.dx, want_wave, om, bnd, h, d, v, my, qy, qx, u, fly, fry, gly, gry, efy, cwy, ftaby,
                                               v1, my1, qy1);
         w = fmaxf(w, fmaxf(wx, wy));
     }

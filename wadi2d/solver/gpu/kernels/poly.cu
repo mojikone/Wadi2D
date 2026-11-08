@@ -142,7 +142,7 @@ extern "C" __global__ void poly_faces(
     const float* __restrict__ sx, const float* __restrict__ sy, const float* __restrict__ fl,
     const float* __restrict__ fr, const float* __restrict__ gl, const float* __restrict__ gr,
     const float* __restrict__ ef, const float* __restrict__ cw, const float* __restrict__ ftab,
-    const float* __restrict__ area, const float* __restrict__ cx, const float* __restrict__ cy,
+    const float* __restrict__ tf, const float* __restrict__ area, const float* __restrict__ cx, const float* __restrict__ cy,
     const float* __restrict__ h, const float* __restrict__ d, const float* __restrict__ om,
     const float* __restrict__ u, const float* __restrict__ m, const float* __restrict__ q,
     const float* __restrict__ Ux, const float* __restrict__ Uy, const float* __restrict__ Rx,
@@ -166,10 +166,15 @@ extern "C" __global__ void poly_faces(
         q1[f] = 0.0f;
         return;
     }
-    // the section at the level carried to the face, the mean of both sides where both are wet (W47); the upwind
-    // level alone stands half a cell upstream and held every cell on a slope too low. At a front it stays.
+    // the section at the level carried to the face from both cells, weighted by where the face stands between their
+    // centres (W47); upwind stays at a crest and at a front, into which the carry fades as the downstream depth thins
     const float edown_raw = from_left ? e_r : e_l;
-    const float eface = edown_raw > P.e_wet ? 0.5f * (e_lp + e_rp) : eup;
+    float eface = eup;
+    if (cw[f] == 0.0f && edown_raw > P.e_wet) {
+        const float phi = fminf(fmaxf((edown_raw / eup - P.carry_r0) / (P.carry_r1 - P.carry_r0), 0.0f), 1.0f);
+        const float w_down = from_left ? tf[f] : 1.0f - tf[f];
+        eface = eup - w_down * phi * (eup - edown_raw);
+    }
     const float* tab = ftab + 2 * P.rows * f;
     float A, T, W;
     face_lookup(eface, ef[f], tab, A, T, W);

@@ -39,10 +39,11 @@ def load_module(cp, source: str, num: NumericsRecord, dx: float, rows: int):
     """
     module = cp.RawModule(code=source, options=("-std=c++17", "--use_fast_math"))
     record = np.array(
-        [(num.g, dx, num.e_wet, num.h_cfl, num.u_max, num.lead, num.a_min, rows, int(num.second), int(num.sheet), int(num.mirror))],
+        [(num.g, dx, num.e_wet, num.h_cfl, num.u_max, num.lead, num.a_min, rows, int(num.second), int(num.sheet), int(num.mirror),
+          num.carry_r0, num.carry_r1)],
         dtype=np.dtype(
             [("g", "f4"), ("dx", "f4"), ("e_wet", "f4"), ("h_cfl", "f4"), ("u_max", "f4"), ("lead", "f4"), ("a_min", "f4"),
-             ("rows", "i4"), ("second", "i4"), ("sheet", "i4"), ("mirror", "i4")]
+             ("rows", "i4"), ("second", "i4"), ("sheet", "i4"), ("mirror", "i4"), ("carry_r0", "f4"), ("carry_r1", "f4")]
         ),
     )  # fmt: skip
     module.get_global("P").copy_from_host(record.ctypes.data, record.nbytes)
@@ -113,6 +114,8 @@ class GpuBackend:
         self.active_tiles = active.astype(np.int32)
         self.active = self.cp.asarray(self.active_tiles)
         self.nact = int(active.size)
+        if self.nact:
+            self._exch(self.bnd)  # the boundary flag into the halos of whatever is active now
 
     def set_field(self, name: str, a: np.ndarray) -> None:
         getattr(self, name)[:] = self.cp.asarray(a)
@@ -126,6 +129,11 @@ class GpuBackend:
         self.bc_arrays = (
             cp.asarray(bc.cell), cp.asarray(bc.ref), cp.asarray(bc.kind), cp.asarray(bc.d0), cp.asarray(bc.h0),
         )  # fmt: skip
+        self.bnd[:] = 0.0
+        if bc.cell.size:
+            self.bnd[self.bc_arrays[0]] = 1.0
+        if self.nact:
+            self._exch(self.bnd)
 
     def _exch(self, a, b=None, c=None, e=None) -> None:
         self._exchange(
@@ -142,7 +150,7 @@ class GpuBackend:
             return
         self._faces(
             grid, BLOCK,
-            (self.active, dtf, int(want_wave), self.om, self.h, self.d, self.u, self.v, self.mx, self.my, self.qx, self.qy,
+            (self.active, dtf, int(want_wave), self.om, self.bnd, self.h, self.d, self.u, self.v, self.mx, self.my, self.qx, self.qy,
              *self.static_x, self.ftabx, *self.static_y, self.ftaby,
              self.u1, self.v1, self.mx1, self.my1, self.qx1, self.qy1, self.wave),
         )  # fmt: skip

@@ -14,6 +14,8 @@ struct Params {
     int second;
     int sheet;
     int mirror;
+    float carry_r0;
+    float carry_r1;
 };
 
 __constant__ Params P;

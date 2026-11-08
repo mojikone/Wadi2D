@@ -85,13 +85,14 @@ def face_lookup(e, top, tab, rows):
 
 @njit
 def face_step(
-    k, fid, dt, want_wave, om, s, p, h, d, u, m, q, qp, vp, fl, fr, gl, gr, ef, cw, ftab, u1, m1, q1, rows, g, dx, e_wet,
-    h_cfl, u_max, lead, a_min, second, sheet, mirror, dist=None, far=2,
+    k, fid, dt, want_wave, om, bnd, s, p, h, d, u, m, q, qp, vp, fl, fr, gl, gr, ef, cw, ftab, u1, m1, q1, rows, g, dx, e_wet,
+    h_cfl, u_max, lead, a_min, second, sheet, mirror, r0, r1, dist=None, far=2, tface=HALF,
 ):  # fmt: skip
     """One face: s is the array step along the normal, p across it. Returns the wave speed.
 
     ``dist`` is the distance between the two cell centres, ``dx`` unless given; ``far`` how far ahead second-order terms
-    read, 1 on a face held in a halo entry.
+    read, 1 on a face held in a halo entry; ``tface`` where the face stands between the two centres, the share of the
+    way from the left one, a half but on a quad interface (W47).
     """
     span = dx if dist is None else dist
     e_l = d[k - s] - fl[fid]
@@ -106,12 +107,20 @@ def face_step(
         m1[k] = ZERO
         q1[k] = ZERO
         return ZERO
-    # the section is read at the level carried to the face, the mean of the two cells' levels over its invert, where
-    # both sides are wet: the upwind level alone stands half a cell upstream of the face and held every cell on a
-    # slope about half the bed's drop within it too low, 9 % of the stored water on Faydh's gorge at 20 m (W47).
-    # At a front, the downstream side dry, the upwind reading stays.
+    # the section is read at the level carried to the face from both cells, the interpolation of their levels over
+    # the face invert, which on a slope stands half the bed's drop below the upwind level: read upwind alone, every
+    # cell held its surface that much too low, 9 % of the stored water on Faydh's gorge at 20 m (W47). The upwind
+    # reading stays where the carry is not the level at the face: a crest (its cap reads the upstream head), a
+    # boundary cell (not a cell of the flow) and a front, into which the carry fades as the downstream depth falls
+    # from carry_r1 to carry_r0 of the upwind one; on a quad interface the face stands a third of the way from the
+    # fine centre, which ``tface`` carries
     edown_raw = e_r if from_left else e_l
-    eface = HALF * (e_lp + e_rp) if edown_raw > e_wet else eup
+    eface = eup
+    if cw[fid] == ZERO and bnd[k - s] <= ZERO and bnd[k] <= ZERO and edown_raw > e_wet:
+        phi = (edown_raw / eup - r0) / (r1 - r0)
+        phi = ZERO if phi < ZERO else (ONE if phi > ONE else phi)
+        w_down = tface if from_left else ONE - tface
+        eface = eup - w_down * phi * (eup - edown_raw)
     start = 2 * rows * fid
     area, t, w = face_lookup(eface, ef[fid], ftab[start : start + 2 * rows], rows)
     h_l = h[k - s]
@@ -215,8 +224,8 @@ def face_step(
 
 @njit(parallel=True)
 def faces(
-    active, dt, want_wave, om, h, d, u, v, mx, my, qx, qy, flx, frx, glx, grx, efx, cwx, ftabx, fly, fry, gly, gry, efy,
-    cwy, ftaby, u1, v1, mx1, my1, qx1, qy1, wave, rows, g, dx, e_wet, h_cfl, u_max, lead, a_min, second, sheet, mirror,
+    active, dt, want_wave, om, bnd, h, d, u, v, mx, my, qx, qy, flx, frx, glx, grx, efx, cwx, ftabx, fly, fry, gly, gry, efy,
+    cwy, ftaby, u1, v1, mx1, my1, qx1, qy1, wave, rows, g, dx, e_wet, h_cfl, u_max, lead, a_min, second, sheet, mirror, r0, r1,
 ):  # fmt: skip
     for a in prange(active.size):
         t = active[a]
@@ -226,12 +235,12 @@ def faces(
                 k = t * STRIDE2 + (j + HALO) * STRIDE + i + HALO
                 fid = t * TILE2 + j * TILE + i
                 wx = face_step(
-                    k, fid, dt, want_wave, om, 1, STRIDE, h, d, u, mx, qx, qy, v, flx, frx, glx, grx, efx, cwx, ftabx,
-                    u1, mx1, qx1, rows, g, dx, e_wet, h_cfl, u_max, lead, a_min, second, sheet, mirror,
+                    k, fid, dt, want_wave, om, bnd, 1, STRIDE, h, d, u, mx, qx, qy, v, flx, frx, glx, grx, efx, cwx, ftabx,
+                    u1, mx1, qx1, rows, g, dx, e_wet, h_cfl, u_max, lead, a_min, second, sheet, mirror, r0, r1,
                 )  # fmt: skip
                 wy = face_step(
-                    k, fid, dt, want_wave, om, STRIDE, 1, h, d, v, my, qy, qx, u, fly, fry, gly, gry, efy, cwy, ftaby,
-                    v1, my1, qy1, rows, g, dx, e_wet, h_cfl, u_max, lead, a_min, second, sheet, mirror,
+                    k, fid, dt, want_wave, om, bnd, STRIDE, 1, h, d, v, my, qy, qx, u, fly, fry, gly, gry, efy, cwy, ftaby,
+                    v1, my1, qy1, rows, g, dx, e_wet, h_cfl, u_max, lead, a_min, second, sheet, mirror, r0, r1,
                 )  # fmt: skip
                 w = max(w, max(wx, wy))
         if want_wave:

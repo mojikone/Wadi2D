@@ -1,0 +1,15 @@
+{
+ "ritter_depth_rmse_cpu": 0.01168243208244302,
+ "ritter_f": 0.952112676056338,
+ "macdonald_subcritical_rmse": 0.020637169435134856,
+ "macdonald_subcritical_q_ratio": 1.0000021250880495,
+ "macdonald_supercritical_rmse": 0.03405981116196201,
+ "macdonald_supercritical_q_ratio": 0.986313773965349,
+ "macdonald_jump_rmse": 0.05810717730444513,
+ "macdonald_jump_q_ratio": 0.9586424867109377,
+ "dry_faces_45_error_pct": 3.8555148472400935,
+ "w3_tiles_0": 1.0066084055539382,
+ "w3_polygons_0": 1.0066146773523292,
+ "w3_tiles_45": 1.0686108783549326,
+ "w3_polygons_45": 1.0479654790069475
+}

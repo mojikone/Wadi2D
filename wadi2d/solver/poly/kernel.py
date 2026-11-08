@@ -95,9 +95,9 @@ def level_gradients(nf, nc, L, R, ln, nfx, nfy, fl, fr, h, d, area, e_wet, Gx, G
 
 @njit(cache=True)
 def faces(
-    nf, dt, want_wave, L, R, ln, nfx, nfy, xf, yf, dn, sx, sy, fl, fr, gl, gr, ef, cw, ftab, area, cx, cy,
+    nf, dt, want_wave, L, R, ln, nfx, nfy, xf, yf, dn, sx, sy, fl, fr, gl, gr, ef, cw, ftab, tf, area, cx, cy,
     h, d, om, u, m, q, Ux, Uy, Rx, Ry, Gx, Gy, Dl, u1, m1, q1,
-    rows, g, dx, e_wet, h_cfl, u_max, lead, a_min, sheet, skew,
+    rows, g, dx, e_wet, h_cfl, u_max, lead, a_min, sheet, skew, r0, r1,
 ):  # fmt: skip
     """[1] to [6] on every face; returns the largest wave frequency when asked, else 0."""
     freq = ZERO
@@ -115,10 +115,16 @@ def faces(
             m1[f] = ZERO
             q1[f] = ZERO
             continue
-        # the section at the level carried to the face, the mean of both sides where both are wet (W47); the upwind
-        # level alone stands half a cell upstream and held every cell on a slope too low. At a front it stays.
+        # the section at the level carried to the face from both cells, weighted by where the face stands between
+        # their centres (W47); upwind alone held every cell on a slope too low. Upwind stays at a crest and at a
+        # front, into which the carry fades as the downstream depth thins
         edown_raw = e_r if from_left else e_l
-        eface = HALF * (e_lp + e_rp) if edown_raw > e_wet else eup
+        eface = eup
+        if cw[f] == ZERO and edown_raw > e_wet:
+            phi = (edown_raw / eup - r0) / (r1 - r0)
+            phi = ZERO if phi < ZERO else (ONE if phi > ONE else phi)
+            w_down = tf[f] if from_left else ONE - tf[f]
+            eface = eup - w_down * phi * (eup - edown_raw)
         start = 2 * rows * f
         A, T, W = face_lookup(eface, ef[f], ftab[start : start + 2 * rows], rows)
         dnf = dn[f]

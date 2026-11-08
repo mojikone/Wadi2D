@@ -25,6 +25,8 @@ class NumericsRecord:
     second: bool
     sheet: bool
     mirror: bool
+    carry_r0: float = 0.25
+    carry_r1: float = 0.5
 
     @classmethod
     def from_config(cls, num: Numerics, dx: float) -> NumericsRecord:
@@ -33,6 +35,8 @@ class NumericsRecord:
             G, dx, num.e_wet, num.h_cfl, num.u_max, lead, num.plan_min, num.limiter != "none",
             num.sheet_flow,
             num.mirror_dry_faces,
+            num.carry_fade_from,
+            max(num.carry_fade_to, num.carry_fade_from + 1e-3),
         )  # fmt: skip
 
 

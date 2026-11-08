@@ -1,0 +1,36 @@
+..................................F..................................... [ 76%]
+......................                                                   [100%]
+================================== FAILURES ===================================
+__ test_planar_flow_crosses_both_interfaces_with_no_step_in_the_pixel_depth ___
+
+sheet = (RunConfig(project=Project(format_version='1.0', name='run', description=''), grid=GridConfig(dx=4.0, domain=None, ext...an=1.5, handback_min_cells=4)), WindowsPath('C:/Users/mojtaba/AppData/Local/Temp/pytest-of-mojtaba/pytest-695/sheet0'))
+
+    def test_planar_flow_crosses_both_interfaces_with_no_step_in_the_pixel_depth(sheet):
+        """Through the engine, fine into coarse and coarse into fine, against the uniform run on the same ground."""
+        cfg, tmp = sheet
+        grid = prepare_grid(cfg, tmp / "c")[0].grid
+        columns = grid.tiles[grid.level > 0, 1]
+        assert grid.level.max() == 1
+        for edge in (int(columns.min()), int(columns.max()) + 2):
+            xs = grid.x0 + edge * TILE * DX + np.arange(-48.0, 48.0, 4.0)
+            here, plain = _across(tmp / "mesh", xs), _across(tmp / "uniform", xs)
+            assert here.min() > 0.3
+>           assert np.abs(np.diff(here)).max() < 0.01
+E           AssertionError: assert np.float32(0.01218009) < 0.01
+E            +  where np.float32(0.01218009) = <built-in method max of numpy.ndarray object at 0x000001E9A65CB330>()
+E            +    where <built-in method max of numpy.ndarray object at 0x000001E9A65CB330> = array([1.5199184e-05, 3.3080578e-06, 2.9504299e-06, 6.1690807e-06,\n       5.0663948e-06, 1.8775463e-05, 3.6031008e-05,...1e-04, 1.0615587e-04, 3.5762787e-05, 2.9444695e-05,\n       3.7610531e-05, 3.6895275e-05, 6.0737133e-05], dtype=float32).max
+E            +      where array([1.5199184e-05, 3.3080578e-06, 2.9504299e-06, 6.1690807e-06,\n       5.0663948e-06, 1.8775463e-05, 3.6031008e-05,...1e-04, 1.0615587e-04, 3.5762787e-05, 2.9444695e-05,\n       3.7610531e-05, 3.6895275e-05, 6.0737133e-05], dtype=float32) = <ufunc 'absolute'>(array([-1.5199184e-05, -3.3080578e-06, -2.9504299e-06, -6.1690807e-06,\n        5.0663948e-06, -1.8775463e-05, -3.60310... -1.0615587e-04, -3.5762787e-05, -2.9444695e-05,\n       -3.7610531e-05, -3.6895275e-05, -6.0737133e-05], dtype=float32))
+E            +        where <ufunc 'absolute'> = np.abs
+E            +        and   array([-1.5199184e-05, -3.3080578e-06, -2.9504299e-06, -6.1690807e-06,\n        5.0663948e-06, -1.8775463e-05, -3.60310... -1.0615587e-04, -3.5762787e-05, -2.9444695e-05,\n       -3.7610531e-05, -3.6895275e-05, -6.0737133e-05], dtype=float32) = <function diff at 0x000001E9D89BA730>(array([0.35038096, 0.35036576, 0.35036245, 0.3503595 , 0.35035333,\n       0.3503584 , 0.35033962, 0.3503036 , 0.350181... 0.3502947 , 0.3504244 , 0.35031825, 0.3502825 ,\n       0.35025305, 0.35021544, 0.35017854, 0.3501178 ], dtype=float32))
+E            +          where <function diff at 0x000001E9D89BA730> = np.diff
+
+tests\products\test_mesh_pixels.py:255: AssertionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\cupy\_environment.py:286
+  D:\Mojtaba\Renardet\Wadi2D\.venv\Lib\site-packages\cupy\_environment.py:286: UserWarning: CUDA path could not be detected. Set CUDA_PATH environment variable if CuPy fails to load.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/products/test_mesh_pixels.py::test_planar_flow_crosses_both_interfaces_with_no_step_in_the_pixel_depth
+exit 1

@@ -1,0 +1,144 @@
+.......FF.......................FF........FFF........................... [ 98%]
+.                                                                        [100%]
+================================== FAILURES ===================================
+_ test_a_dam_break_crosses_an_interface_as_in_the_uniform_run[into coarse-cpu] _
+
+backend = 'cpu'
+level = array([[0, 0, 0, 0, 1, 1, 1, 1, 1, 1],
+       [0, 0, 0, 0, 1, 1, 1, 1, 1, 1]], dtype=int32)
+top = 0.02
+
+    @pytest.mark.parametrize("backend", BACKENDS)
+    @pytest.mark.parametrize(
+        "level, top",
+        [(column_levels(4, 10), 0.02), (column_levels(4, 6), 0.02)],
+        ids=["into coarse", "through a coarse block"],
+    )
+    def test_a_dam_break_crosses_an_interface_as_in_the_uniform_run(backend, level, top):
+        worst, rms, _da, db = _dam(level, backend)
+>       assert worst < top
+E       assert 0.02226472004438983 < 0.02
+
+tests\solver\test_quad.py:170: AssertionError
+_ test_a_dam_break_crosses_an_interface_as_in_the_uniform_run[into coarse-gpu] _
+
+backend = 'gpu'
+level = array([[0, 0, 0, 0, 1, 1, 1, 1, 1, 1],
+       [0, 0, 0, 0, 1, 1, 1, 1, 1, 1]], dtype=int32)
+top = 0.02
+
+    @pytest.mark.parametrize("backend", BACKENDS)
+    @pytest.mark.parametrize(
+        "level, top",
+        [(column_levels(4, 10), 0.02), (column_levels(4, 6), 0.02)],
+        ids=["into coarse", "through a coarse block"],
+    )
+    def test_a_dam_break_crosses_an_interface_as_in_the_uniform_run(backend, level, top):
+        worst, rms, _da, db = _dam(level, backend)
+>       assert worst < top
+E       assert 0.022265269748431397 < 0.02
+
+tests\solver\test_quad.py:170: AssertionError
+______________________________ test_ritter[cpu] _______________________________
+
+backend = 'cpu'
+
+    @pytest.mark.parametrize("backend", BACKENDS)
+    def test_ritter(backend):
+        case = dam_break.build_ritter(UniformGrid(0.0, 0.0, 0.5, 400, 8))
+        r = harness.run(case, num=PLAIN, backend=backend)
+        rep = compare(r.state, case, case.t_end)
+>       assert rep.depth_rmse < 0.01
+E       AssertionError: assert 0.01168243208244302 < 0.01
+E        +  where 0.01168243208244302 = Report(case='dam_break_ritter_x', t=9.032015115035753, depth_rmse=0.01168243208244302, depth_l1=0.007134406648786406, ...536, surface_rmse=0.01168243208244302, f_statistic=0.952112676056338, volume_error=-1.538783180876635e-09, failures=()).depth_rmse
+
+tests\solver\test_analytic.py:33: AssertionError
+______________________________ test_ritter[gpu] _______________________________
+
+backend = 'gpu'
+
+    @pytest.mark.parametrize("backend", BACKENDS)
+    def test_ritter(backend):
+        case = dam_break.build_ritter(UniformGrid(0.0, 0.0, 0.5, 400, 8))
+        r = harness.run(case, num=PLAIN, backend=backend)
+        rep = compare(r.state, case, case.t_end)
+>       assert rep.depth_rmse < 0.01
+E       AssertionError: assert 0.01168243026855776 < 0.01
+E        +  where 0.01168243026855776 = Report(case='dam_break_ritter_x', t=9.032015115035753, depth_rmse=0.01168243026855776, depth_l1=0.007134437901002189, ...23, surface_rmse=0.01168243026855776, f_statistic=0.952112676056338, volume_error=-1.5266778063960375e-10, failures=()).depth_rmse
+
+tests\solver\test_analytic.py:33: AssertionError
+__________________ test_macdonald[Variant.SUBCRITICAL-0.015] __________________
+
+variant = <Variant.SUBCRITICAL: 1>, limit = 0.015
+
+    @pytest.mark.parametrize(
+        "variant, limit",
+        [
+            (macdonald.Variant.SUBCRITICAL, 0.015),
+            (macdonald.Variant.SUPERCRITICAL, 0.012),
+            (macdonald.Variant.JUMP, 0.05),
+        ],
+    )
+    def test_macdonald(variant, limit):
+        case, s = _steady(variant)
+        exact: State = case.exact(case.t_end)
+        err = np.sqrt(np.mean((s.h[1, 2:-2] - exact.h[1, 2:-2]) ** 2))
+>       assert err < limit
+E       assert np.float64(0.020637169435134856) < 0.015
+
+tests\solver\test_steady.py:79: AssertionError
+_________________ test_macdonald[Variant.SUPERCRITICAL-0.012] _________________
+
+variant = <Variant.SUPERCRITICAL: 2>, limit = 0.012
+
+    @pytest.mark.parametrize(
+        "variant, limit",
+        [
+            (macdonald.Variant.SUBCRITICAL, 0.015),
+            (macdonald.Variant.SUPERCRITICAL, 0.012),
+            (macdonald.Variant.JUMP, 0.05),
+        ],
+    )
+    def test_macdonald(variant, limit):
+        case, s = _steady(variant)
+        exact: State = case.exact(case.t_end)
+        err = np.sqrt(np.mean((s.h[1, 2:-2] - exact.h[1, 2:-2]) ** 2))
+>       assert err < limit
+E       assert np.float64(0.03405981116196201) < 0.012
+
+tests\solver\test_steady.py:79: AssertionError
+______________________ test_macdonald[Variant.JUMP-0.05] ______________________
+
+variant = <Variant.JUMP: 3>, limit = 0.05
+
+    @pytest.mark.parametrize(
+        "variant, limit",
+        [
+            (macdonald.Variant.SUBCRITICAL, 0.015),
+            (macdonald.Variant.SUPERCRITICAL, 0.012),
+            (macdonald.Variant.JUMP, 0.05),
+        ],
+    )
+    def test_macdonald(variant, limit):
+        case, s = _steady(variant)
+        exact: State = case.exact(case.t_end)
+        err = np.sqrt(np.mean((s.h[1, 2:-2] - exact.h[1, 2:-2]) ** 2))
+>       assert err < limit
+E       assert np.float64(0.05810717730444513) < 0.05
+
+tests\solver\test_steady.py:79: AssertionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\cupy\_environment.py:286
+  D:\Mojtaba\Renardet\Wadi2D\.venv\Lib\site-packages\cupy\_environment.py:286: UserWarning: CUDA path could not be detected. Set CUDA_PATH environment variable if CuPy fails to load.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/solver/test_quad.py::test_a_dam_break_crosses_an_interface_as_in_the_uniform_run[into coarse-cpu]
+FAILED tests/solver/test_quad.py::test_a_dam_break_crosses_an_interface_as_in_the_uniform_run[into coarse-gpu]
+FAILED tests/solver/test_analytic.py::test_ritter[cpu] - AssertionError: asse...
+FAILED tests/solver/test_analytic.py::test_ritter[gpu] - AssertionError: asse...
+FAILED tests/solver/test_steady.py::test_macdonald[Variant.SUBCRITICAL-0.015]
+FAILED tests/solver/test_steady.py::test_macdonald[Variant.SUPERCRITICAL-0.012]
+FAILED tests/solver/test_steady.py::test_macdonald[Variant.JUMP-0.05] - asser...
+exit 1

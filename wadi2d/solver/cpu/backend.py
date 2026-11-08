@@ -59,12 +59,16 @@ class CpuBackend:
             num.second,
             num.sheet,
             num.mirror,
+            f(num.carry_r0),
+            f(num.carry_r1),
         )
 
     def set_active(self, active: np.ndarray) -> None:
         self.active = active.astype(np.int32)
         self.active_tiles = self.active
         self.nact = int(active.size)
+        if self.nact:
+            self._exch(self.bnd)  # the boundary flag into the halos of whatever is active now
 
     def set_field(self, name: str, a: np.ndarray) -> None:
         getattr(self, name)[:] = a
@@ -74,6 +78,11 @@ class CpuBackend:
 
     def set_boundary(self, bc: BoundaryCells) -> None:
         self.bc = bc
+        self.bnd[:] = 0.0
+        if bc.cell.size:
+            self.bnd[bc.cell] = 1.0
+        if self.nact:
+            self._exch(self.bnd)
 
     def _exch(self, *arrays) -> None:
         for a in arrays:
@@ -84,7 +93,7 @@ class CpuBackend:
             return
         dtf = np.float32(dt)
         kernels.faces(
-            self.active, dtf, want_wave, self.om, self.h, self.d, self.u, self.v, self.mx, self.my, self.qx, self.qy,
+            self.active, dtf, want_wave, self.om, self.bnd, self.h, self.d, self.u, self.v, self.mx, self.my, self.qx, self.qy,
             *self.static_x, self.ftabx, *self.static_y, self.ftaby,
             self.u1, self.v1, self.mx1, self.my1, self.qx1, self.qy1, self.wave, *self._args,
         )  # fmt: skip

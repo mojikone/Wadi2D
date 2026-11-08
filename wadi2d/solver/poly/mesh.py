@@ -95,6 +95,10 @@ class PolyMesh:
         self.dn = np.maximum(dn, DN_MIN * self.dx)
         self.sx = dcx - self.dn * self.nx
         self.sy = dcy - self.dn * self.ny
+        # where the face stands between the two centres along its normal, 0.5 on a bisector: the weight of the right
+        # cell's level in the level carried to the face (W47); relaxed band cells are not exactly bisected
+        tl = ((self.xf - self.cx[L]) * self.nx + (self.yf - self.cy[L]) * self.ny) / self.dn
+        self.tf = np.clip(tl, 0.05, 0.95)
         self.fl = self.zf - self.zmin[L]
         self.fr = self.zf - self.zmin[R]
         self.gl = self.zf - self.zbar[L]

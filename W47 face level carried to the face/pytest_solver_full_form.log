@@ -1,0 +1,222 @@
+.....F.....FF........FFF.F.......FF....FF.............                   [100%]
+================================== FAILURES ===================================
+___________ test_the_channel_depth_holds_the_rule_on_polygons[45.0] ___________
+
+theta = 45.0
+
+    @pytest.mark.parametrize("theta", [0.0, 45.0])
+    def test_the_channel_depth_holds_the_rule_on_polygons(theta: float) -> None:
+        ratio, steps = run_channel(theta, "poly")
+>       assert ratio == pytest.approx(1.0, abs=RULE), (ratio, steps)
+E       AssertionError: (1.0479654790069475, 3168)
+E       assert 1.0479654790069475 == 1.0 ± 0.03
+E         
+E         comparison failed
+E         Obtained: 1.0479654790069475
+E         Expected: 1.0 ± 0.03
+
+tests\solver\test_poly.py:138: AssertionError
+______________________________ test_ritter[cpu] _______________________________
+
+backend = 'cpu'
+
+    @pytest.mark.parametrize("backend", BACKENDS)
+    def test_ritter(backend):
+        case = dam_break.build_ritter(UniformGrid(0.0, 0.0, 0.5, 400, 8))
+        r = harness.run(case, num=PLAIN, backend=backend)
+        rep = compare(r.state, case, case.t_end)
+>       assert rep.depth_rmse < 0.01
+E       AssertionError: assert 0.01168243208244302 < 0.01
+E        +  where 0.01168243208244302 = Report(case='dam_break_ritter_x', t=9.032015115035753, depth_rmse=0.01168243208244302, depth_l1=0.007134406648786406, ...536, surface_rmse=0.01168243208244302, f_statistic=0.952112676056338, volume_error=-1.538783180876635e-09, failures=()).depth_rmse
+
+tests\solver\test_analytic.py:33: AssertionError
+______________________________ test_ritter[gpu] _______________________________
+
+backend = 'gpu'
+
+    @pytest.mark.parametrize("backend", BACKENDS)
+    def test_ritter(backend):
+        case = dam_break.build_ritter(UniformGrid(0.0, 0.0, 0.5, 400, 8))
+        r = harness.run(case, num=PLAIN, backend=backend)
+        rep = compare(r.state, case, case.t_end)
+>       assert rep.depth_rmse < 0.01
+E       AssertionError: assert 0.01168243026855776 < 0.01
+E        +  where 0.01168243026855776 = Report(case='dam_break_ritter_x', t=9.032015115035753, depth_rmse=0.01168243026855776, depth_l1=0.007134437901002189, ...23, surface_rmse=0.01168243026855776, f_statistic=0.952112676056338, volume_error=-1.5266778063960375e-10, failures=()).depth_rmse
+
+tests\solver\test_analytic.py:33: AssertionError
+__________________ test_macdonald[Variant.SUBCRITICAL-0.015] __________________
+
+variant = <Variant.SUBCRITICAL: 1>, limit = 0.015
+
+    @pytest.mark.parametrize(
+        "variant, limit",
+        [
+            (macdonald.Variant.SUBCRITICAL, 0.015),
+            (macdonald.Variant.SUPERCRITICAL, 0.012),
+            (macdonald.Variant.JUMP, 0.05),
+        ],
+    )
+    def test_macdonald(variant, limit):
+        case, s = _steady(variant)
+        exact: State = case.exact(case.t_end)
+        err = np.sqrt(np.mean((s.h[1, 2:-2] - exact.h[1, 2:-2]) ** 2))
+>       assert err < limit
+E       assert np.float64(0.020637169435134856) < 0.015
+
+tests\solver\test_steady.py:79: AssertionError
+_________________ test_macdonald[Variant.SUPERCRITICAL-0.012] _________________
+
+variant = <Variant.SUPERCRITICAL: 2>, limit = 0.012
+
+    @pytest.mark.parametrize(
+        "variant, limit",
+        [
+            (macdonald.Variant.SUBCRITICAL, 0.015),
+            (macdonald.Variant.SUPERCRITICAL, 0.012),
+            (macdonald.Variant.JUMP, 0.05),
+        ],
+    )
+    def test_macdonald(variant, limit):
+        case, s = _steady(variant)
+        exact: State = case.exact(case.t_end)
+        err = np.sqrt(np.mean((s.h[1, 2:-2] - exact.h[1, 2:-2]) ** 2))
+>       assert err < limit
+E       assert np.float64(0.03405981116196201) < 0.012
+
+tests\solver\test_steady.py:79: AssertionError
+______________________ test_macdonald[Variant.JUMP-0.05] ______________________
+
+variant = <Variant.JUMP: 3>, limit = 0.05
+
+    @pytest.mark.parametrize(
+        "variant, limit",
+        [
+            (macdonald.Variant.SUBCRITICAL, 0.015),
+            (macdonald.Variant.SUPERCRITICAL, 0.012),
+            (macdonald.Variant.JUMP, 0.05),
+        ],
+    )
+    def test_macdonald(variant, limit):
+        case, s = _steady(variant)
+        exact: State = case.exact(case.t_end)
+        err = np.sqrt(np.mean((s.h[1, 2:-2] - exact.h[1, 2:-2]) ** 2))
+>       assert err < limit
+E       assert np.float64(0.05810717730444513) < 0.05
+
+tests\solver\test_steady.py:79: AssertionError
+__________________ test_the_45_degree_channel[True--3.0-3.0] __________________
+
+mirror = True, low = -3.0, high = 3.0
+
+    @pytest.mark.parametrize(("mirror", "low", "high"), [(False, 5.0, 12.0), (True, -3.0, 3.0)])
+    def test_the_45_degree_channel(mirror: bool, low: float, high: float) -> None:
+>       assert low < channel_error(mirror) < high
+E       assert 3.8555148472400935 < 3.0
+E        +  where 3.8555148472400935 = channel_error(True)
+
+tests\solver\test_dry_faces.py:59: AssertionError
+_ test_a_dam_break_crosses_an_interface_as_in_the_uniform_run[into coarse-cpu] _
+
+backend = 'cpu'
+level = array([[0, 0, 0, 0, 1, 1, 1, 1, 1, 1],
+       [0, 0, 0, 0, 1, 1, 1, 1, 1, 1]], dtype=int32)
+top = 0.02
+
+    @pytest.mark.parametrize("backend", BACKENDS)
+    @pytest.mark.parametrize(
+        "level, top",
+        [(column_levels(4, 10), 0.02), (column_levels(4, 6), 0.02)],
+        ids=["into coarse", "through a coarse block"],
+    )
+    def test_a_dam_break_crosses_an_interface_as_in_the_uniform_run(backend, level, top):
+        worst, rms, _da, db = _dam(level, backend)
+>       assert worst < top
+E       assert 0.02226472004438983 < 0.02
+
+tests\solver\test_quad.py:170: AssertionError
+_ test_a_dam_break_crosses_an_interface_as_in_the_uniform_run[into coarse-gpu] _
+
+backend = 'gpu'
+level = array([[0, 0, 0, 0, 1, 1, 1, 1, 1, 1],
+       [0, 0, 0, 0, 1, 1, 1, 1, 1, 1]], dtype=int32)
+top = 0.02
+
+    @pytest.mark.parametrize("backend", BACKENDS)
+    @pytest.mark.parametrize(
+        "level, top",
+        [(column_levels(4, 10), 0.02), (column_levels(4, 6), 0.02)],
+        ids=["into coarse", "through a coarse block"],
+    )
+    def test_a_dam_break_crosses_an_interface_as_in_the_uniform_run(backend, level, top):
+        worst, rms, _da, db = _dam(level, backend)
+>       assert worst < top
+E       assert 0.022265269748431397 < 0.02
+
+tests\solver\test_quad.py:170: AssertionError
+_______ test_planar_flow_crosses_interfaces_as_in_the_uniform_run[cpu] ________
+
+backend = 'cpu'
+
+    @pytest.mark.parametrize("backend", BACKENDS)
+    def test_planar_flow_crosses_interfaces_as_in_the_uniform_run(backend):
+        ny, nx, k = 128, 512, 4
+        p = DX / k
+        x = (np.arange((nx + 8) * k) - 4 * k + 0.5) * p
+        z = np.tile(100.0 - 0.01 * x, ((ny + 8) * k, 1))
+        bed = ArrayBed(z, p, 4 * k, 4 * k)
+        q, u = grids(column_levels(5, 11, 4, 16), ny, nx)
+        a = _planar(u, build_tables(u, bed, Tables(), 0.03), Numerics(), backend, 1)[48:80].mean(axis=0)
+        b = _planar(q, build_quad_tables(q, bed, Tables(), 0.03), Numerics(**LEVELS), backend, 2)[48:80].mean(
+            axis=0
+        )
+        span = np.arange(30, nx - 30)
+        rel = np.abs(b - a)[span] / a[span]
+>       assert rel.max() < 0.03
+E       assert np.float64(0.06743104686608865) < 0.03
+E        +  where np.float64(0.06743104686608865) = <built-in method max of numpy.ndarray object at 0x000001BA57D3A370>()
+E        +    where <built-in method max of numpy.ndarray object at 0x000001BA57D3A370> = array([4.78662626e-07, 3.58996690e-07, 2.39331213e-07, 2.39331356e-07,\n       2.39331299e-07, 8.37658744e-07, 1.256487...5.98328104e-08, 5.98328140e-08, 5.98328175e-08,\n       5.98328175e-08, 0.00000000e+00, 2.39331299e-07, 1.19665628e-07]).max
+
+tests\solver\test_quad.py:219: AssertionError
+_______ test_planar_flow_crosses_interfaces_as_in_the_uniform_run[gpu] ________
+
+backend = 'gpu'
+
+    @pytest.mark.parametrize("backend", BACKENDS)
+    def test_planar_flow_crosses_interfaces_as_in_the_uniform_run(backend):
+        ny, nx, k = 128, 512, 4
+        p = DX / k
+        x = (np.arange((nx + 8) * k) - 4 * k + 0.5) * p
+        z = np.tile(100.0 - 0.01 * x, ((ny + 8) * k, 1))
+        bed = ArrayBed(z, p, 4 * k, 4 * k)
+        q, u = grids(column_levels(5, 11, 4, 16), ny, nx)
+        a = _planar(u, build_tables(u, bed, Tables(), 0.03), Numerics(), backend, 1)[48:80].mean(axis=0)
+        b = _planar(q, build_quad_tables(q, bed, Tables(), 0.03), Numerics(**LEVELS), backend, 2)[48:80].mean(
+            axis=0
+        )
+        span = np.arange(30, nx - 30)
+        rel = np.abs(b - a)[span] / a[span]
+>       assert rel.max() < 0.03
+E       assert np.float64(0.06743083912559639) < 0.03
+E        +  where np.float64(0.06743083912559639) = <built-in method max of numpy.ndarray object at 0x000001BA58F0D650>()
+E        +    where <built-in method max of numpy.ndarray object at 0x000001BA58F0D650> = array([0.00000000e+00, 6.58160993e-07, 1.19665606e-07, 1.79498474e-07,\n       3.58997013e-07, 5.98328104e-08, 1.196656...1.25648827e-06, 1.67531739e-06, 1.67531719e-06,\n       1.37615382e-06, 1.19665549e-06, 1.43598625e-06, 1.07698994e-06]).max
+
+tests\solver\test_quad.py:219: AssertionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\cupy\_environment.py:286
+  D:\Mojtaba\Renardet\Wadi2D\.venv\Lib\site-packages\cupy\_environment.py:286: UserWarning: CUDA path could not be detected. Set CUDA_PATH environment variable if CuPy fails to load.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/solver/test_poly.py::test_the_channel_depth_holds_the_rule_on_polygons[45.0]
+FAILED tests/solver/test_analytic.py::test_ritter[cpu] - AssertionError: asse...
+FAILED tests/solver/test_analytic.py::test_ritter[gpu] - AssertionError: asse...
+FAILED tests/solver/test_steady.py::test_macdonald[Variant.SUBCRITICAL-0.015]
+FAILED tests/solver/test_steady.py::test_macdonald[Variant.SUPERCRITICAL-0.012]
+FAILED tests/solver/test_steady.py::test_macdonald[Variant.JUMP-0.05] - asser...
+FAILED tests/solver/test_dry_faces.py::test_the_45_degree_channel[True--3.0-3.0]
+FAILED tests/solver/test_quad.py::test_a_dam_break_crosses_an_interface_as_in_the_uniform_run[into coarse-cpu]
+FAILED tests/solver/test_quad.py::test_a_dam_break_crosses_an_interface_as_in_the_uniform_run[into coarse-gpu]
+FAILED tests/solver/test_quad.py::test_planar_flow_crosses_interfaces_as_in_the_uniform_run[cpu]
+FAILED tests/solver/test_quad.py::test_planar_flow_crosses_interfaces_as_in_the_uniform_run[gpu]
+exit 1

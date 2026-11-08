@@ -111,12 +111,57 @@ place where the mean of the two levels is not the level at the face:
    old reading's depression had been cancelling half the staircase's own deepening; this one is real and was always
    in the stored water. The aligned cells have no staircase, which is their point.
 
+## The full form (`410446c` and after, same branch)
+
+His "Go": the carry made aware of what the first form was not. A face now reads the upwind level alone at a crest
+(the cap reads the upstream head), against a boundary cell (a per-cell flag `bnd` in the state arrays, set with the
+boundary cells and exchanged into the halos, so both kernels know one), and at a front, into which the carry fades
+as the downstream depth over the face invert falls from `carry_fade_to` (0.5) to `carry_fade_from` (0.25) of the
+upwind one (`Numerics`, through the record into both kernels' constants). Elsewhere the level is carried by where
+the face stands between the two centres: a half on the lattice, a third of the way from the fine centre on a quad
+interface (`tface`, from the interface's side), and on polygons each face's own fraction from its geometry
+(`PolyMesh.tf`, since a relaxed band cell is not exactly bisected). Four kernels, both polygon backends, the level
+and quad callers and the strips' hybrid carry it; the modules import and the GPU compiles.
+
+**What it mended** (`pytest_quad_iface_weights.log`, `pytest_earthworks_products_full_form.log`,
+`pytest_strips_full_form.log`): the earthworks channels run at normal depth again (the boundary flag), the planar
+flow across quad interfaces and the mesh pixels' step (the interface weight), the two overtopped dykes (the crest
+rule), the strips' whole suite. **What stays failing**, with the ladder's numbers on the old kernels beside, read
+on a worktree of `feature/centre-mesh` with the same script (`ladder_before.json`, `ladder_after.json`):
+
+| Analytic case | Old kernels | Full form | Limit |
+|---|---|---|---|
+| Ritter dam break, depth RMSE, m | 0.0085 | 0.0117 | 0.01 |
+| MacDonald subcritical, depth RMSE, m | 0.0100 | 0.0206 | 0.015 |
+| MacDonald supercritical, depth RMSE, m (discharge carried) | 0.0105 (1.000) | 0.0341 (0.986) | 0.012 |
+| MacDonald jump, depth RMSE, m (discharge carried) | 0.0324 (1.000) | 0.0581 (0.959) | 0.05 |
+| Quad dam break into coarse cells, against the uniform run | passed | 0.0223 | 0.02 |
+| W6's 45-degree channel, 3 cells, depth error, % | 0.13 | 3.86 | 3 |
+| W3's channel, tiles, 0 / 45 degrees, depth over normal | 0.986 / 1.025 | 1.007 / 1.069 | 3 % |
+| W3's channel, polygons on the lattice, 0 / 45 degrees | 0.986 / 1.013 | 1.007 / 1.048 | 3 % |
+
+[Certain, measured] **The carry is right where friction sets the depth and wrong where inertia does.** On W3's
+aligned channel and the straight valley, friction-dominated uniform flow on coarse cells, it takes the depth from
+1.4 % low to 0.7 % high and makes the stored water equal across cell sizes. On MacDonald's profiles it deepens the
+body 1 to 9 % and, in the supercritical and jump cases, passes 1.4 and 4 % less discharge than the inlet imposes,
+where the upwind reading matched them to 1 %: in rapidly varied flow the depth at a face is the upstream cell's, as
+the characteristics say, and the mean pulls in the downstream cell. Ritter's rarefaction is the same story in time.
+And W6's 45-degree staircase was not a cancelled error: the dry-face fix had made it right to 0.13 % with the
+upwind reading, and the carry makes it 3.9 % deep, so on an oblique channel of squares the carry over-corrects as
+well. The old reading is the consistent one for the scheme as built; its one fault is the friction-dominated uniform
+flow on a slope, where it under-reads the stored water by half the bed's drop within a cell.
+
+[Likely] The form that would hold both is regime-aware: carry the level into the friction's hydraulic radius alone
+(the conveyance the face is read with) and keep the upwind depth for the transported section, the pressure and the
+momentum, or fade the carry with the Froude number of the face. Neither is a day's work with the ladder as the gate;
+it is a scheme study with its own W. The race does not depend on it: with the first form the Faydh gap did not
+move, and the full form's rules (crest, boundary, interface, a front's fade) do not touch the strip's channel
+faces, where the downstream depth stands at 0.75 to 0.9 of the upwind one and the carry is full.
+
 ## Where it stands
 
-[Certain] On branch `feature/face-level`, off `feature/centre-mesh`, with the suite failing as listed; the
-`feature/centre-mesh` branch keeps the old kernels and passes. The change is right in kind and wrong in four
-places that a face can be told about: a crest, a boundary, an interface, a front. The way to a shippable version is
-a carried level that is upwind at crests and boundaries, distance-weighted at interfaces and faded toward upwind as
-the downstream side thins, re-gated on the whole ladder (Ritter, Stoker, MacDonald, the EA tests, W3, the earthworks
-cases, the Block 2 record); a day's work, his call. The rain-fed Faydh gap, the question that started W46, is not
-answered by this change and stays open.
+[Certain] On branch `feature/face-level`, off `feature/centre-mesh`, the full form built and gated: 8 of about
+1,860 tests fail, all analytic cases of rapidly varied or oblique flow listed above, none by more than the table
+shows; `feature/centre-mesh` keeps the old kernels and passes. Not shippable as it stands, for the reason above,
+and the Faydh race is not its to close. His call: a regime-aware carry as a study of its own, or the branch
+shelved and the 3 % rule read against the converged peak at 10 m, where both constructions already pass.

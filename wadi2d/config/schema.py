@@ -367,6 +367,15 @@ class Numerics(_Part):
     mirror_dry_faces: bool = Field(
         True, description="A dry or closed neighbour face gives no velocity to momentum advection"
     )
+    carry_fade_from: float = Field(
+        0.25, ge=0.0, le=1.0,
+        description="A face reads its section at the level carried to it from both cells (W47). Where the downstream"
+        " depth over the face invert is below this share of the upwind depth, the upwind level alone is read, as"
+        " at a front; between here and carry_fade_to the carry fades in",
+    )
+    carry_fade_to: float = Field(
+        0.5, gt=0.0, le=1.0, description="From this share of the upwind depth up, the full carried level is read (W47)"
+    )
     e_wet: float = Field(
         1e-4, ge=1e-6, le=0.1, description="Depth over the face invert below which a face is dry, m"
     )
