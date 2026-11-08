@@ -117,6 +117,8 @@ def build(meshes: list[str]) -> None:
         job["boundaries"] = [{"kind": "normal", "slope": 0.015, "coordinates": across(stem, OUTFLOW_AT, HALF_DOMAIN_M + 20.0)}]
         job["outputs"]["lines"] = [{"name": f"k{km:02d}{tag}", "coordinates": across(stem, km * 1000.0 + off, HALF_LINE_M)} for km in LINES_KM for tag, off in LINE_OFFSETS_M.items()]
         job["outputs"]["series_every_s"] = 30.0
+        if STEADY:
+            job["outputs"]["map_every_s"] = 10_800.0  # frames at 3 and 6 h: the final state of the lattice, which the maxima rasters are not
         job["run"]["duration_s"] = TIMES_S[-1]
         job.pop("strips", None)
         if mesh in FIRST_ORDER:

@@ -1,0 +1,8 @@
+{"ev": "output", "kind": "grid_cache_hit", "path": "D:\\Mojtaba\\Renardet\\Wadi2D\\W46 centre-based mesh generator\\probe_wave\\straight\\cache\\grid_f838b9802224c75579f86c9b.h5"}
+{"ev": "start", "backend": "gpu", "cells": 84000, "tiles": 108, "dx": 10.0, "duration_s": 21600.0, "tables_s": 0.27, "t": 0.0}
+{"ev": "step", "t": 7306.643, "dt": 0.2504, "steps": 18894, "active_tiles": 83, "volume": 771489.0, "mass_error": -1.297e-08, "wall": 2.0}
+{"ev": "step", "t": 12326.291, "dt": 0.2784, "steps": 36616, "active_tiles": 83, "volume": 771474.2, "mass_error": -1.737e-08, "wall": 4.0}
+{"ev": "step", "t": 17067.87, "dt": 0.2678, "steps": 54152, "active_tiles": 83, "volume": 771161.1, "mass_error": -1.882e-08, "wall": 6.0}
+{"ev": "output", "kind": "maps", "path": "D:\\Mojtaba\\Renardet\\Wadi2D\\W46 centre-based mesh generator\\probe_wave\\straight\\straight_steady_sq10\\maps"}
+{"ev": "done", "status": "finished", "code": 0, "partial": false, "t": 21600.0, "duration_s": 21600.0, "steps": 71167, "loop_s": 7.95, "tables_s": 0.27, "wet_area_km2": 0.4998, "dt_min": 0.15096149576330672, "balance": {"rain_m3": 0.0, "inflow_m3": 5939999.999535852, "outflow_m3": 5168837.09673013, "storage_start_m3": 0.0, "storage_end_m3": 771163.019491528, "error_m3": -0.11668580572586507, "relative_error": -1.9644075039559398e-08}, "tile_steps": null, "products": "none"}
+

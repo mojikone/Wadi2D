@@ -1,0 +1,456 @@
+........................................................................ [  3%]
+........................................................................ [  7%]
+............F.FF....F.F................................................. [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 18%]
+........................................................................ [ 22%]
+........................................................................ [ 25%]
+........................................................................ [ 29%]
+........................................................................ [ 33%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 44%]
+........................................................................ [ 48%]
+........................................................................ [ 51%]
+........................................................................ [ 55%]
+........................................................................ [ 59%]
+........................................................................ [ 63%]
+.....................................................................F.. [ 66%]
+...................F......................F............................. [ 70%]
+.F.....................................FF..................FF.........F. [ 74%]
+.................................F............FFFF...................... [ 77%]
+.........FFF............................................................ [ 81%]
+........................................................................ [ 85%]
+........................................................................ [ 89%]
+........................................................................ [ 92%]
+........................................................................ [ 96%]
+.....................................................................    [100%]
+================================== FAILURES ===================================
+_________ test_a_straight_trapezoid_runs_at_manning_normal_depth[0.0] _________
+
+tmp_path = WindowsPath('C:/Users/mojtaba/AppData/Local/Temp/pytest-of-mojtaba/pytest-694/test_a_straight_trapezoid_runs0')
+angle = 0.0
+
+    @pytest.mark.parametrize("angle", [0.0, 45.0])
+    def test_a_straight_trapezoid_runs_at_manning_normal_depth(tmp_path, angle):
+        depths, flow = channel_case(tmp_path, angle)
+        expected = normal_depth(FLOW, BOTTOM, SIDE, N, S)
+        assert flow == pytest.approx(FLOW, rel=0.02)
+        for depth in depths:
+>           assert depth == pytest.approx(expected, rel=0.05)
+E           assert 1.3588674033482846 == 1.2433712680801303 ± 0.0621686
+E             
+E             comparison failed
+E             Obtained: 1.3588674033482846
+E             Expected: 1.2433712680801303 ± 0.0621686
+
+tests\engine\test_earthworks_solver.py:128: AssertionError
+____________ test_a_lined_channel_runs_at_the_depth_of_its_lining _____________
+
+tmp_path = WindowsPath('C:/Users/mojtaba/AppData/Local/Temp/pytest-of-mojtaba/pytest-694/test_a_lined_channel_runs_at_t0')
+
+    def test_a_lined_channel_runs_at_the_depth_of_its_lining(tmp_path):
+        depths, _flow = channel_case(tmp_path, 0.0, manning=0.12, lining=N)
+        expected = normal_depth(FLOW, BOTTOM, SIDE, N, S)
+        for depth in depths:
+>           assert depth == pytest.approx(expected, rel=0.05)
+E           assert 1.3588674033482846 == 1.2433712680801303 ± 0.0621686
+E             
+E             comparison failed
+E             Obtained: 1.3588674033482846
+E             Expected: 1.2433712680801303 ± 0.0621686
+
+tests\engine\test_earthworks_solver.py:135: AssertionError
+_______ test_a_channel_between_dykes_runs_at_manning_normal_depth[0.0] ________
+
+tmp_path = WindowsPath('C:/Users/mojtaba/AppData/Local/Temp/pytest-of-mojtaba/pytest-694/test_a_channel_between_dykes_r0')
+angle = 0.0
+
+    @pytest.mark.parametrize("angle", [0.0, 45.0])
+    def test_a_channel_between_dykes_runs_at_manning_normal_depth(tmp_path, angle):
+        # the ground is only 0.5 m above the bed, so the water stands against the dykes and between their crest lines
+        depths, flow = channel_case(tmp_path, angle, depth=0.5, dyke=True)
+        expected = normal_depth(FLOW, BOTTOM, SIDE, N, S)
+        assert expected > 0.5
+        assert flow == pytest.approx(FLOW, rel=0.02)
+        for depth in depths:
+>           assert depth == pytest.approx(expected, rel=0.05)
+E           assert 1.359275031566625 == 1.2433712680801303 ± 0.0621686
+E             
+E             comparison failed
+E             Obtained: 1.359275031566625
+E             Expected: 1.2433712680801303 ± 0.0621686
+
+tests\engine\test_earthworks_solver.py:146: AssertionError
+__________ test_a_dyke_overtopped_passes_critical_flow[channel_dyke] __________
+
+tmp_path = WindowsPath('C:/Users/mojtaba/AppData/Local/Temp/pytest-of-mojtaba/pytest-694/test_a_dyke_overtopped_passes_1')
+kind = 'channel_dyke'
+
+    @pytest.mark.parametrize("kind", ["embankment", "channel_dyke"])
+    def test_a_dyke_overtopped_passes_critical_flow(tmp_path, kind):
+        q, reach = weir_case(tmp_path, kind, CREST + HEAD, 900.0)
+>       assert q[-40:].mean() == pytest.approx(CRITICAL_WEIR_COEFF * reach * HEAD**1.5, rel=0.05)
+E       assert np.float64(56.086464524269104) == 63.378119154673556 ± 3.16891
+E         
+E         comparison failed
+E         Obtained: 56.086464524269104
+E         Expected: 63.378119154673556 ± 3.16891
+
+tests\engine\test_earthworks_solver.py:227: AssertionError
+_ test_a_diagonal_dyke_overtopped_passes_critical_flow_along_its_true_length __
+
+tmp_path = WindowsPath('C:/Users/mojtaba/AppData/Local/Temp/pytest-of-mojtaba/pytest-694/test_a_diagonal_dyke_overtoppe0')
+
+    def test_a_diagonal_dyke_overtopped_passes_critical_flow_along_its_true_length(tmp_path):
+        q, reach = weir_case(tmp_path, "embankment", CREST + HEAD, 900.0, diagonal=True)
+>       assert q[-40:].mean() == pytest.approx(CRITICAL_WEIR_COEFF * reach * HEAD**1.5, rel=0.05)
+E       assert np.float64(84.38565437495708) == 89.63019566623738 ± 4.48151
+E         
+E         comparison failed
+E         Obtained: 84.38565437495708
+E         Expected: 89.63019566623738 ± 4.48151
+
+tests\engine\test_earthworks_solver.py:275: AssertionError
+____ test_a_run_that_kept_no_faces_falls_back_to_the_estimate_and_says_so _____
+
+tmp_path = WindowsPath('C:/Users/mojtaba/AppData/Local/Temp/pytest-of-mojtaba/pytest-694/test_a_run_that_kept_no_faces_0')
+
+    def test_a_run_that_kept_no_faces_falls_back_to_the_estimate_and_says_so(tmp_path: Path) -> None:
+        assert run_job(plane_job(tmp_path, face_discharge=False), tmp_path / "run").exit_code == 0
+        with h5py.File(tmp_path / "run" / "results.h5", "r") as f:
+            names = frame_names(tmp_path / "run" / "results.h5")
+            assert not frames_have_faces(f, names)
+            assert all(field not in f["maps"][names[-1]] for field in FACE_FIELDS)
+        found = read_line(tmp_path / "run", ACROSS)
+        assert found["flow_source"] == FLOW_ESTIMATE
+        at_frames = np.abs(record_at_frames(tmp_path / "run", "across"))
+        flow = np.array(found["flow_m3s"])
+        running = at_frames > 0.25 * at_frames.max()
+        assert flow.min() >= 0.0  # the estimate has no sign
+>       assert np.abs(flow[running] / at_frames[running] - 1.0).max() < 0.08  # the limit the W21 plot states
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert np.float64(1.0467778868171411) < 0.08
+E        +  where np.float64(1.0467778868171411) = <built-in method max of numpy.ndarray object at 0x000002878AFC8FF0>()
+E        +    where <built-in method max of numpy.ndarray object at 0x000002878AFC8FF0> = array([0.03681432, 0.06379107, 0.06697557, 0.10712786, 0.96998342,\n       0.96942801, 1.04677789, 0.76235026]).max
+E        +      where array([0.03681432, 0.06379107, 0.06697557, 0.10712786, 0.96998342,\n       0.96942801, 1.04677789, 0.76235026]) = <ufunc 'absolute'>(((array([ 7.069,  9.939, 10.132, 13.187, 11.879, 11.982, 12.514, 15.447]) / array([ 6.818,  9.343,  9.496, 11.911,  6.03 ,  6.084,  6.114,  8.765])) - 1.0))
+E        +        where <ufunc 'absolute'> = np.abs
+
+tests\products\test_face_flow.py:191: AssertionError
+__ test_planar_flow_crosses_both_interfaces_with_no_step_in_the_pixel_depth ___
+
+sheet = (RunConfig(project=Project(format_version='1.0', name='run', description=''), grid=GridConfig(dx=4.0, domain=None, ext...an=1.5, handback_min_cells=4)), WindowsPath('C:/Users/mojtaba/AppData/Local/Temp/pytest-of-mojtaba/pytest-694/sheet0'))
+
+    def test_planar_flow_crosses_both_interfaces_with_no_step_in_the_pixel_depth(sheet):
+        """Through the engine, fine into coarse and coarse into fine, against the uniform run on the same ground."""
+        cfg, tmp = sheet
+        grid = prepare_grid(cfg, tmp / "c")[0].grid
+        columns = grid.tiles[grid.level > 0, 1]
+        assert grid.level.max() == 1
+        for edge in (int(columns.min()), int(columns.max()) + 2):
+            xs = grid.x0 + edge * TILE * DX + np.arange(-48.0, 48.0, 4.0)
+            here, plain = _across(tmp / "mesh", xs), _across(tmp / "uniform", xs)
+            assert here.min() > 0.3
+>           assert np.abs(np.diff(here)).max() < 0.01
+E           AssertionError: assert np.float32(0.013485193) < 0.01
+E            +  where np.float32(0.013485193) = <built-in method max of numpy.ndarray object at 0x000002878AFCA5B0>()
+E            +    where <built-in method max of numpy.ndarray object at 0x000002878AFCA5B0> = array([1.7940998e-05, 4.8875809e-06, 2.0861626e-06, 9.0599060e-06,\n       1.2040138e-05, 3.5166740e-06, 4.2259693e-05,...2e-04, 7.7724457e-05, 3.9935112e-06, 1.2367964e-05,\n       3.0040741e-05, 2.5302172e-05, 5.1140785e-05], dtype=float32).max
+E            +      where array([1.7940998e-05, 4.8875809e-06, 2.0861626e-06, 9.0599060e-06,\n       1.2040138e-05, 3.5166740e-06, 4.2259693e-05,...2e-04, 7.7724457e-05, 3.9935112e-06, 1.2367964e-05,\n       3.0040741e-05, 2.5302172e-05, 5.1140785e-05], dtype=float32) = <ufunc 'absolute'>(array([-1.7940998e-05, -4.8875809e-06,  2.0861626e-06, -9.0599060e-06,\n        1.2040138e-05,  3.5166740e-06,  4.22596...  7.7724457e-05, -3.9935112e-06, -1.2367964e-05,\n       -3.0040741e-05, -2.5302172e-05, -5.1140785e-05], dtype=float32))
+E            +        where <ufunc 'absolute'> = np.abs
+E            +        and   array([-1.7940998e-05, -4.8875809e-06,  2.0861626e-06, -9.0599060e-06,\n        1.2040138e-05,  3.5166740e-06,  4.22596...  7.7724457e-05, -3.9935112e-06, -1.2367964e-05,\n       -3.0040741e-05, -2.5302172e-05, -5.1140785e-05], dtype=float32) = <function diff at 0x0000028556234830>(array([0.3455398 , 0.34552187, 0.34551698, 0.34551907, 0.34551   ,\n       0.34552205, 0.34552556, 0.34556782, 0.345749... 0.34552592, 0.3453563 , 0.345434  , 0.34543002,\n       0.34541765, 0.3453876 , 0.3453623 , 0.34531116], dtype=float32))
+E            +          where <function diff at 0x0000028556234830> = np.diff
+
+tests\products\test_mesh_pixels.py:255: AssertionError
+___________ test_flow_from_frames_is_the_upfront_line_at_the_frames ___________
+
+finished = WindowsPath('C:/Users/mojtaba/AppData/Local/Temp/pytest-of-mojtaba/pytest-694/test_flow_from_frames_is_the_u0/run')
+
+    def test_flow_from_frames_is_the_upfront_line_at_the_frames(finished: Path) -> None:
+        """The run saved the face discharges, so the line reads the record, sign included, at the frame times."""
+        record = catalogue(finished)["lines"][0]
+        found = read_line(finished, ACROSS, "same line")
+        assert found["name"] == "same line"
+        assert found["flow_source"] == FLOW_FACES
+        at_frames = np.interp(found["t_s"], record["t_s"], record["discharge_m3s"])
+        flow = np.array(found["flow_m3s"])
+        running = np.abs(at_frames) > 0.25 * np.abs(at_frames).max()
+        assert running.sum() >= 3
+>       assert flow[running] == pytest.approx(at_frames[running], rel=0.01)
+E       assert array([ -6.81...      -8.765]) == approx([-6.83... ± 0.0877571])
+E         
+E         comparison failed. Mismatched elements: 2 / 8:
+E         Max absolute difference: 0.4671428571428571
+E         Max relative difference: 0.07640543950651899
+E         Index | Obtained | Expected                      
+E         (3,)  | -11.911  | -11.756190476190476 ± 0.117562
+E         (6,)  | -6.114   | -6.581142857142857 ± 0.0658114
+
+tests\products\test_result_lines.py:199: AssertionError
+____________________ test_pixels_are_wet_only_in_the_wadi _____________________
+
+finished = (RunConfig(project=Project(format_version='1.0', name='run', description=''), grid=GridConfig(dx=20.0, domain=None, ex...626.1991944295914, 'error_m3': -0.0008150758912961464, 'relative_error': -3.659643867790981e-08}, 'tile_steps': None}))
+
+    def test_pixels_are_wet_only_in_the_wadi(finished) -> None:
+        _cfg, run, _summary = finished
+        with rasterio.open(run / PIXEL_DIR / step.HAZARD_FILE) as src:
+            classes = src.read(1)
+            t = src.transform
+        assert classes.max() >= 1
+        wet = np.nonzero(classes)
+        y = t.f + (wet[0] + 0.5) * t.e
+>       assert np.abs(y - (Y0 - 160.0)).max() < 45.0  # 30 m to the bank toe, and the first metres of its rise
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert np.float64(157.5) < 45.0
+E        +  where np.float64(157.5) = <built-in method max of numpy.ndarray object at 0x0000028558AD8450>()
+E        +    where <built-in method max of numpy.ndarray object at 0x0000028558AD8450> = array([157.5, 157.5, 157.5, 157.5, 157.5, 157.5, 157.5, 157.5, 152.5,\n       152.5, 152.5, 152.5, 152.5, 152.5, 152.5,...       152.5, 152.5, 152.5, 152.5, 152.5, 152.5, 152.5, 157.5, 157.5,\n       157.5, 157.5, 157.5, 157.5, 157.5, 157.5]).max
+E        +      where array([157.5, 157.5, 157.5, 157.5, 157.5, 157.5, 157.5, 157.5, 152.5,\n       152.5, 152.5, 152.5, 152.5, 152.5, 152.5,...       152.5, 152.5, 152.5, 152.5, 152.5, 152.5, 152.5, 157.5, 157.5,\n       157.5, 157.5, 157.5, 157.5, 157.5, 157.5]) = <ufunc 'absolute'>((array([2699997.5, 2699997.5, 2699997.5, 2699997.5, 2699997.5, 2699997.5,\n       2699997.5, 2699997.5, 2699992.5, 26999..., 2699687.5, 2699687.5, 2699682.5, 2699682.5,\n       2699682.5, 2699682.5, 2699682.5, 2699682.5, 2699682.5, 2699682.5]) - (2700000.0 - 160.0)))
+E        +        where <ufunc 'absolute'> = np.abs
+
+tests\products\test_step.py:92: AssertionError
+_ test_a_cut_channel_reads_its_depth_where_the_raw_dem_stands_above_the_water _
+
+tmp_path = WindowsPath('C:/Users/mojtaba/AppData/Local/Temp/pytest-of-mojtaba/pytest-694/test_a_cut_channel_reads_its_d0')
+
+    def test_a_cut_channel_reads_its_depth_where_the_raw_dem_stands_above_the_water(tmp_path) -> None:
+        depth, off = straight_case(tmp_path, "channel", 3.0)
+        expected = normal_depth(FLOW, BOTTOM, SIDE, N, S)
+        assert expected < 3.0  # the water never reaches the old ground: on the raw DEM every pixel would be dry
+>       assert np.median(depth[off < 3.0]) == pytest.approx(expected, rel=0.08)
+E       assert np.float32(1.3641174) == 1.2433712680801303 ± 0.0994697
+E         
+E         comparison failed
+E         Obtained: 1.3641173839569092
+E         Expected: 1.2433712680801303 ± 0.0994697
+
+tests\products\test_terrain_pixels.py:92: AssertionError
+_______ test_a_dyke_stands_dry_though_the_water_is_above_the_old_ground _______
+
+tmp_path = WindowsPath('C:/Users/mojtaba/AppData/Local/Temp/pytest-of-mojtaba/pytest-694/test_a_dyke_stands_dry_though_0')
+
+    def test_a_dyke_stands_dry_though_the_water_is_above_the_old_ground(tmp_path) -> None:
+        depth, off = straight_case(tmp_path, "channel_dyke", 0.5)
+        expected = normal_depth(FLOW, BOTTOM, SIDE, N, S)
+        assert expected > 0.5  # on the raw DEM the water would lie over the dyke and past it
+>       assert np.median(depth[off < 3.0]) == pytest.approx(expected, rel=0.08)
+E       assert np.float32(1.3641174) == 1.2433712680801303 ± 0.0994697
+E         
+E         comparison failed
+E         Obtained: 1.3641173839569092
+E         Expected: 1.2433712680801303 ± 0.0994697
+
+tests\products\test_terrain_pixels.py:99: AssertionError
+______________________________ test_ritter[cpu] _______________________________
+
+backend = 'cpu'
+
+    @pytest.mark.parametrize("backend", BACKENDS)
+    def test_ritter(backend):
+        case = dam_break.build_ritter(UniformGrid(0.0, 0.0, 0.5, 400, 8))
+        r = harness.run(case, num=PLAIN, backend=backend)
+        rep = compare(r.state, case, case.t_end)
+>       assert rep.depth_rmse < 0.01
+E       AssertionError: assert 0.010960875775602265 < 0.01
+E        +  where 0.010960875775602265 = Report(case='dam_break_ritter_x', t=9.032015115035753, depth_rmse=0.010960875775602265, depth_l1=0.006788782561325499,...2, surface_rmse=0.010960875775602265, f_statistic=0.9633802816901409, volume_error=2.9132081635907527e-10, failures=()).depth_rmse
+
+tests\solver\test_analytic.py:33: AssertionError
+______________________________ test_ritter[gpu] _______________________________
+
+backend = 'gpu'
+
+    @pytest.mark.parametrize("backend", BACKENDS)
+    def test_ritter(backend):
+        case = dam_break.build_ritter(UniformGrid(0.0, 0.0, 0.5, 400, 8))
+        r = harness.run(case, num=PLAIN, backend=backend)
+        rep = compare(r.state, case, case.t_end)
+>       assert rep.depth_rmse < 0.01
+E       AssertionError: assert 0.010960912083416383 < 0.01
+E        +  where 0.010960912083416383 = Report(case='dam_break_ritter_x', t=9.032015115035753, depth_rmse=0.010960912083416383, depth_l1=0.006788790394308588,...7, surface_rmse=0.010960912083416383, f_statistic=0.9633802816901409, volume_error=-5.137226821716467e-10, failures=()).depth_rmse
+
+tests\solver\test_analytic.py:33: AssertionError
+__________________ test_the_45_degree_channel[True--3.0-3.0] __________________
+
+mirror = True, low = -3.0, high = 3.0
+
+    @pytest.mark.parametrize(("mirror", "low", "high"), [(False, 5.0, 12.0), (True, -3.0, 3.0)])
+    def test_the_45_degree_channel(mirror: bool, low: float, high: float) -> None:
+>       assert low < channel_error(mirror) < high
+E       assert 3.880621170234777 < 3.0
+E        +  where 3.880621170234777 = channel_error(True)
+
+tests\solver\test_dry_faces.py:59: AssertionError
+___________ test_the_channel_depth_holds_the_rule_on_polygons[45.0] ___________
+
+theta = 45.0
+
+    @pytest.mark.parametrize("theta", [0.0, 45.0])
+    def test_the_channel_depth_holds_the_rule_on_polygons(theta: float) -> None:
+        ratio, steps = run_channel(theta, "poly")
+>       assert ratio == pytest.approx(1.0, abs=RULE), (ratio, steps)
+E       AssertionError: (1.0482508520126756, 3167)
+E       assert 1.0482508520126756 == 1.0 ± 0.03
+E         
+E         comparison failed
+E         Obtained: 1.0482508520126756
+E         Expected: 1.0 ± 0.03
+
+tests\solver\test_poly.py:138: AssertionError
+__________ test_a_front_on_dry_ground_crosses_into_coarse_cells[cpu] __________
+
+backend = 'cpu'
+
+    @pytest.mark.parametrize("backend", BACKENDS)
+    def test_a_front_on_dry_ground_crosses_into_coarse_cells(backend):
+        _worst, rms, _da, db = _dam(column_levels(4, 10), backend, right=0.0, left=3.0, t_end=40.0)
+>       assert rms < 0.03
+E       assert 0.038062525335494146 < 0.03
+
+tests\solver\test_quad.py:178: AssertionError
+__________ test_a_front_on_dry_ground_crosses_into_coarse_cells[gpu] __________
+
+backend = 'gpu'
+
+    @pytest.mark.parametrize("backend", BACKENDS)
+    def test_a_front_on_dry_ground_crosses_into_coarse_cells(backend):
+        _worst, rms, _da, db = _dam(column_levels(4, 10), backend, right=0.0, left=3.0, t_end=40.0)
+>       assert rms < 0.03
+E       assert 0.038061206584451765 < 0.03
+
+tests\solver\test_quad.py:178: AssertionError
+_______ test_planar_flow_crosses_interfaces_as_in_the_uniform_run[cpu] ________
+
+backend = 'cpu'
+
+    @pytest.mark.parametrize("backend", BACKENDS)
+    def test_planar_flow_crosses_interfaces_as_in_the_uniform_run(backend):
+        ny, nx, k = 128, 512, 4
+        p = DX / k
+        x = (np.arange((nx + 8) * k) - 4 * k + 0.5) * p
+        z = np.tile(100.0 - 0.01 * x, ((ny + 8) * k, 1))
+        bed = ArrayBed(z, p, 4 * k, 4 * k)
+        q, u = grids(column_levels(5, 11, 4, 16), ny, nx)
+        a = _planar(u, build_tables(u, bed, Tables(), 0.03), Numerics(), backend, 1)[48:80].mean(axis=0)
+        b = _planar(q, build_quad_tables(q, bed, Tables(), 0.03), Numerics(**LEVELS), backend, 2)[48:80].mean(
+            axis=0
+        )
+        span = np.arange(30, nx - 30)
+        rel = np.abs(b - a)[span] / a[span]
+>       assert rel.max() < 0.03
+E       assert np.float64(0.06665492348463291) < 0.03
+E        +  where np.float64(0.06665492348463291) = <built-in method max of numpy.ndarray object at 0x000002878694DD70>()
+E        +    where <built-in method max of numpy.ndarray object at 0x000002878694DD70> = array([6.58161150e-07, 5.98328319e-08, 8.97492424e-07, 4.78662598e-07,\n       2.39331256e-07, 5.98328175e-08, 9.573251...5.98328319e-07, 5.98328390e-07, 7.77826954e-07,\n       7.17993939e-07, 4.78662655e-07, 8.97492585e-07, 8.37659746e-07]).max
+
+tests\solver\test_quad.py:219: AssertionError
+_______ test_planar_flow_crosses_interfaces_as_in_the_uniform_run[gpu] ________
+
+backend = 'gpu'
+
+    @pytest.mark.parametrize("backend", BACKENDS)
+    def test_planar_flow_crosses_interfaces_as_in_the_uniform_run(backend):
+        ny, nx, k = 128, 512, 4
+        p = DX / k
+        x = (np.arange((nx + 8) * k) - 4 * k + 0.5) * p
+        z = np.tile(100.0 - 0.01 * x, ((ny + 8) * k, 1))
+        bed = ArrayBed(z, p, 4 * k, 4 * k)
+        q, u = grids(column_levels(5, 11, 4, 16), ny, nx)
+        a = _planar(u, build_tables(u, bed, Tables(), 0.03), Numerics(), backend, 1)[48:80].mean(axis=0)
+        b = _planar(q, build_quad_tables(q, bed, Tables(), 0.03), Numerics(**LEVELS), backend, 2)[48:80].mean(
+            axis=0
+        )
+        span = np.arange(30, nx - 30)
+        rel = np.abs(b - a)[span] / a[span]
+>       assert rel.max() < 0.03
+E       assert np.float64(0.06665552978889434) < 0.03
+E        +  where np.float64(0.06665552978889434) = <built-in method max of numpy.ndarray object at 0x0000028786B4DA10>()
+E        +    where <built-in method max of numpy.ndarray object at 0x0000028786B4DA10> = array([3.58997077e-07, 2.39331399e-07, 1.43598874e-06, 1.07699155e-06,\n       5.98328533e-08, 3.58997184e-07, 8.376599...5.38495229e-07, 4.18829547e-07, 1.19665556e-07,\n       8.97491565e-07, 1.13682272e-06, 1.37615390e-06, 7.17993510e-07]).max
+
+tests\solver\test_quad.py:219: AssertionError
+__________________ test_macdonald[Variant.SUBCRITICAL-0.015] __________________
+
+variant = <Variant.SUBCRITICAL: 1>, limit = 0.015
+
+    @pytest.mark.parametrize(
+        "variant, limit",
+        [
+            (macdonald.Variant.SUBCRITICAL, 0.015),
+            (macdonald.Variant.SUPERCRITICAL, 0.012),
+            (macdonald.Variant.JUMP, 0.05),
+        ],
+    )
+    def test_macdonald(variant, limit):
+        case, s = _steady(variant)
+        exact: State = case.exact(case.t_end)
+        err = np.sqrt(np.mean((s.h[1, 2:-2] - exact.h[1, 2:-2]) ** 2))
+>       assert err < limit
+E       assert np.float64(0.021102821281108596) < 0.015
+
+tests\solver\test_steady.py:79: AssertionError
+_________________ test_macdonald[Variant.SUPERCRITICAL-0.012] _________________
+
+variant = <Variant.SUPERCRITICAL: 2>, limit = 0.012
+
+    @pytest.mark.parametrize(
+        "variant, limit",
+        [
+            (macdonald.Variant.SUBCRITICAL, 0.015),
+            (macdonald.Variant.SUPERCRITICAL, 0.012),
+            (macdonald.Variant.JUMP, 0.05),
+        ],
+    )
+    def test_macdonald(variant, limit):
+        case, s = _steady(variant)
+        exact: State = case.exact(case.t_end)
+        err = np.sqrt(np.mean((s.h[1, 2:-2] - exact.h[1, 2:-2]) ** 2))
+>       assert err < limit
+E       assert np.float64(0.02722992218134416) < 0.012
+
+tests\solver\test_steady.py:79: AssertionError
+______________________ test_macdonald[Variant.JUMP-0.05] ______________________
+
+variant = <Variant.JUMP: 3>, limit = 0.05
+
+    @pytest.mark.parametrize(
+        "variant, limit",
+        [
+            (macdonald.Variant.SUBCRITICAL, 0.015),
+            (macdonald.Variant.SUPERCRITICAL, 0.012),
+            (macdonald.Variant.JUMP, 0.05),
+        ],
+    )
+    def test_macdonald(variant, limit):
+        case, s = _steady(variant)
+        exact: State = case.exact(case.t_end)
+        err = np.sqrt(np.mean((s.h[1, 2:-2] - exact.h[1, 2:-2]) ** 2))
+>       assert err < limit
+E       assert np.float64(0.07191788396629722) < 0.05
+
+tests\solver\test_steady.py:79: AssertionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\cupy\_environment.py:286
+  D:\Mojtaba\Renardet\Wadi2D\.venv\Lib\site-packages\cupy\_environment.py:286: UserWarning: CUDA path could not be detected. Set CUDA_PATH environment variable if CuPy fails to load.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/engine/test_earthworks_solver.py::test_a_straight_trapezoid_runs_at_manning_normal_depth[0.0]
+FAILED tests/engine/test_earthworks_solver.py::test_a_lined_channel_runs_at_the_depth_of_its_lining
+FAILED tests/engine/test_earthworks_solver.py::test_a_channel_between_dykes_runs_at_manning_normal_depth[0.0]
+FAILED tests/engine/test_earthworks_solver.py::test_a_dyke_overtopped_passes_critical_flow[channel_dyke]
+FAILED tests/engine/test_earthworks_solver.py::test_a_diagonal_dyke_overtopped_passes_critical_flow_along_its_true_length
+FAILED tests/products/test_face_flow.py::test_a_run_that_kept_no_faces_falls_back_to_the_estimate_and_says_so
+FAILED tests/products/test_mesh_pixels.py::test_planar_flow_crosses_both_interfaces_with_no_step_in_the_pixel_depth
+FAILED tests/products/test_result_lines.py::test_flow_from_frames_is_the_upfront_line_at_the_frames
+FAILED tests/products/test_step.py::test_pixels_are_wet_only_in_the_wadi - As...
+FAILED tests/products/test_terrain_pixels.py::test_a_cut_channel_reads_its_depth_where_the_raw_dem_stands_above_the_water
+FAILED tests/products/test_terrain_pixels.py::test_a_dyke_stands_dry_though_the_water_is_above_the_old_ground
+FAILED tests/solver/test_analytic.py::test_ritter[cpu] - AssertionError: asse...
+FAILED tests/solver/test_analytic.py::test_ritter[gpu] - AssertionError: asse...
+FAILED tests/solver/test_dry_faces.py::test_the_45_degree_channel[True--3.0-3.0]
+FAILED tests/solver/test_poly.py::test_the_channel_depth_holds_the_rule_on_polygons[45.0]
+FAILED tests/solver/test_quad.py::test_a_front_on_dry_ground_crosses_into_coarse_cells[cpu]
+FAILED tests/solver/test_quad.py::test_a_front_on_dry_ground_crosses_into_coarse_cells[gpu]
+FAILED tests/solver/test_quad.py::test_planar_flow_crosses_interfaces_as_in_the_uniform_run[cpu]
+FAILED tests/solver/test_quad.py::test_planar_flow_crosses_interfaces_as_in_the_uniform_run[gpu]
+FAILED tests/solver/test_steady.py::test_macdonald[Variant.SUBCRITICAL-0.015]
+FAILED tests/solver/test_steady.py::test_macdonald[Variant.SUPERCRITICAL-0.012]
+FAILED tests/solver/test_steady.py::test_macdonald[Variant.JUMP-0.05] - asser...
+exit 1

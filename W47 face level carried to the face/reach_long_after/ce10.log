@@ -1,0 +1,21 @@
+{"ev": "output", "kind": "grid_cache_saved", "path": "D:\\Mojtaba\\Renardet\\Wadi2D\\W46 centre-based mesh generator\\race_faydh\\reach_long\\cache\\grid_f35ef8f43e3651874e8dbcd1.h5"}
+{"ev": "strips", "corridors": 1, "cells": 3309, "triangles": 8984, "replaced": 12922, "cut": ["line t0_74.0km2: 10 of 1614 stations given up to higher lines, the domain's edge or too short to stand"], "rules": [{"name": "t0_74.0km2", "hard": false, "rank_km2": 74.0, "stations": 1604, "cells": 3309, "cells_across": 4}]}
+{"ev": "start", "backend": "gpu", "cells": 65543, "tiles": 128, "dx": 10.0, "duration_s": 21600.0, "tables_s": 29.95, "t": 0.0}
+{"ev": "step", "t": 1715.232, "dt": 0.2655, "steps": 5790, "active_tiles": 126, "volume": 34304.7, "mass_error": -7.144e-09, "wall": 2.0}
+{"ev": "step", "t": 3198.162, "dt": 0.1591, "steps": 12568, "active_tiles": 126, "volume": 285145.3, "mass_error": -3.618e-09, "wall": 4.0}
+{"ev": "step", "t": 4400.679, "dt": 0.1798, "steps": 19467, "active_tiles": 126, "volume": 533748.2, "mass_error": -6.711e-09, "wall": 6.0}
+{"ev": "step", "t": 5901.824, "dt": 0.2521, "steps": 26353, "active_tiles": 126, "volume": 622036.5, "mass_error": 2.354e-08, "wall": 8.0}
+{"ev": "step", "t": 7684.132, "dt": 0.2494, "steps": 33256, "active_tiles": 126, "volume": 405083.0, "mass_error": 4.572e-08, "wall": 10.0}
+{"ev": "step", "t": 9323.427, "dt": 0.2542, "steps": 39569, "active_tiles": 126, "volume": 257008.3, "mass_error": 6.341e-08, "wall": 12.0}
+{"ev": "step", "t": 10890.0, "dt": 0.2541, "steps": 45595, "active_tiles": 126, "volume": 213690.6, "mass_error": 8.725e-08, "wall": 14.0}
+{"ev": "step", "t": 12590.101, "dt": 0.2542, "steps": 52154, "active_tiles": 126, "volume": 207515.8, "mass_error": 1.239e-07, "wall": 16.0}
+{"ev": "step", "t": 14274.927, "dt": 0.2661, "steps": 58643, "active_tiles": 126, "volume": 207498.5, "mass_error": 1.539e-07, "wall": 18.0}
+{"ev": "step", "t": 15993.837, "dt": 0.2554, "steps": 65266, "active_tiles": 126, "volume": 207490.9, "mass_error": 1.823e-07, "wall": 20.0}
+{"ev": "step", "t": 17786.984, "dt": 0.2542, "steps": 72175, "active_tiles": 126, "volume": 207483.6, "mass_error": 2.044e-07, "wall": 22.0}
+{"ev": "step", "t": 19573.006, "dt": 0.2658, "steps": 79056, "active_tiles": 126, "volume": 207486.3, "mass_error": 2.308e-07, "wall": 24.0}
+{"ev": "step", "t": 21312.023, "dt": 0.2539, "steps": 85760, "active_tiles": 126, "volume": 207484.4, "mass_error": 2.557e-07, "wall": 26.0}
+{"ev": "output", "kind": "strip_mesh", "path": "D:\\Mojtaba\\Renardet\\Wadi2D\\W46 centre-based mesh generator\\race_faydh\\reach_long\\ce10\\maps\\strip_mesh.gpkg"}
+{"ev": "warn", "message": "water stood 8.8 m deep against the domain edge at (421338, 2729523): an edge is a wall, so check the domain polygon there"}
+{"ev": "output", "kind": "maps", "path": "D:\\Mojtaba\\Renardet\\Wadi2D\\W46 centre-based mesh generator\\race_faydh\\reach_long\\ce10\\maps"}
+{"ev": "done", "status": "finished", "code": 0, "partial": false, "t": 21600.0, "duration_s": 21600.0, "steps": 86867, "loop_s": 28.09, "tables_s": 29.95, "wet_area_km2": 0.0258, "dt_min": 0.06616002688693312, "balance": {"rain_m3": 0.0, "inflow_m3": 936000.0001358567, "outflow_m3": 728519.7377189248, "storage_start_m3": 0.0, "storage_end_m3": 207480.02022306947, "error_m3": 0.2421938624465838, "relative_error": 2.587541265079384e-07, "strip_outflow_m3": 0.0}, "tile_steps": null, "products": "none"}
+

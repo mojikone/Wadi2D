@@ -1,0 +1,16 @@
+{"ev": "output", "kind": "grid_cache_saved", "path": "D:\\Mojtaba\\Renardet\\Wadi2D\\W46 centre-based mesh generator\\race_faydh\\reach_long\\cache\\grid_9c529447509495b560376cb3.h5"}
+{"ev": "start", "backend": "gpu", "cells": 19607, "tiles": 42, "dx": 20.0, "duration_s": 21600.0, "tables_s": 4.7, "t": 0.0}
+{"ev": "step", "t": 2286.031, "dt": 0.5201, "steps": 4475, "active_tiles": 18, "volume": 73297.3, "mass_error": -1.854e-09, "wall": 2.0}
+{"ev": "step", "t": 4167.727, "dt": 0.3062, "steps": 9755, "active_tiles": 25, "volume": 498771.8, "mass_error": -2.518e-09, "wall": 4.0}
+{"ev": "step", "t": 6300.0, "dt": 0.4361, "steps": 15223, "active_tiles": 42, "volume": 630000.0, "mass_error": 1.02e-08, "wall": 6.0}
+{"ev": "step", "t": 8586.12, "dt": 0.4376, "steps": 20482, "active_tiles": 42, "volume": 386717.0, "mass_error": 2.318e-08, "wall": 8.0}
+{"ev": "step", "t": 10791.02, "dt": 0.4379, "steps": 25553, "active_tiles": 42, "volume": 264286.7, "mass_error": 4.684e-08, "wall": 10.0}
+{"ev": "step", "t": 12909.195, "dt": 0.4379, "steps": 30425, "active_tiles": 42, "volume": 242672.4, "mass_error": 6.708e-08, "wall": 12.0}
+{"ev": "step", "t": 14910.0, "dt": 0.4366, "steps": 35027, "active_tiles": 42, "volume": 242453.7, "mass_error": 8.469e-08, "wall": 14.01}
+{"ev": "step", "t": 16766.709, "dt": 0.4364, "steps": 39297, "active_tiles": 42, "volume": 242360.2, "mass_error": 9.766e-08, "wall": 16.01}
+{"ev": "step", "t": 18420.0, "dt": 0.4376, "steps": 43100, "active_tiles": 42, "volume": 242499.3, "mass_error": 1.06e-07, "wall": 18.01}
+{"ev": "step", "t": 20070.0, "dt": 0.4372, "steps": 46895, "active_tiles": 42, "volume": 242409.5, "mass_error": 1.123e-07, "wall": 20.01}
+{"ev": "warn", "message": "water stood 7.8 m deep against the domain edge at (421333, 2729528): an edge is a wall, so check the domain polygon there"}
+{"ev": "output", "kind": "maps", "path": "D:\\Mojtaba\\Renardet\\Wadi2D\\W46 centre-based mesh generator\\race_faydh\\reach_long\\sq20\\maps"}
+{"ev": "done", "status": "finished", "code": 0, "partial": false, "t": 21600.0, "duration_s": 21600.0, "steps": 50414, "loop_s": 22.05, "tables_s": 4.7, "wet_area_km2": 0.9056, "dt_min": 0.23666874014233855, "balance": {"rain_m3": 0.0, "inflow_m3": 936000.000610482, "outflow_m3": 693483.4974768399, "storage_start_m3": 0.0, "storage_end_m3": 242516.3945223122, "error_m3": 0.10861132980789989, "relative_error": 1.1603774544557793e-07}, "tile_steps": null, "products": "none"}
+

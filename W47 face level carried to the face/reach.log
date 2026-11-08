@@ -1,0 +1,34 @@
+reach: domain 7.85 km2, strip line 16.35 km
+jobs written: sq20, ce20, sq10, ce10, sq5, sq2
+sq20: exit 0 in 21 s
+ce20: exit 0 in 49 s
+sq10: exit 0 in 19 s
+ce10: exit 0 in 99 s
+sq5: exit 0 in 34 s
+sq2: exit 0 in 296 s
+
+Faydh main stem, 4 to 12 km, flash flood of 300 m3/s at 4 km, no rain: peak m3/s (centroid h) per line, against the 2 m squares
+mesh                         k06                       k10                       k14                       k18   steps   GPU s
+sq2         308.3 (3.317)             301.2 (3.463)             302.1 (3.591)             300.9 (3.735)          500215     272  stored  1293.9 km3e-3
+sq5         305.0 (3.326)  -1.1%      300.2 (3.467)  -0.3%      301.7 (3.597)  -0.1%      300.2 (3.754)  -0.2%   199225      25  stored  1317.0 km3e-3
+sq10        326.0 (3.324)  +5.7%      302.9 (3.468)  +0.6%      301.6 (3.607)  -0.1%      305.4 (3.751)  +1.5%    97359      12  stored  1321.1 km3e-3
+sq20        366.7 (3.326) +18.9%      310.9 (3.475)  +3.2%      308.4 (3.613)  +2.1%      317.0 (3.768)  +5.4%    63420      13  stored  1361.4 km3e-3
+ce10        332.3 (3.321)  +7.8%      306.6 (3.447)  +1.8%      303.6 (3.581)  +0.5%      305.4 (3.728)  +1.5%   127879      69  stored  1255.0 km3e-3  strip cells 3309
+ce20        342.7 (3.312) +11.2%      388.8 (3.449) +29.1%      305.1 (3.575)  +1.0%      302.8 (3.715)  +0.6%    53370      25  stored  1229.6 km3e-3  strip cells 1607
+reach: domain 7.85 km2, strip line 16.35 km
+jobs written: sq20, ce20, sq10, ce10, sq5, sq2
+sq20: exit 0 in 30 s
+ce20: exit 0 in 37 s
+sq10: exit 0 in 17 s
+ce10: exit 0 in 62 s
+sq5: exit 0 in 41 s
+sq2: exit 0 in 211 s
+
+Faydh main stem, 4 to 12 km, flash flood of 300 m3/s at 4 km, no rain: peak m3/s (centroid h) per line, against the 2 m squares
+mesh                         k06                       k10                       k14                       k18   steps   GPU s
+sq2         289.9 (2.027)             277.8 (2.252)             272.8 (2.479)             252.5 (2.739)          335098     189  stored   210.9 km3e-3
+sq5         289.3 (2.025)  -0.2%      276.4 (2.266)  -0.5%      272.5 (2.485)  -0.1%      250.8 (2.747)  -0.7%   116035      32  stored   214.8 km3e-3
+sq10        299.4 (2.035)  +3.3%      280.0 (2.271)  +0.8%      276.1 (2.502)  +1.2%      251.3 (2.771)  -0.5%    70936       8  stored   225.8 km3e-3
+sq20        337.6 (2.017) +16.5%      285.3 (2.290)  +2.7%      272.2 (2.521)  -0.2%      243.4 (2.802)  -3.6%    50414      22  stored   242.5 km3e-3
+ce10        298.5 (2.013)  +3.0%      279.9 (2.231)  +0.8%      277.7 (2.457)  +1.8%      259.3 (2.707)  +2.7%    86867      28  stored   207.5 km3e-3  strip cells 3309
+ce20        318.8 (2.014)  +9.9%      290.6 (2.239)  +4.6%      278.1 (2.452)  +1.9%      254.2 (2.693)  +0.6%    39599      13  stored   209.0 km3e-3  strip cells 1607

@@ -1,0 +1,15 @@
+{"ev": "output", "kind": "grid_cache_hit", "path": "D:\\Mojtaba\\Renardet\\Wadi2D\\W46 centre-based mesh generator\\probe_wave\\straight\\cache\\grid_9cfa38d407d6054b082443fe.h5"}
+{"ev": "start", "backend": "gpu", "cells": 336000, "tiles": 371, "dx": 5.0, "duration_s": 21600.0, "tables_s": 0.47, "t": 0.0}
+{"ev": "step", "t": 4400.949, "dt": 0.1447, "steps": 16155, "active_tiles": 167, "volume": 735587.7, "mass_error": -1.745e-10, "wall": 2.0}
+{"ev": "step", "t": 6604.156, "dt": 0.1251, "steps": 33040, "active_tiles": 167, "volume": 772818.8, "mass_error": -9.762e-09, "wall": 4.0}
+{"ev": "step", "t": 8814.16, "dt": 0.1295, "steps": 50293, "active_tiles": 167, "volume": 772787.3, "mass_error": -1.346e-08, "wall": 6.0}
+{"ev": "step", "t": 11206.665, "dt": 0.1347, "steps": 68953, "active_tiles": 167, "volume": 772810.8, "mass_error": -1.575e-08, "wall": 8.0}
+{"ev": "step", "t": 13031.945, "dt": 0.1354, "steps": 83317, "active_tiles": 167, "volume": 772763.8, "mass_error": -1.694e-08, "wall": 10.0}
+{"ev": "step", "t": 14634.49, "dt": 0.1004, "steps": 95849, "active_tiles": 167, "volume": 772730.9, "mass_error": -1.751e-08, "wall": 12.0}
+{"ev": "step", "t": 16025.541, "dt": 0.1227, "steps": 106705, "active_tiles": 167, "volume": 772781.2, "mass_error": -1.771e-08, "wall": 14.0}
+{"ev": "step", "t": 17427.657, "dt": 0.1367, "steps": 117625, "active_tiles": 167, "volume": 772802.9, "mass_error": -1.83e-08, "wall": 16.0}
+{"ev": "step", "t": 18840.121, "dt": 0.1192, "steps": 128558, "active_tiles": 167, "volume": 772803.5, "mass_error": -1.874e-08, "wall": 18.0}
+{"ev": "step", "t": 20250.129, "dt": 0.1406, "steps": 139392, "active_tiles": 167, "volume": 772862.1, "mass_error": -1.922e-08, "wall": 20.0}
+{"ev": "output", "kind": "maps", "path": "D:\\Mojtaba\\Renardet\\Wadi2D\\W46 centre-based mesh generator\\probe_wave\\straight\\straight_steady_sq5\\maps"}
+{"ev": "done", "status": "finished", "code": 0, "partial": false, "t": 21600.0, "duration_s": 21600.0, "steps": 149617, "loop_s": 22.05, "tables_s": 0.47, "wet_area_km2": 0.4174, "dt_min": 0.08455408886892435, "balance": {"rain_m3": 0.0, "inflow_m3": 5939999.999700347, "outflow_m3": 5167073.667346647, "storage_start_m3": 0.0, "storage_end_m3": 772926.4483907465, "error_m3": -0.11603704653680325, "relative_error": -1.9534856320312612e-08}, "tile_steps": null, "products": "none"}
+

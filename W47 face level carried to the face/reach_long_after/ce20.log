@@ -1,0 +1,14 @@
+{"ev": "output", "kind": "grid_cache_saved", "path": "D:\\Mojtaba\\Renardet\\Wadi2D\\W46 centre-based mesh generator\\race_faydh\\reach_long\\cache\\grid_c6ce968e547396317fabaf37.h5"}
+{"ev": "strips", "corridors": 1, "cells": 1607, "triangles": 4474, "replaced": 6367, "cut": ["line t0_74.0km2: 8 of 807 stations given up to higher lines, the domain's edge or too short to stand"], "rules": [{"name": "t0_74.0km2", "hard": false, "rank_km2": 74.0, "stations": 799, "cells": 1607, "cells_across": 3}]}
+{"ev": "start", "backend": "gpu", "cells": 13240, "tiles": 42, "dx": 20.0, "duration_s": 21600.0, "tables_s": 21.08, "t": 0.0}
+{"ev": "step", "t": 3170.209, "dt": 0.4598, "steps": 5961, "active_tiles": 42, "volume": 277361.2, "mass_error": 5.578e-10, "wall": 2.0}
+{"ev": "step", "t": 5696.667, "dt": 0.6451, "steps": 12817, "active_tiles": 42, "volume": 617933.3, "mass_error": -7.428e-09, "wall": 4.0}
+{"ev": "step", "t": 9534.881, "dt": 0.6633, "steps": 19511, "active_tiles": 42, "volume": 246569.4, "mass_error": 2.52e-09, "wall": 6.0}
+{"ev": "step", "t": 13618.74, "dt": 0.6739, "steps": 26398, "active_tiles": 42, "volume": 209015.0, "mass_error": 2.839e-08, "wall": 8.0}
+{"ev": "step", "t": 17714.949, "dt": 0.5733, "steps": 33161, "active_tiles": 42, "volume": 208855.3, "mass_error": 8.247e-08, "wall": 10.0}
+{"ev": "step", "t": 21418.434, "dt": 0.5586, "steps": 39299, "active_tiles": 42, "volume": 208997.1, "mass_error": 1.177e-07, "wall": 12.0}
+{"ev": "output", "kind": "strip_mesh", "path": "D:\\Mojtaba\\Renardet\\Wadi2D\\W46 centre-based mesh generator\\race_faydh\\reach_long\\ce20\\maps\\strip_mesh.gpkg"}
+{"ev": "warn", "message": "water stood 7.9 m deep against the domain edge at (421333, 2729528): an edge is a wall, so check the domain polygon there"}
+{"ev": "output", "kind": "maps", "path": "D:\\Mojtaba\\Renardet\\Wadi2D\\W46 centre-based mesh generator\\race_faydh\\reach_long\\ce20\\maps"}
+{"ev": "done", "status": "finished", "code": 0, "partial": false, "t": 21600.0, "duration_s": 21600.0, "steps": 39599, "loop_s": 13.08, "tables_s": 21.08, "wet_area_km2": 0.0228, "dt_min": 0.10305661691499911, "balance": {"rain_m3": 0.0, "inflow_m3": 935999.9998365529, "outflow_m3": 727027.5739680798, "storage_start_m3": 0.0, "storage_end_m3": 208972.3146238251, "error_m3": 0.11124464802560396, "relative_error": 1.1885111970622846e-07, "strip_outflow_m3": 0.0}, "tile_steps": null, "products": "none"}
+

@@ -1,0 +1,89 @@
+{"ev": "output", "kind": "grid_cache_saved", "path": "D:\\Mojtaba\\Renardet\\Wadi2D\\W46 centre-based mesh generator\\race_faydh\\reach_long_steady_ramp\\cache\\grid_ba5a8d5d6a4f5b192b4dc5ce.h5"}
+{"ev": "strips", "corridors": 1, "cells": 3309, "triangles": 8984, "replaced": 12922, "cut": ["line t0_74.0km2: 10 of 1614 stations given up to higher lines, the domain's edge or too short to stand"], "rules": [{"name": "t0_74.0km2", "hard": false, "rank_km2": 74.0, "stations": 1604, "cells": 3309, "cells_across": 4}]}
+{"ev": "start", "backend": "gpu", "cells": 65543, "tiles": 128, "dx": 10.0, "duration_s": 21600.0, "tables_s": 23.47, "t": 0.0}
+{"ev": "output", "kind": "map", "t": 1.5}
+{"ev": "step", "t": 254.375, "dt": 0.3833, "steps": 497, "active_tiles": 126, "volume": 2705.5, "mass_error": -1.482e-09, "wall": 2.03}
+{"ev": "step", "t": 490.049, "dt": 0.3837, "steps": 1097, "active_tiles": 126, "volume": 10014.5, "mass_error": -1.231e-08, "wall": 4.05}
+{"ev": "step", "t": 690.274, "dt": 0.2712, "steps": 1680, "active_tiles": 126, "volume": 19853.6, "mass_error": -1.211e-08, "wall": 6.05}
+{"ev": "step", "t": 877.796, "dt": 0.2508, "steps": 2395, "active_tiles": 126, "volume": 32112.5, "mass_error": -2.134e-09, "wall": 8.05}
+{"ev": "step", "t": 1097.105, "dt": 0.2249, "steps": 3321, "active_tiles": 126, "volume": 50160.8, "mass_error": -3.136e-09, "wall": 10.05}
+{"ev": "step", "t": 1314.249, "dt": 0.2278, "steps": 4275, "active_tiles": 126, "volume": 71974.6, "mass_error": -2.208e-09, "wall": 12.05}
+{"ev": "step", "t": 1469.775, "dt": 0.23, "steps": 4953, "active_tiles": 126, "volume": 90010.2, "mass_error": -3.152e-09, "wall": 14.06}
+{"ev": "step", "t": 1606.684, "dt": 0.2194, "steps": 5569, "active_tiles": 126, "volume": 107569.0, "mass_error": -1.869e-09, "wall": 16.08}
+{"ev": "step", "t": 1741.091, "dt": 0.2183, "steps": 6185, "active_tiles": 126, "volume": 126309.6, "mass_error": -2.004e-09, "wall": 18.08}
+{"ev": "step", "t": 1880.968, "dt": 0.2157, "steps": 6831, "active_tiles": 126, "volume": 147426.3, "mass_error": -2.114e-09, "wall": 20.08}
+{"ev": "step", "t": 2057.407, "dt": 0.2125, "steps": 7665, "active_tiles": 126, "volume": 176380.9, "mass_error": 1.405e-09, "wall": 22.08}
+{"ev": "step", "t": 2207.803, "dt": 0.2107, "steps": 8385, "active_tiles": 126, "volume": 203108.8, "mass_error": 4.316e-10, "wall": 24.08}
+{"ev": "step", "t": 2353.479, "dt": 0.2079, "steps": 9131, "active_tiles": 126, "volume": 230795.2, "mass_error": -6.832e-10, "wall": 26.08}
+{"ev": "step", "t": 2580.0, "dt": 0.2044, "steps": 10257, "active_tiles": 126, "volume": 277350.0, "mass_error": -7.117e-10, "wall": 28.09}
+{"ev": "step", "t": 2822.551, "dt": 0.167, "steps": 11498, "active_tiles": 126, "volume": 331952.6, "mass_error": 4.674e-10, "wall": 30.09}
+{"ev": "step", "t": 3054.259, "dt": 0.1174, "steps": 12753, "active_tiles": 126, "volume": 388693.2, "mass_error": -2.279e-09, "wall": 32.09}
+{"ev": "step", "t": 3295.365, "dt": 0.1971, "steps": 14073, "active_tiles": 126, "volume": 452481.1, "mass_error": -1.01e-09, "wall": 34.09}
+{"ev": "step", "t": 3520.259, "dt": 0.178, "steps": 15353, "active_tiles": 126, "volume": 516351.1, "mass_error": -2.605e-09, "wall": 36.11}
+{"ev": "step", "t": 3717.214, "dt": 0.1581, "steps": 16553, "active_tiles": 126, "volume": 575164.2, "mass_error": -6.217e-10, "wall": 38.11}
+{"ev": "step", "t": 3868.543, "dt": 0.1449, "steps": 17489, "active_tiles": 126, "volume": 620562.8, "mass_error": 4.993e-11, "wall": 40.11}
+{"ev": "step", "t": 3991.723, "dt": 0.1575, "steps": 18257, "active_tiles": 126, "volume": 657517.0, "mass_error": 4.566e-10, "wall": 42.11}
+{"ev": "step", "t": 4125.855, "dt": 0.173, "steps": 19081, "active_tiles": 126, "volume": 697756.4, "mass_error": 5.222e-10, "wall": 44.12}
+{"ev": "step", "t": 4317.567, "dt": 0.1756, "steps": 20233, "active_tiles": 126, "volume": 755270.0, "mass_error": 9.669e-10, "wall": 46.14}
+{"ev": "step", "t": 4450.461, "dt": 0.1657, "steps": 21042, "active_tiles": 126, "volume": 795138.2, "mass_error": -1.61e-09, "wall": 48.14}
+{"ev": "step", "t": 4633.007, "dt": 0.177, "steps": 22193, "active_tiles": 126, "volume": 849902.1, "mass_error": -3.379e-09, "wall": 50.14}
+{"ev": "step", "t": 4763.953, "dt": 0.1669, "steps": 23017, "active_tiles": 126, "volume": 889186.0, "mass_error": -2.575e-09, "wall": 52.16}
+{"ev": "step", "t": 4924.4, "dt": 0.1349, "steps": 24041, "active_tiles": 126, "volume": 937319.9, "mass_error": -7.864e-10, "wall": 54.16}
+{"ev": "step", "t": 5120.318, "dt": 0.1451, "steps": 25281, "active_tiles": 126, "volume": 996095.3, "mass_error": -8.806e-10, "wall": 56.17}
+{"ev": "step", "t": 5331.208, "dt": 0.1466, "steps": 26625, "active_tiles": 126, "volume": 1059362.4, "mass_error": -3.182e-10, "wall": 58.17}
+{"ev": "step", "t": 5525.219, "dt": 0.1557, "steps": 27841, "active_tiles": 126, "volume": 1117565.6, "mass_error": 5.753e-10, "wall": 60.17}
+{"ev": "step", "t": 5723.56, "dt": 0.1668, "steps": 29077, "active_tiles": 126, "volume": 1177068.1, "mass_error": 1.979e-09, "wall": 62.2}
+{"ev": "step", "t": 5914.091, "dt": 0.1847, "steps": 30249, "active_tiles": 126, "volume": 1224079.3, "mass_error": 3.995e-09, "wall": 64.2}
+{"ev": "step", "t": 6113.468, "dt": 0.1405, "steps": 31537, "active_tiles": 126, "volume": 1240324.3, "mass_error": 5.901e-09, "wall": 66.22}
+{"ev": "step", "t": 6309.93, "dt": 0.1518, "steps": 32769, "active_tiles": 126, "volume": 1247951.5, "mass_error": 5.864e-09, "wall": 68.22}
+{"ev": "step", "t": 6501.987, "dt": 0.1654, "steps": 33969, "active_tiles": 126, "volume": 1251915.7, "mass_error": 6.331e-09, "wall": 70.23}
+{"ev": "step", "t": 6663.77, "dt": 0.1541, "steps": 34953, "active_tiles": 126, "volume": 1253373.5, "mass_error": 6.225e-09, "wall": 72.25}
+{"ev": "step", "t": 6746.422, "dt": 0.1524, "steps": 35457, "active_tiles": 126, "volume": 1253810.9, "mass_error": 6.531e-09, "wall": 74.33}
+{"ev": "step", "t": 6835.332, "dt": 0.1529, "steps": 36001, "active_tiles": 126, "volume": 1254223.2, "mass_error": 6.448e-09, "wall": 76.34}
+{"ev": "step", "t": 7016.606, "dt": 0.1814, "steps": 37113, "active_tiles": 126, "volume": 1254699.8, "mass_error": 6.988e-09, "wall": 78.36}
+{"ev": "step", "t": 7190.949, "dt": 0.1257, "steps": 38185, "active_tiles": 126, "volume": 1254611.3, "mass_error": 7.809e-09, "wall": 80.36}
+{"ev": "step", "t": 7332.473, "dt": 0.1658, "steps": 39057, "active_tiles": 126, "volume": 1254788.8, "mass_error": 7.772e-09, "wall": 82.36}
+{"ev": "step", "t": 7482.239, "dt": 0.1772, "steps": 39977, "active_tiles": 126, "volume": 1255069.5, "mass_error": 6.848e-09, "wall": 84.38}
+{"ev": "step", "t": 7632.271, "dt": 0.1804, "steps": 40889, "active_tiles": 126, "volume": 1254792.5, "mass_error": 6.806e-09, "wall": 86.38}
+{"ev": "step", "t": 7792.175, "dt": 0.1378, "steps": 41849, "active_tiles": 126, "volume": 1254793.1, "mass_error": 4.64e-09, "wall": 88.38}
+{"ev": "step", "t": 7988.644, "dt": 0.1845, "steps": 43041, "active_tiles": 126, "volume": 1255076.9, "mass_error": 4.311e-09, "wall": 90.38}
+{"ev": "step", "t": 8202.601, "dt": 0.1449, "steps": 44329, "active_tiles": 126, "volume": 1254313.6, "mass_error": 4.535e-09, "wall": 92.38}
+{"ev": "step", "t": 8402.19, "dt": 0.1615, "steps": 45537, "active_tiles": 126, "volume": 1254975.5, "mass_error": 3.667e-09, "wall": 94.38}
+{"ev": "step", "t": 8603.069, "dt": 0.1691, "steps": 46772, "active_tiles": 126, "volume": 1254921.1, "mass_error": 2.425e-09, "wall": 96.38}
+{"ev": "step", "t": 8807.851, "dt": 0.1618, "steps": 48025, "active_tiles": 126, "volume": 1254452.9, "mass_error": 2.012e-09, "wall": 98.38}
+{"ev": "step", "t": 9000.488, "dt": 0.132, "steps": 49217, "active_tiles": 126, "volume": 1254760.8, "mass_error": 1.309e-09, "wall": 100.38}
+{"ev": "step", "t": 9203.784, "dt": 0.1688, "steps": 50489, "active_tiles": 126, "volume": 1255033.2, "mass_error": 9.376e-10, "wall": 102.38}
+{"ev": "step", "t": 9413.03, "dt": 0.1737, "steps": 51793, "active_tiles": 126, "volume": 1254518.4, "mass_error": 9.093e-10, "wall": 104.38}
+{"ev": "step", "t": 9608.898, "dt": 0.1269, "steps": 53057, "active_tiles": 126, "volume": 1255002.6, "mass_error": 2.167e-09, "wall": 106.41}
+{"ev": "step", "t": 9844.048, "dt": 0.1687, "steps": 54497, "active_tiles": 126, "volume": 1255121.7, "mass_error": 1.929e-09, "wall": 108.41}
+{"ev": "step", "t": 10045.453, "dt": 0.1311, "steps": 55761, "active_tiles": 126, "volume": 1254760.3, "mass_error": 2.525e-09, "wall": 110.41}
+{"ev": "step", "t": 10238.482, "dt": 0.1822, "steps": 56985, "active_tiles": 126, "volume": 1254452.0, "mass_error": 1.555e-09, "wall": 112.41}
+{"ev": "step", "t": 10423.885, "dt": 0.1757, "steps": 58153, "active_tiles": 126, "volume": 1254420.1, "mass_error": 1.728e-09, "wall": 114.41}
+{"ev": "step", "t": 10626.833, "dt": 0.15, "steps": 59401, "active_tiles": 126, "volume": 1254749.9, "mass_error": 1.62e-09, "wall": 116.41}
+{"ev": "output", "kind": "map", "t": 10801.610862454576}
+{"ev": "step", "t": 10832.211, "dt": 0.1527, "steps": 60638, "active_tiles": 126, "volume": 1254797.5, "mass_error": 1.499e-09, "wall": 118.41}
+{"ev": "step", "t": 11025.217, "dt": 0.076, "steps": 61833, "active_tiles": 126, "volume": 1254525.4, "mass_error": 1.339e-09, "wall": 120.41}
+{"ev": "step", "t": 11220.0, "dt": 0.1749, "steps": 63064, "active_tiles": 126, "volume": 1254449.3, "mass_error": 1.313e-09, "wall": 122.41}
+{"ev": "step", "t": 11399.673, "dt": 0.1436, "steps": 64207, "active_tiles": 126, "volume": 1254518.3, "mass_error": 1.398e-09, "wall": 124.41}
+{"ev": "step", "t": 11601.422, "dt": 0.1598, "steps": 65489, "active_tiles": 126, "volume": 1254786.0, "mass_error": 2.191e-09, "wall": 126.42}
+{"ev": "step", "t": 11799.932, "dt": 0.1565, "steps": 66753, "active_tiles": 126, "volume": 1254978.5, "mass_error": 1.826e-09, "wall": 128.44}
+{"ev": "step", "t": 11985.681, "dt": 0.183, "steps": 67929, "active_tiles": 126, "volume": 1255021.4, "mass_error": 2.762e-09, "wall": 130.44}
+{"ev": "step", "t": 12218.132, "dt": 0.1706, "steps": 69393, "active_tiles": 126, "volume": 1255099.1, "mass_error": 2.905e-09, "wall": 132.44}
+{"ev": "step", "t": 12452.731, "dt": 0.1872, "steps": 70870, "active_tiles": 126, "volume": 1255052.2, "mass_error": 2.496e-09, "wall": 134.44}
+{"ev": "step", "t": 12666.957, "dt": 0.0972, "steps": 72241, "active_tiles": 126, "volume": 1254662.7, "mass_error": 3.708e-09, "wall": 136.44}
+{"ev": "step", "t": 12898.684, "dt": 0.1874, "steps": 73697, "active_tiles": 126, "volume": 1254602.0, "mass_error": 4.516e-09, "wall": 138.44}
+{"ev": "step", "t": 13076.893, "dt": 0.186, "steps": 74817, "active_tiles": 126, "volume": 1254380.7, "mass_error": 3.78e-09, "wall": 140.45}
+{"ev": "step", "t": 13265.357, "dt": 0.1303, "steps": 76017, "active_tiles": 126, "volume": 1254440.4, "mass_error": 3.84e-09, "wall": 142.45}
+{"ev": "step", "t": 14080.69, "dt": 0.1648, "steps": 81157, "active_tiles": 126, "volume": 1254896.3, "mass_error": 3.857e-09, "wall": 144.45}
+{"ev": "step", "t": 15127.819, "dt": 0.1362, "steps": 87698, "active_tiles": 126, "volume": 1254667.5, "mass_error": 3.748e-09, "wall": 146.45}
+{"ev": "step", "t": 16187.363, "dt": 0.182, "steps": 94406, "active_tiles": 126, "volume": 1254499.4, "mass_error": 2.288e-09, "wall": 148.45}
+{"ev": "step", "t": 17209.14, "dt": 0.1736, "steps": 100596, "active_tiles": 126, "volume": 1254456.0, "mass_error": 1.345e-09, "wall": 150.45}
+{"ev": "step", "t": 18297.298, "dt": 0.1328, "steps": 107330, "active_tiles": 126, "volume": 1255306.7, "mass_error": 2.558e-09, "wall": 152.45}
+{"ev": "step", "t": 19359.433, "dt": 0.1444, "steps": 113989, "active_tiles": 126, "volume": 1254964.6, "mass_error": 1.583e-09, "wall": 154.45}
+{"ev": "step", "t": 20437.319, "dt": 0.149, "steps": 120717, "active_tiles": 126, "volume": 1255155.4, "mass_error": 2.055e-09, "wall": 156.45}
+{"ev": "step", "t": 21530.637, "dt": 0.0872, "steps": 127440, "active_tiles": 126, "volume": 1254378.8, "mass_error": 2.007e-09, "wall": 158.45}
+{"ev": "output", "kind": "strip_mesh", "path": "D:\\Mojtaba\\Renardet\\Wadi2D\\W46 centre-based mesh generator\\race_faydh\\reach_long_steady_ramp\\ce10\\maps\\strip_mesh.gpkg"}
+{"ev": "warn", "message": "water stood 8.9 m deep against the domain edge at (421338, 2729523): an edge is a wall, so check the domain polygon there"}
+{"ev": "output", "kind": "maps", "path": "D:\\Mojtaba\\Renardet\\Wadi2D\\W46 centre-based mesh generator\\race_faydh\\reach_long_steady_ramp\\ce10\\maps"}
+{"ev": "done", "status": "finished", "code": 0, "partial": false, "t": 21600.0, "duration_s": 21600.0, "steps": 127879, "loop_s": 160.56, "tables_s": 23.47, "wet_area_km2": 0.0284, "dt_min": 0.04974755597558395, "balance": {"rain_m3": 0.0, "inflow_m3": 5940000.0015978, "outflow_m3": 4685022.30436808, "storage_start_m3": 0.0, "storage_end_m3": 1254977.6855990845, "error_m3": 0.011630636174231768, "relative_error": 1.9580195574247886e-09, "strip_outflow_m3": 0.0}, "tile_steps": null, "products": "none"}
+

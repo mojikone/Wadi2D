@@ -1,0 +1,12 @@
+{"ev": "output", "kind": "grid_cache_hit", "path": "D:\\Mojtaba\\Renardet\\Wadi2D\\W46 centre-based mesh generator\\probe_wave\\straight\\cache\\grid_f27e2150be971715b769d102.h5"}
+{"ev": "strips", "corridors": 1, "cells": 700, "triangles": 2136, "replaced": 2836, "cut": [], "rules": [{"name": "t0_74.0km2", "hard": false, "rank_km2": 74.0, "stations": 350, "cells": 700, "cells_across": 2}]}
+{"ev": "start", "backend": "gpu", "cells": 18164, "tiles": 28, "dx": 20.0, "duration_s": 21600.0, "tables_s": 2.14, "t": 0.0}
+{"ev": "step", "t": 5044.323, "dt": 0.6175, "steps": 6190, "active_tiles": 28, "volume": 766292.7, "mass_error": 9.899e-09, "wall": 2.0}
+{"ev": "step", "t": 8943.56, "dt": 0.5936, "steps": 12811, "active_tiles": 28, "volume": 770133.6, "mass_error": -8.145e-09, "wall": 4.0}
+{"ev": "step", "t": 12956.705, "dt": 0.5935, "steps": 19633, "active_tiles": 28, "volume": 770133.6, "mass_error": -1.316e-08, "wall": 6.0}
+{"ev": "step", "t": 16931.273, "dt": 0.5935, "steps": 26390, "active_tiles": 28, "volume": 770133.8, "mass_error": -1.674e-08, "wall": 8.0}
+{"ev": "step", "t": 20885.34, "dt": 0.5934, "steps": 33112, "active_tiles": 28, "volume": 770133.7, "mass_error": -1.555e-08, "wall": 10.0}
+{"ev": "output", "kind": "strip_mesh", "path": "D:\\Mojtaba\\Renardet\\Wadi2D\\W46 centre-based mesh generator\\probe_wave\\straight\\straight_steady_ce20\\maps\\strip_mesh.gpkg"}
+{"ev": "output", "kind": "maps", "path": "D:\\Mojtaba\\Renardet\\Wadi2D\\W46 centre-based mesh generator\\probe_wave\\straight\\straight_steady_ce20\\maps"}
+{"ev": "done", "status": "finished", "code": 0, "partial": false, "t": 21600.0, "duration_s": 21600.0, "steps": 34327, "loop_s": 10.78, "tables_s": 2.14, "wet_area_km2": 0.0944, "dt_min": 0.5926076261720366, "balance": {"rain_m3": 0.0, "inflow_m3": 5939999.999637832, "outflow_m3": 5169866.353670627, "storage_start_m3": 0.0, "storage_end_m3": 770133.7429295706, "error_m3": -0.09696236555464566, "relative_error": -1.632363056575043e-08, "strip_outflow_m3": 0.0}, "tile_steps": null, "products": "none"}
+

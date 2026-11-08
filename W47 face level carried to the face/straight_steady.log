@@ -1,0 +1,11 @@
+straight_steady_sq20: exit 0 in 6 s
+straight_steady_ce20: exit 0 in 15 s
+straight_steady_sq10: exit 0 in 10 s
+straight_steady_sq5: exit 0 in 25 s
+
+straight steady: peak m3/s at s1 / s2 / s3 (hour), s3 against 5 m squares, half-peak width at s3, wet km2, stored at end Mm3, steps, GPU s
+  sq20    300.0 (1.85) /   300.0 (1.43) /   300.0 (1.63)    -1.7 %  296.5 min  0.560  0.7701  34323  3
+  ce20    300.0 (1.52) /   300.0 (1.53) /   300.0 (1.69)    -1.7 %  296.5 min  0.560  0.7701  34327  11  strip cells 700
+  sq10    300.0 (1.22) /   304.6 (1.35) /   304.9 (2.55)    -0.1 %  296.5 min  0.420  0.7712  71167  8
+  sq5     306.6 (1.11) /   304.0 (1.34) /   305.1 (1.49)    +0.0 %  296.0 min  0.350  0.7729  149617  22
+jobs written: sq20, rings20, ce20, sq10, ce10, sq5

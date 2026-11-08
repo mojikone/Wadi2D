@@ -1,0 +1,16 @@
+sq20: exit 0 in 38 s
+ce20: exit 0 in 132 s
+rings20: exit 0 in 264 s
+sq10: exit 0 in 120 s
+ce10: exit 0 in 297 s
+sq5: exit 0 in 632 s
+run       old peak  new peak   change  new vol Mm3  half min  centroid h  storage end Mm3
+sq20        1835.2    1800.1   -1.9 %        9.732        58      12.614            0.952
+rings20     1879.9    1837.1   -2.3 %        9.811        54      12.539            0.857
+ce20        1987.0    1966.3   -1.0 %        9.828        50      12.519            0.846
+sq10        1871.3    1833.9   -2.0 %        9.751        56      12.576            0.919
+ce10        1918.8    1896.8   -1.1 %        9.811        52      12.527            0.860
+sq5         1887.1    1854.2   -1.7 %        9.766        54      12.559            0.906
+
+against the 5 m squares (new): sq20 -2.9 %, rings20 -0.9 %, ce20 +6.0 %, sq10 -1.1 %, ce10 +2.3 %
+centres against no lines at 20 m: +9.2 % (the 3 % rule); was +8.3 %

@@ -1,0 +1,55 @@
+{"ev": "output", "kind": "grid_cache_saved", "path": "D:\\Mojtaba\\Renardet\\Wadi2D\\W47 face level carried to the face\\race_faydh\\cache\\grid_10b190b5e83def09f2272213.h5"}
+{"ev": "start", "backend": "gpu", "cells": 755256, "tiles": 818, "dx": 10.0, "duration_s": 57600.0, "tables_s": 16.19, "t": 0.0}
+{"ev": "step", "t": 3265.5, "dt": 1.5, "steps": 2177, "active_tiles": 8, "volume": 0.0, "mass_error": 0.0, "wall": 2.0}
+{"ev": "step", "t": 6541.5, "dt": 1.5, "steps": 4361, "active_tiles": 8, "volume": 0.0, "mass_error": 0.0, "wall": 4.0}
+{"ev": "step", "t": 9505.5, "dt": 1.5, "steps": 6337, "active_tiles": 818, "volume": 134.0, "mass_error": 1.272e-10, "wall": 6.0}
+{"ev": "step", "t": 11785.5, "dt": 1.5, "steps": 7857, "active_tiles": 818, "volume": 7476.9, "mass_error": -6.465e-10, "wall": 8.0}
+{"ev": "step", "t": 13307.738, "dt": 0.7474, "steps": 9545, "active_tiles": 818, "volume": 19050.0, "mass_error": -1.114e-10, "wall": 10.0}
+{"ev": "step", "t": 14574.239, "dt": 0.6962, "steps": 11337, "active_tiles": 818, "volume": 32726.4, "mass_error": 1.246e-09, "wall": 12.0}
+{"ev": "step", "t": 15750.481, "dt": 0.4814, "steps": 13290, "active_tiles": 818, "volume": 48984.7, "mass_error": 7.585e-10, "wall": 14.0}
+{"ev": "step", "t": 16735.355, "dt": 0.4802, "steps": 15281, "active_tiles": 818, "volume": 65430.1, "mass_error": 9.757e-10, "wall": 16.0}
+{"ev": "step", "t": 17755.605, "dt": 0.4935, "steps": 17297, "active_tiles": 818, "volume": 84613.8, "mass_error": 1.561e-09, "wall": 18.0}
+{"ev": "step", "t": 18600.363, "dt": 0.5129, "steps": 19241, "active_tiles": 818, "volume": 102915.1, "mass_error": 1.434e-09, "wall": 20.0}
+{"ev": "step", "t": 19381.913, "dt": 0.3563, "steps": 21201, "active_tiles": 818, "volume": 121446.5, "mass_error": 1.236e-09, "wall": 22.0}
+{"ev": "step", "t": 20153.561, "dt": 0.4181, "steps": 23161, "active_tiles": 818, "volume": 141097.4, "mass_error": 9.519e-10, "wall": 24.0}
+{"ev": "step", "t": 20927.139, "dt": 0.348, "steps": 25113, "active_tiles": 818, "volume": 162770.2, "mass_error": 8.822e-10, "wall": 26.0}
+{"ev": "step", "t": 21682.462, "dt": 0.3431, "steps": 27097, "active_tiles": 818, "volume": 185472.6, "mass_error": 7.13e-10, "wall": 28.0}
+{"ev": "step", "t": 22429.514, "dt": 0.4148, "steps": 29121, "active_tiles": 818, "volume": 210097.3, "mass_error": 3.02e-10, "wall": 30.0}
+{"ev": "step", "t": 23196.109, "dt": 0.3416, "steps": 31201, "active_tiles": 818, "volume": 236638.8, "mass_error": -4.793e-11, "wall": 32.0}
+{"ev": "step", "t": 23893.382, "dt": 0.3405, "steps": 33185, "active_tiles": 818, "volume": 262409.0, "mass_error": -6.546e-10, "wall": 34.0}
+{"ev": "step", "t": 24600.321, "dt": 0.3592, "steps": 35269, "active_tiles": 818, "volume": 290321.2, "mass_error": -4.631e-10, "wall": 36.0}
+{"ev": "step", "t": 25295.819, "dt": 0.3292, "steps": 37321, "active_tiles": 818, "volume": 315076.9, "mass_error": -4.824e-10, "wall": 38.0}
+{"ev": "step", "t": 26014.471, "dt": 0.3864, "steps": 39401, "active_tiles": 818, "volume": 341467.8, "mass_error": -5.68e-10, "wall": 40.0}
+{"ev": "step", "t": 26922.245, "dt": 0.367, "steps": 42049, "active_tiles": 818, "volume": 373094.6, "mass_error": -1.457e-09, "wall": 42.0}
+{"ev": "step", "t": 28290.292, "dt": 0.3821, "steps": 46089, "active_tiles": 818, "volume": 421663.3, "mass_error": -2.527e-09, "wall": 44.0}
+{"ev": "step", "t": 29779.181, "dt": 0.3551, "steps": 50297, "active_tiles": 818, "volume": 478835.6, "mass_error": -3.563e-09, "wall": 46.0}
+{"ev": "step", "t": 31196.051, "dt": 0.3499, "steps": 54385, "active_tiles": 818, "volume": 539167.0, "mass_error": -4.199e-09, "wall": 48.0}
+{"ev": "step", "t": 32511.641, "dt": 0.3555, "steps": 58249, "active_tiles": 818, "volume": 600516.5, "mass_error": -5.043e-09, "wall": 50.0}
+{"ev": "step", "t": 33782.093, "dt": 0.3396, "steps": 62137, "active_tiles": 818, "volume": 666463.5, "mass_error": -5.223e-09, "wall": 52.0}
+{"ev": "step", "t": 35010.338, "dt": 0.3412, "steps": 65983, "active_tiles": 818, "volume": 741057.8, "mass_error": -5.694e-09, "wall": 54.0}
+{"ev": "step", "t": 36120.222, "dt": 0.3305, "steps": 69543, "active_tiles": 818, "volume": 817775.3, "mass_error": -6.455e-09, "wall": 56.0}
+{"ev": "step", "t": 37202.119, "dt": 0.3181, "steps": 73057, "active_tiles": 818, "volume": 908295.9, "mass_error": -7.032e-09, "wall": 58.0}
+{"ev": "step", "t": 38344.139, "dt": 0.3476, "steps": 76577, "active_tiles": 818, "volume": 1034465.6, "mass_error": -7.836e-09, "wall": 60.0}
+{"ev": "step", "t": 39454.859, "dt": 0.3489, "steps": 80065, "active_tiles": 818, "volume": 1210289.2, "mass_error": -7.45e-09, "wall": 62.0}
+{"ev": "step", "t": 40546.123, "dt": 0.2982, "steps": 83625, "active_tiles": 818, "volume": 1498704.7, "mass_error": -7.568e-09, "wall": 64.0}
+{"ev": "step", "t": 41593.055, "dt": 0.3002, "steps": 87217, "active_tiles": 818, "volume": 2105484.3, "mass_error": -7.415e-09, "wall": 66.0}
+{"ev": "step", "t": 42529.966, "dt": 0.1934, "steps": 90833, "active_tiles": 818, "volume": 4366483.9, "mass_error": -5.533e-09, "wall": 68.0}
+{"ev": "step", "t": 43291.446, "dt": 0.146, "steps": 94601, "active_tiles": 818, "volume": 5478946.4, "mass_error": -6.048e-09, "wall": 70.0}
+{"ev": "step", "t": 43937.266, "dt": 0.1361, "steps": 98537, "active_tiles": 818, "volume": 5194082.1, "mass_error": -7.779e-09, "wall": 72.0}
+{"ev": "step", "t": 44552.655, "dt": 0.1341, "steps": 102457, "active_tiles": 818, "volume": 4481137.3, "mass_error": -1.01e-08, "wall": 74.0}
+{"ev": "step", "t": 45173.249, "dt": 0.1419, "steps": 106337, "active_tiles": 818, "volume": 3767530.1, "mass_error": -1.175e-08, "wall": 76.0}
+{"ev": "step", "t": 45814.616, "dt": 0.1165, "steps": 110249, "active_tiles": 818, "volume": 3136418.8, "mass_error": -1.359e-08, "wall": 78.0}
+{"ev": "step", "t": 46581.916, "dt": 0.1868, "steps": 114575, "active_tiles": 818, "volume": 2531943.4, "mass_error": -1.532e-08, "wall": 80.0}
+{"ev": "step", "t": 47397.284, "dt": 0.1539, "steps": 118753, "active_tiles": 818, "volume": 2096217.4, "mass_error": -1.681e-08, "wall": 82.0}
+{"ev": "step", "t": 48303.765, "dt": 0.2234, "steps": 122921, "active_tiles": 818, "volume": 1779239.0, "mass_error": -1.79e-08, "wall": 84.0}
+{"ev": "step", "t": 49226.469, "dt": 0.1988, "steps": 127185, "active_tiles": 818, "volume": 1569656.1, "mass_error": -1.839e-08, "wall": 86.0}
+{"ev": "step", "t": 50220.18, "dt": 0.2925, "steps": 131360, "active_tiles": 818, "volume": 1406267.2, "mass_error": -1.878e-08, "wall": 88.0}
+{"ev": "step", "t": 51433.588, "dt": 0.3217, "steps": 135489, "active_tiles": 818, "volume": 1266557.0, "mass_error": -1.903e-08, "wall": 90.0}
+{"ev": "step", "t": 52710.0, "dt": 0.3308, "steps": 139528, "active_tiles": 818, "volume": 1157718.2, "mass_error": -1.934e-08, "wall": 92.0}
+{"ev": "step", "t": 53924.323, "dt": 0.3356, "steps": 143345, "active_tiles": 818, "volume": 1078792.4, "mass_error": -1.953e-08, "wall": 94.0}
+{"ev": "step", "t": 55196.057, "dt": 0.3079, "steps": 147293, "active_tiles": 818, "volume": 1013742.4, "mass_error": -1.967e-08, "wall": 96.0}
+{"ev": "step", "t": 56452.113, "dt": 0.3699, "steps": 151041, "active_tiles": 818, "volume": 959633.1, "mass_error": -1.983e-08, "wall": 98.0}
+{"ev": "warn", "message": "water stood 8.7 m deep against the domain edge at (424371, 2726845): an edge is a wall, so check the domain polygon there"}
+{"ev": "output", "kind": "maps", "path": "D:\\Mojtaba\\Renardet\\Wadi2D\\W47 face level carried to the face\\race_faydh\\sq10\\maps"}
+{"ev": "done", "status": "finished", "code": 0, "partial": false, "t": 57600.0, "duration_s": 57600.0, "steps": 154367, "loop_s": 100.72, "tables_s": 16.19, "wet_area_km2": 4.4893, "dt_min": 0.10416666482701717, "balance": {"rain_m3": 10740487.635302294, "inflow_m3": 0.0, "outflow_m3": 9821306.073066074, "storage_start_m3": 0.0, "storage_end_m3": 919181.7758119312, "error_m3": -0.21357571159023792, "relative_error": -1.9885103809276605e-08}, "tile_steps": null, "products": "none"}
+
