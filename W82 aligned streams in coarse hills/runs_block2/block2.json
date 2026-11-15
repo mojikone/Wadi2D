@@ -1,0 +1,42 @@
+{
+ "b80": {
+  "tables_s": 3190.44,
+  "loop_s": 325.97,
+  "steps": 66193,
+  "s_per_hour": 25.1,
+  "balance": -2.7586568977603153e-09,
+  "strip_cells": null,
+  "peaks": {
+   "Bidah_03": 0.0,
+   "Bidah_03_inflow": 391.1,
+   "Faydh_01": 0.0,
+   "Faydh_01_inflow": 1513.4,
+   "R2A": 0.0,
+   "R2A_inflow": 2446.1,
+   "R5A": 221.6,
+   "R5A_inflow": 1083.0,
+   "Z4C": 0.8,
+   "Z4C_inflow": 1415.4
+  }
+ },
+ "b40": {
+  "tables_s": 2731.31,
+  "loop_s": 343.22,
+  "steps": 66353,
+  "s_per_hour": 26.4,
+  "balance": -9.973796121495149e-10,
+  "strip_cells": null,
+  "peaks": {
+   "Bidah_03": 0.0,
+   "Bidah_03_inflow": 400.7,
+   "Faydh_01": 0.0,
+   "Faydh_01_inflow": 1557.8,
+   "R2A": 0.0,
+   "R2A_inflow": 2504.4,
+   "R5A": 238.3,
+   "R5A_inflow": 1100.2,
+   "Z4C": 0.8,
+   "Z4C_inflow": 1432.2
+  }
+ }
+}
