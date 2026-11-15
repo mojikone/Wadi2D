@@ -72,6 +72,38 @@ def break_levels(t: Terrain, inside: np.ndarray, cfg: Mesh, per_square: int, top
     return out
 
 
+def steep_levels(z: np.ndarray, pixel: float, inside: np.ndarray, per_square: int, top: int, threshold: float) -> np.ndarray:
+    """Wanted level per lattice square from steep ground (W82, his rule of 2026-11-15): an aligned block of 2 x 2
+    squares coarsens one step where the mean slope of its pixels inside the domain exceeds ``threshold``, a block of
+    2^s x 2^s squares s steps where all four of its blocks one step down do. Everything else stays at level 0."""
+    ny, nx = inside.shape[0] // per_square, inside.shape[1] // per_square
+    out = np.zeros((ny, nx), np.int32)
+    if top == 0 or threshold <= 0.0:
+        return out
+    gy, gx = np.gradient(np.where(np.isfinite(z), z, np.nan), pixel)
+    slope = np.hypot(gx, gy)
+    ok = inside & np.isfinite(slope)
+    total = squares(np.where(ok, slope, 0.0), per_square).astype(np.float64)
+    count = squares(ok, per_square).astype(np.float64)
+    below = None  # the previous step's verdict per block, True where it coarsened (or holds nothing)
+    for s in range(1, top + 1):
+        size = 1 << s
+        by, bx = ny // size, nx // size
+        t = total[: by * size, : bx * size].reshape(by, size, bx, size).sum(axis=(1, 3))
+        c = count[: by * size, : bx * size].reshape(by, size, bx, size).sum(axis=(1, 3))
+        if s == 1:
+            steep = (c > 0) & (t > threshold * np.maximum(c, 1.0))
+            empty = c == 0
+        else:
+            sub = below[: by * 2, : bx * 2].reshape(by, 2, bx, 2).all(axis=(1, 3))
+            steep = (c > 0) & sub
+            empty = c == 0
+        hit = np.kron(steep, np.ones((size, size), bool))
+        out[: by * size, : bx * size][hit] = s
+        below = steep | empty
+    return out
+
+
 def line_levels(lines: list[list[tuple[float, float]]], lat: Lattice, reach: float, top: int) -> np.ndarray:
     """Level 0 on the squares a line touches, within ``reach`` of it: faces of a line must be on the finest lattice."""
     out = np.full((lat.ny, lat.nx), top, np.int32)
@@ -120,4 +152,6 @@ def band_levels(lines: list[RefineLine], lat: Lattice, top: int) -> np.ndarray:
     return out
 
 
-__all__ = ["Lattice", "band_levels", "break_levels", "line_levels", "rung", "squares", "stream_levels", "zone_levels"]
+__all__ = [
+    "Lattice", "band_levels", "break_levels", "line_levels", "rung", "squares", "steep_levels", "stream_levels", "zone_levels",
+]  # fmt: skip

@@ -20,6 +20,7 @@ from wadi2d.mesh.refine import (
     line_levels,
     rung,
     squares,
+    steep_levels,
     stream_levels,
     zone_levels,
 )
@@ -117,12 +118,15 @@ def lattice_levels(cfg: RunConfig, mask: np.ndarray, x0: float, y0: float, crs, 
     if per_square < 1 or abs(per_square * m.analysis_pixel - TILE * dx) > 1e-6 * dx:
         raise ValueError(f"mesh.analysis_pixel {m.analysis_pixel} m must divide a tile of {TILE * dx} m")
     z = read_coarse(cfg.terrain.dem, x0, y0, mask.shape[0], mask.shape[1], dx, factor)
-    area = drainage_area(z, m.analysis_pixel, x0, y0, crs)
-    surface = Terrain(z, area, m.analysis_pixel)
     inside = np.repeat(np.repeat(mask, factor, axis=0), factor, axis=1) if factor > 1 else mask
-    level = np.minimum(
-        stream_levels(surface, inside, m, per_square, top), break_levels(surface, inside, m, per_square, top)
-    )
+    if m.steep_slope > 0.0:  # W82: steep ground coarsens, the streams are the strip's, no stream analysis
+        level = steep_levels(z, m.analysis_pixel, inside, per_square, top, m.steep_slope)
+    else:
+        area = drainage_area(z, m.analysis_pixel, x0, y0, crs)
+        surface = Terrain(z, area, m.analysis_pixel)
+        level = np.minimum(
+            stream_levels(surface, inside, m, per_square, top), break_levels(surface, inside, m, per_square, top)
+        )
     level = np.minimum(level, zone_levels(m, lat, top))
     level = np.minimum(level, band_levels(m.lines, lat, top))
     if m.refine_lines:
@@ -142,6 +146,7 @@ def build_grid(cfg: RunConfig, mask: np.ndarray, x0: float, y0: float, crs, grou
     px, py = x0 - cols * cfg.grid.dx, y0 + rows * cfg.grid.dx
     level = lattice_levels(cfg, padded, px, py, crs, ground)
     grid = QuadGrid.from_levels(padded, px, py, cfg.grid.dx, level)
+    grid.lattice_level = level  # what a strip's rebuild of the same mesh with its cells taken out starts from (W82)
     missed = lines_off_the_cells(cfg, grid)
     if missed:
         raise ValueError(f"mesh line {', '.join(missed)} touches no cell of the domain, so it would refine nothing")

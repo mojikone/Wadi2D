@@ -111,6 +111,13 @@ class Mesh(_Part):
     refine_lines: bool = Field(
         True, description="Barriers, boundaries and design lines sit on the finest cells; faces must lie on them"
     )
+    steep_slope: float = Field(
+        0.0, ge=0.0, le=5.0,
+        description="On, a tile coarsens where the mean ground slope over it exceeds this (0.20 is 20 %, his rule of"
+        " 2026-11-15) and every other tile stays at grid.dx; a tile coarsens two steps where all four of its one-step"
+        " tiles do. The stream and slope-break rules are off: with strips (generator 'centres') the streams are the"
+        " strip's aligned cells inside the coarse tiles (W82). 0 keeps the stream rules",
+    )
     zones: list[RefineZone] = []
     lines: list[RefineLine] = []
 
