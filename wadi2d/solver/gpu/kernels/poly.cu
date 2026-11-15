@@ -26,6 +26,7 @@ extern "C" __global__ void poly_sums(const int nc, const int nreal, const int* _
                                      const float* __restrict__ nfy, const float* __restrict__ q,
                                      const float* __restrict__ h, const float* __restrict__ area,
                                      const float* __restrict__ Dl, const int* __restrict__ ghost,
+                                     const float* __restrict__ gdx,
                                      const unsigned char* __restrict__ ow, const unsigned char* __restrict__ oe,
                                      const unsigned char* __restrict__ on, const unsigned char* __restrict__ os,
                                      const float* __restrict__ zmin_t, const float* __restrict__ h_t,
@@ -38,7 +39,7 @@ extern "C" __global__ void poly_sums(const int nc, const int nreal, const int* _
     if (c >= nreal) {
         const int g = c - nreal;
         const int k = ghost[g];
-        const float dx = P.dx;
+        const float dx = gdx[g];  // the ghost's own cell size: coarse on a quadtree (W82)
         ux += 0.5f * dx * (qx_t[k] + qx_t[k + 1]);
         uy -= 0.5f * dx * (qy_t[k] + qy_t[k + STRIDE]);
         const float eta = zmin_t[k] + d_t[k];
@@ -82,7 +83,7 @@ extern "C" __global__ void poly_rates(const int nc, const int nreal, const int* 
                                       const int* __restrict__ L, const int* __restrict__ R,
                                       const float* __restrict__ q, const float* __restrict__ Ux,
                                       const float* __restrict__ Uy, const int* __restrict__ ghost,
-                                      const unsigned char* __restrict__ ow, const unsigned char* __restrict__ oe,
+                                      const float* __restrict__ gdx, const unsigned char* __restrict__ ow, const unsigned char* __restrict__ oe,
                                       const unsigned char* __restrict__ on, const unsigned char* __restrict__ os,
                                       const float* __restrict__ h_t, const float* __restrict__ qx_t,
                                       const float* __restrict__ qy_t, float* __restrict__ Rx,
@@ -93,7 +94,7 @@ extern "C" __global__ void poly_rates(const int nc, const int nreal, const int* 
     if (c >= nreal) {
         const int g = c - nreal;
         const int k = ghost[g];
-        const float dx = P.dx;
+        const float dx = gdx[g];
         for (int side = 0; side < 4; ++side) {
             bool opened;
             float q_out;
@@ -283,8 +284,8 @@ extern "C" __global__ void poly_limit(const int nc, const int nreal, const float
                                       const int* __restrict__ ptr, const int* __restrict__ cf,
                                       const float* __restrict__ cs, const float* __restrict__ q1,
                                       const float* __restrict__ h, const float* __restrict__ area,
-                                      const int* __restrict__ ghost, const float* __restrict__ h_t,
-                                      const float* __restrict__ r_t, const float* __restrict__ qx1_t,
+                                      const int* __restrict__ ghost, const float* __restrict__ gdx,
+                                      const float* __restrict__ h_t, const float* __restrict__ r_t, const float* __restrict__ qx1_t,
                                       const float* __restrict__ qy1_t, const float* __restrict__ given,
                                       float* __restrict__ out, float* __restrict__ r) {
     const int c = blockIdx.x * blockDim.x + threadIdx.x;
@@ -302,7 +303,7 @@ extern "C" __global__ void poly_limit(const int nc, const int nreal, const float
         const int k = ghost[c - nreal];
         const float lattice = fmaxf(qx1_t[k + 1], 0.0f) + fmaxf(-qx1_t[k], 0.0f) + fmaxf(qy1_t[k + STRIDE], 0.0f) +
                               fmaxf(-qy1_t[k], 0.0f);
-        const float have = fmaxf(h_t[k], 0.0f) * P.dx * P.dx;
+        const float have = fmaxf(h_t[k], 0.0f) * gdx[c - nreal] * gdx[c - nreal];
         const float avail = fmaxf(have - dt_tile * r_t[k] * lattice - given[c - nreal], 0.0f);
         r[c] = o * dt > avail ? avail / (o * dt) : 1.0f;
     }
@@ -346,14 +347,14 @@ extern "C" __global__ void poly_update(const int nc, const int nreal, const floa
 // A ghost's net outflow over the squares' step into the tile's source term, and the source saved to restore after
 // the tile update.
 extern "C" __global__ void poly_ghost_src(const int ng, const int nreal, const int* __restrict__ ghost,
-                                          const double* __restrict__ div_acc, const float dt_tile,
+                                          const float* __restrict__ gdx, const double* __restrict__ div_acc, const float dt_tile,
                                           float* __restrict__ saved, float* __restrict__ src_t) {
     const int g = blockIdx.x * blockDim.x + threadIdx.x;
     if (g >= ng) return;
     const int k = ghost[g];
     const float s = src_t[k];
     saved[g] = s;
-    src_t[k] = s - (float)(div_acc[g] / ((double)dt_tile * (double)P.dx * (double)P.dx));
+    src_t[k] = s - (float)(div_acc[g] / ((double)dt_tile * (double)gdx[g] * (double)gdx[g]));
 }
 
 // After one strip sub-step: the ghosts' net loss summed over the squares' step (and the part given), and the faces'
@@ -377,14 +378,15 @@ extern "C" __global__ void poly_edges(const int nslot, const int nreal, const in
                                       const int* __restrict__ slot_face, const float* __restrict__ slot_sign,
                                       const int* __restrict__ unique, const int* __restrict__ ghost_of,
                                       const int* __restrict__ copy_ptr, const int* __restrict__ copies,
-                                      const double* __restrict__ q, const float* __restrict__ h,
+                                      const float* __restrict__ gdx, const double* __restrict__ q,
+                                      const float* __restrict__ h,
                                       float* __restrict__ discharge, float* __restrict__ velocity) {
     const int s = blockIdx.x * blockDim.x + threadIdx.x;
     if (s >= nslot) return;
     double q_edge = 0.0;
     for (int p = slot_ptr[s]; p < slot_ptr[s + 1]; ++p) q_edge += q[slot_face[p]] * (double)slot_sign[p];
     const double depth = fmax((double)h[nreal + ghost_of[s]], 1e-6);
-    const float speed = (float)(q_edge / (depth * (double)P.dx));
+    const float speed = (float)(q_edge / (depth * (double)gdx[ghost_of[s]]));
     discharge[unique[s]] = (float)q_edge;
     for (int p = copy_ptr[s]; p < copy_ptr[s + 1]; ++p) velocity[copies[p]] = speed;
 }

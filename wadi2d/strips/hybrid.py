@@ -45,11 +45,13 @@ AUTO_SUBSTEP_CELLS = 2_000_000
 
 
 @njit(cache=True)
-def ghost_sums(ng, nreal, ghost, dx, open_w, open_e, open_n, open_s, zmin, h, d, qx, qy, Ux, Uy, Gx, Gy) -> None:
-    """A ghost's lattice part of the Perot sum and of the Green-Gauss sum, before the strip's faces add theirs."""
+def ghost_sums(ng, nreal, ghost, gdx, open_w, open_e, open_n, open_s, zmin, h, d, qx, qy, Ux, Uy, Gx, Gy) -> None:
+    """A ghost's lattice part of the Perot sum and of the Green-Gauss sum, before the strip's faces add theirs; ``gdx``
+    each ghost's own cell size (a coarse cell of a quadtree, W82)."""
     for g in range(ng):
         c = nreal + g
         k = ghost[g]
+        dx = gdx[g]
         Ux[c] += HALF * dx * (qx[k] + qx[k + 1])
         Uy[c] -= HALF * dx * (qy[k] + qy[k + STRIDE])
         eta = zmin[k] + d[k]
@@ -64,12 +66,13 @@ def ghost_sums(ng, nreal, ghost, dx, open_w, open_e, open_n, open_s, zmin, h, d,
 
 
 @njit(cache=True)
-def ghost_rates(ng, nreal, ghost, dx, open_w, open_e, open_n, open_s, h, qx, qy, Ux, Uy, Rx, Ry) -> None:
+def ghost_rates(ng, nreal, ghost, gdx, open_w, open_e, open_n, open_s, h, qx, qy, Ux, Uy, Rx, Ry) -> None:
     """A ghost's lattice part of the advection rate: each lattice face's outflow times the upwind velocity, the
     ghost's own (complete by now) or the neighbour's Perot velocity from that neighbour's four lattice faces."""
     for g in range(ng):
         c = nreal + g
         k = ghost[g]
+        dx = gdx[g]
         # west face: inflow when qx[k] > 0
         for side in range(4):
             if side == 0:
@@ -96,13 +99,13 @@ def ghost_rates(ng, nreal, ghost, dx, open_w, open_e, open_n, open_s, h, qx, qy,
 
 
 @njit(cache=True)
-def ghost_ratios(ng, nreal, ghost, dt_tile, dt, dx, h, r_tile, qx1, qy1, out, given, r) -> None:
+def ghost_ratios(ng, nreal, ghost, dt_tile, dt, gdx, h, r_tile, qx1, qy1, out, given, r) -> None:
     """A ghost gives through the strip's faces at most what its lattice faces, which come first, left it over the
     squares' step, less what it has already given in this step's earlier sub-steps."""
-    area = dx * dx
     for g in range(ng):
         c = nreal + g
         k = ghost[g]
+        area = gdx[g] * gdx[g]
         lattice = max(qx1[k + 1], ZERO) + max(-qx1[k], ZERO) + max(qy1[k + STRIDE], ZERO) + max(-qy1[k], ZERO)
         have = max(h[k], ZERO) * area
         avail = max(have - dt_tile * r_tile[k] * lattice - given[g], ZERO)
@@ -123,14 +126,21 @@ class Hybrid:
         self.nreal = mesh.real
         grid, tables = model.grid, model.tables
         self.dx = F(grid.dx)
+        self.gdx = np.sqrt(np.asarray(mesh.area[self.nreal :], np.float64)).astype(F)
+        """Each ghost's own cell size: the grid's on the uniform grid, a coarse cell's on a quadtree (W82)."""
         self.zmin_state = np.asarray(model.host.to_state(tables.zmin), F)
-        flx, fly = grid.from_tiles(tables.flx), grid.from_tiles(tables.fly)
-        j, i = self.cells_of(self.ghost)
-        ny, nx = grid.shape
-        self.open_w = flx[j, i] < CLOSED
-        self.open_e = np.where(i + 1 < nx, flx[j, np.minimum(i + 1, nx - 1)] < CLOSED, False)
-        self.open_n = fly[j, i] < CLOSED
-        self.open_s = np.where(j + 1 < ny, fly[np.minimum(j + 1, ny - 1), i] < CLOSED, False)
+        if getattr(grid, "quad", False):
+            from wadi2d.strips.quad import quad_open_flags
+
+            self.open_w, self.open_e, self.open_n, self.open_s = quad_open_flags(grid, tables, self.ghost)
+        else:
+            flx, fly = grid.from_tiles(tables.flx), grid.from_tiles(tables.fly)
+            j, i = self.cells_of(self.ghost)
+            ny, nx = grid.shape
+            self.open_w = flx[j, i] < CLOSED
+            self.open_e = np.where(i + 1 < nx, flx[j, np.minimum(i + 1, nx - 1)] < CLOSED, False)
+            self.open_n = fly[j, i] < CLOSED
+            self.open_s = np.where(j + 1 < ny, fly[np.minimum(j + 1, ny - 1), i] < CLOSED, False)
         self._edges(mesh, grid)
         wanted = int(substeps)
         if wanted <= 0:
@@ -188,6 +198,9 @@ class Hybrid:
         t = index // STRIDE2
         rem = index % STRIDE2
         oj, oi = rem // STRIDE - HALO, rem % STRIDE - HALO
+        if getattr(grid, "quad", False):  # the cell's north-west finest cell (W82)
+            scale = grid.tile_scale[t]
+            return grid.tiles[t, 0] * TILE + oj * scale, grid.tiles[t, 1] * TILE + oi * scale
         return grid.tiles[t, 0] * TILE + oj, grid.tiles[t, 1] * TILE + oi
 
     # ---- the strip's own state, as the backends share it
@@ -473,7 +486,7 @@ class HybridCpu(Hybrid):
 
         def rates() -> None:
             ghost_rates(
-                ng, n, g, self.dx, self.open_w, self.open_e, self.open_n, self.open_s, b.h, b.qx, b.qy,
+                ng, n, g, self.gdx, self.open_w, self.open_e, self.open_n, self.open_s, b.h, b.qx, b.qy,
                 s.Ux, s.Uy, s.Rx, s.Ry,
             )  # fmt: skip
 
@@ -481,13 +494,13 @@ class HybridCpu(Hybrid):
             last = sub == k - 1
             s.zero_vectors()
             ghost_sums(
-                ng, n, g, self.dx, self.open_w, self.open_e, self.open_n, self.open_s, self.zmin_state,
+                ng, n, g, self.gdx, self.open_w, self.open_e, self.open_n, self.open_s, self.zmin_state,
                 b.h, b.d, b.qx, b.qy, s.Ux, s.Uy, s.Gx, s.Gy,
             )  # fmt: skip
             s.step_faces(dts, want_wave and last, rates)
             kernel.outflows(s.mesh.nfaces, s.ncells, L, R, s.q1, s.out)
             kernel.positivity(n, F(dts), s.h, s.area, s.out, s.r)
-            ghost_ratios(ng, n, g, F(dt), F(dts), self.dx, b.h, b.r, b.qx1, b.qy1, s.out, given, s.r)
+            ghost_ratios(ng, n, g, F(dt), F(dts), self.gdx, b.h, b.r, b.qx1, b.qy1, s.out, given, s.r)
             kernel.update(
                 s.mesh.nfaces, s.ncells, n, F(dts), want_wave and last, L, R, s.area, s.hc, s.dtab, s.q1, s.r, s.src,
                 s.div, s.res, s.h, s.d, s.om, s.q, s.nums[0],
@@ -500,7 +513,7 @@ class HybridCpu(Hybrid):
             self.q_mean += s.q.astype(np.float64) * (dts / dt)
             self._book(dts)
         self.saved[:] = b.src[g]
-        b.src[g] = self.saved - (div_acc / (dt * float(self.dx) ** 2)).astype(F)
+        b.src[g] = self.saved - (div_acc / (dt * self.gdx.astype(np.float64) ** 2)).astype(F)
         if want_wave:
             self.strip_freq = float(s.wave)
             b.extra_wave = self.cap_wave(s.wave)
@@ -522,14 +535,13 @@ class HybridCpu(Hybrid):
     def after_update(self, dt: float, want_wave: bool) -> None:
         b, s, n = self.model.backend, self.state, self.nreal
         b.src[self.ghost] = self.saved
-        dx = float(self.dx)
         for axis, (faces, group, signs, unique, all_copies, owner, ghost_of) in self.edge.items():
             if faces.size == 0:
                 continue
             q_edge = np.zeros(unique.size, np.float64)
             np.add.at(q_edge, group, self.q_mean[faces] * signs)
             depth = np.maximum(s.h[n + ghost_of].astype(np.float64), 1e-6)
-            speed = q_edge / (depth * dx)
+            speed = q_edge / (depth * self.gdx[ghost_of].astype(np.float64))
             discharge, velocity = (b.qx, b.u1) if axis == "x" else (b.qy, b.v1)
             discharge[unique] = q_edge.astype(F)
             velocity[all_copies] = speed[owner].astype(F)
@@ -549,6 +561,10 @@ def ghosts_for(geo: MeshGeometry, grid_or_model, tables: GridTables) -> Ghosts:
     """The tile cells the geometry's boundary faces open onto: half a cell out along each face's outward normal, an
     active tile cell makes that face an interface; a wall or the void makes it a wall."""
     grid = getattr(grid_or_model, "grid", grid_or_model)
+    if getattr(grid, "quad", False):  # a coarse cell beyond the strip's edge is one ghost (W82)
+        from wadi2d.strips.quad import quad_ghosts
+
+        return quad_ghosts(geo, grid, tables)
     _area, cx, cy = geo.areas_centroids()
     _length, nfx, nfy, xf, yf = geo.faces(cx, cy)
     boundary = np.nonzero(geo.face_cell[:, 1] < 0)[0]

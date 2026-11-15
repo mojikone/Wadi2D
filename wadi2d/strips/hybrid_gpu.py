@@ -33,6 +33,7 @@ class HybridGpu(Hybrid):
         state = PolyGpuState(self.mesh, self.model.num)
         cp = state.cp
         self.ghost_d = cp.asarray(self.ghost.astype(np.int32))
+        self.gdx_d = cp.asarray(np.asarray(self.gdx, F) if self.gdx.size else np.zeros(1, F))
         self.flags = tuple(cp.asarray(np.asarray(f, np.uint8)) for f in (self.open_w, self.open_e, self.open_n, self.open_s))
         self.zmin_d = cp.asarray(self.zmin_state)
         self.saved = cp.zeros(self.ghost.size, F)
@@ -110,16 +111,16 @@ class HybridGpu(Hybrid):
         for sub in range(k):
             last = sub == k - 1
             s.levels()
-            s.sums(g, self.flags, self.zmin_d, b.h, b.d, b.qx, b.qy)
-            s.rates(g, self.flags, b.h, b.qx, b.qy)
+            s.sums(g, self.gdx_d, self.flags, self.zmin_d, b.h, b.d, b.qx, b.qy)
+            s.rates(g, self.gdx_d, self.flags, b.h, b.qx, b.qy)
             s.faces(dts, want_wave and last)
-            s.limit(dt, dts, g, b.h, b.r, b.qx1, b.qy1, self.given)
+            s.limit(dt, dts, g, self.gdx_d, b.h, b.r, b.qx1, b.qy1, self.given)
             s.update(dts, want_wave and last)
             s.accumulate(g, dts, dt, self.div_acc, self.given, self.q_mean)
             if self.b_faces.size:
                 s.tally(self.b_faces_d, self.b_ghost_d, dts, self.left_dev, self.left_ghost_dev)
             s.maxima(float(self.speed_depth), self.max_d, self.max_h, self.max_s, self.max_dv, self.max_q)
-        s.ghost_src(g, self.saved, b.src, self.div_acc, dt)
+        s.ghost_src(g, self.gdx_d, self.saved, b.src, self.div_acc, dt)
         if want_wave:
             self.strip_freq = float(s.wave[0])
             b.extra_wave = self.cap_wave(self.strip_freq)
@@ -129,7 +130,7 @@ class HybridGpu(Hybrid):
         s.restore(self.ghost_d, self.saved, b.src)
         for axis, (nslot, maps) in self.edge_d.items():
             discharge, velocity = (b.qx, b.u1) if axis == "x" else (b.qy, b.v1)
-            s.edges(nslot, maps, discharge, velocity, self.q_mean)
+            s.edges(nslot, maps, self.gdx_d, discharge, velocity, self.q_mean)
 
 
 __all__ = ["HybridGpu"]

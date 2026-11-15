@@ -316,12 +316,15 @@ def place_centres(
 
 
 def lattice_centres(
-    grid: TileGrid, line_xy: np.ndarray, s: CentreSettings, keep_out: np.ndarray | None = None
+    grid: TileGrid, line_xy: np.ndarray, s: CentreSettings, keep_out: np.ndarray | None = None,
+    forced: np.ndarray | None = None,
 ) -> tuple[Placed, np.ndarray, tuple[np.ndarray, np.ndarray], np.ndarray]:
     """The lattice positions around the line centres: the band's active centres (strip cells, those within RELAX
     marked relaxable), the frame positions beyond (returned apart, active or not), the (j, i) of the active lattice
     cells the strip replaces, the band's and those dropped for standing too near a line centre, and the positions
-    outside the domain near the lines. Squares in ``keep_out`` stay squares whatever stands near them."""
+    outside the domain near the lines. Squares in ``keep_out`` stay squares whatever stands near them. ``forced``
+    marks lattice squares the strip must take whatever their distance: the rest of a coarse cell the band reaches
+    into (W82), which becomes squares of the strip, framed by the positions round them."""
     dx = s.dx
     ny, nx = grid.shape
     if line_xy.shape[0] == 0:
@@ -332,7 +335,12 @@ def lattice_centres(
     i1 = int(np.floor((line_xy[:, 0].max() - grid.x0) / dx)) + reach
     j0 = int(np.floor((grid.y0 - line_xy[:, 1].max()) / dx)) - reach
     j1 = int(np.floor((grid.y0 - line_xy[:, 1].min()) / dx)) + reach
+    if forced is not None and forced.any():
+        fj, fi = np.nonzero(forced)
+        i0, i1 = min(i0, int(fi.min()) - 2), max(i1, int(fi.max()) + 2)
+        j0, j1 = min(j0, int(fj.min()) - 2), max(j1, int(fj.max()) + 2)
     jj, ii = np.mgrid[j0 : j1 + 1, i0 : i1 + 1]
+    shape = jj.shape
     jj, ii = jj.ravel(), ii.ravel()
     cx = grid.x0 + (ii + 0.5) * dx
     cy = grid.y0 - (jj + 0.5) * dx
@@ -342,13 +350,22 @@ def lattice_centres(
     kept = np.zeros(jj.size, bool)
     if keep_out is not None:
         kept[inside] = keep_out[jj[inside], ii[inside]]
+    must = np.zeros(jj.size, bool)
+    if forced is not None:
+        must[inside] = forced[jj[inside], ii[inside]]
+        must &= active
     d, _ = cKDTree(line_xy).query(np.column_stack((cx, cy)))
     dropped = active & ~kept & (d < NEAR * dx)
-    band = active & ~kept & ~dropped & (d <= BAND * dx)
+    band = (active & ~kept & ~dropped & (d <= BAND * dx)) | (must & ~dropped)
+    near_forced = np.zeros(jj.size, bool)
+    if must.any():
+        from scipy import ndimage
+
+        near_forced = ndimage.binary_dilation(must.reshape(shape), structure=np.ones((3, 3), bool)).ravel()
     # the frame: active positions beyond the band, and positions outside the domain only beyond the band's reach, so
     # no frame point stands near a line centre and eats into the squares the strip must cover; the cells reaching
     # outside the domain are cut back to its squares instead
-    frame = ~dropped & ~band & (d <= FRAME * dx) & (active | (d > BAND * dx))
+    frame = ~dropped & ~band & (((d <= FRAME * dx) & (active | (d > BAND * dx))) | near_forced)
     placed = Placed(
         np.column_stack((cx[band], cy[band])), np.full(int(band.sum()), -1, np.int64), np.full(int(band.sum()), -1, np.int64),
         np.zeros(int(band.sum()), np.int64), np.full(int(band.sum()), -1, np.int64), d[band] <= RELAX * dx,
@@ -534,7 +551,7 @@ def _common_edge(ra: np.ndarray, rb: np.ndarray) -> tuple[int, int] | None:
 
 def build_centre_mesh(
     grid: TileGrid, lines: list[Line], floors: list[tuple[np.ndarray, np.ndarray] | None], s: CentreSettings,
-    keep_out: np.ndarray | None = None,
+    keep_out: np.ndarray | None = None, forced: np.ndarray | None = None,
 ) -> StripMesh:
     """The mesh of a job's lines on the lattice: see the module's words. ``keep_out`` marks the lattice squares that
     must stay squares, the cells of the job's boundary lines: the strip ends BAND cells before them, so its water
@@ -562,7 +579,7 @@ def build_centre_mesh(
     notes = list(centres.notes)
     if centres.n == 0:
         raise ValueError("no line gave a centre: " + ("; ".join(notes) if notes else "no lines"))
-    band, frame, masked, blocked = lattice_centres(grid, centres.xy, s, keep_out)
+    band, frame, masked, blocked = lattice_centres(grid, centres.xy, s, keep_out, forced)
     # at the domain's edge the diagram is bounded by positions outside it; the cells there are cut to the squares the
     # strip replaces, so the strip ends on lattice edges whatever the line does near the edge
     hole = None

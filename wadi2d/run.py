@@ -384,7 +384,7 @@ def prepare_grid(cfg: RunConfig, cache_dir: Path, progress: Progress | None = No
         window = grid_window(cfg, bed)
         if cfg.mesh.enabled:
             if cfg.strips.enabled:
-                raise InvalidJob("corridors run on the uniform grid in this version: untick the mesh refinement or the corridors")
+                return _mesh_strip_tables(cfg, bed, window, crs), crs
             return _mesh_tables(cfg, bed, window, crs), crs
         mask = kept_domain_mask(cfg, bed, window, cache_dir)
         if not mask.any():
@@ -460,6 +460,33 @@ def _mesh_tables(cfg: RunConfig, bed: RasterBed, window: GridWindow, crs: str) -
     edits = apply_objects(grid, cfg.terrain.objects, bed.pixel, cfg.terrain, ground)
     n = manning_grid(cfg, grid, crs)
     return build_quad_tables(grid, bed, cfg.tables, n, edits.crest, edits.edit, edits.lining)
+
+
+def _mesh_strip_tables(cfg: RunConfig, bed: RasterBed, window: GridWindow, crs: str) -> GridTables:
+    """Tables of a quadtree with aligned strips inside its tiles (W82): the strip from the finest lattice under the
+    mesh, the mesh rebuilt without the cells it replaces, then both sets of tables."""
+    from wadi2d.strips.build import StripTables, strip_squares, strip_tables
+    from wadi2d.strips.quad import strip_on_quad
+    from wadi2d.tables.quad import build_quad_tables
+
+    if cfg.strips.generator != "centres":
+        raise InvalidJob("strips inside the mesh need strips.generator 'centres': the ring corridors run on the uniform grid")
+    first = mesh_grid(cfg, bed, window, crs)
+    try:
+        grid, strip = strip_on_quad(cfg, first)
+    except (ValueError, OSError) as error:
+        raise InvalidJob(str(error)) from error
+    bed.bind(grid.x0, grid.y0)
+    ground = Ground(bed, grid.x0, grid.y0)
+    edits = apply_objects(grid, cfg.terrain.objects, bed.pixel, cfg.terrain, ground)
+    n = manning_grid(cfg, grid, crs)
+    tables = build_quad_tables(grid, bed, cfg.tables, n, edits.crest, edits.edit, edits.lining)
+    jj, ii = np.nonzero(grid.mask)
+    sj, si = strip_squares(strip.geometry, grid)
+    cells = (np.concatenate((jj, sj)), np.concatenate((ii, si)))
+    tables.strip = strip_tables(cfg, tables, bed, strip, manning_grid(cfg, grid, crs, cells))
+    assert isinstance(tables.strip, StripTables)
+    return tables
 
 
 def check_terrain(cfg: RunConfig) -> list[str]:

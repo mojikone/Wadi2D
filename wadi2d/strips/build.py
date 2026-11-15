@@ -83,9 +83,10 @@ HARD_KINDS = ("crest_line", "wall", "embankment", "channel_dyke")
 """Terrain objects whose line is a hard breakline for the centre generator: its faces carry the physics."""
 
 
-def centre_mesh_of(cfg: RunConfig, grid: TileGrid) -> StripMesh:
+def centre_mesh_of(cfg: RunConfig, grid: TileGrid, forced: np.ndarray | None = None) -> StripMesh:
     """The centre generator's mesh of a job (W46): guide lines are the thalwegs of the banks file, ranked by drainage
-    area, their banks read on the DEM by the floor rule; hard lines are the job's crests and walls."""
+    area, their banks read on the DEM by the floor rule; hard lines are the job's crests and walls. ``forced`` marks
+    lattice squares the strip must take as well (the rest of a coarse cell it reaches into, W82)."""
     from wadi2d.breaklines.window import read_window
     from wadi2d.strips.banks import read_thalwegs
     from wadi2d.strips.centres import CentreSettings, Line, build_centre_mesh, chain_streams
@@ -134,7 +135,7 @@ def centre_mesh_of(cfg: RunConfig, grid: TileGrid) -> StripMesh:
                 continue  # a line off the domain is the run's own refusal, not the mesher's
             keep_out[bj, bi] = True
         keep_out = ndimage.binary_dilation(keep_out, structure=np.ones((3, 3), bool)) & grid.mask
-    mesh = build_centre_mesh(grid, lines, floors, settings, keep_out=keep_out)
+    mesh = build_centre_mesh(grid, lines, floors, settings, keep_out=keep_out, forced=forced)
     if s.gorge_rows >= 2:  # rows across a channel narrower than the pair, cut on the finished mesh (W52)
         from wadi2d.strips.gorge import DemSampler, GorgeRule, split_gorge_rows
 

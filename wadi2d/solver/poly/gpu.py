@@ -100,20 +100,20 @@ class PolyGpuState:
         fl, fr = self.static[8], self.static[9]
         self.k["poly_levels"](grid_of(nf), (THREADS,), (nf, self.L, self.R, fl, fr, self.h, self.d, self.Dl))
 
-    def sums(self, ghost, flags, zmin_t, h_t, d_t, qx_t, qy_t) -> None:
+    def sums(self, ghost, gdx, flags, zmin_t, h_t, d_t, qx_t, qy_t) -> None:
         nc = self.ncells
         ln, nfx, nfy, xf, yf = self.static[:5]
         self.k["poly_sums"](
             grid_of(nc), (THREADS,),
             (nc, self.nreal, self.ptr, self.cf, self.cs, xf, yf, self.cx, self.cy, ln, nfx, nfy, self.q, self.h,
-             self.area, self.Dl, ghost, *flags, zmin_t, h_t, d_t, qx_t, qy_t, self.Ux, self.Uy, self.Gx, self.Gy),
+             self.area, self.Dl, ghost, gdx, *flags, zmin_t, h_t, d_t, qx_t, qy_t, self.Ux, self.Uy, self.Gx, self.Gy),
         )  # fmt: skip
 
-    def rates(self, ghost, flags, h_t, qx_t, qy_t) -> None:
+    def rates(self, ghost, gdx, flags, h_t, qx_t, qy_t) -> None:
         nc = self.ncells
         self.k["poly_rates"](
             grid_of(nc), (THREADS,),
-            (nc, self.nreal, self.ptr, self.cf, self.cs, self.L, self.R, self.q, self.Ux, self.Uy, ghost, *flags,
+            (nc, self.nreal, self.ptr, self.cf, self.cs, self.L, self.R, self.q, self.Ux, self.Uy, ghost, gdx, *flags,
              h_t, qx_t, qy_t, self.Rx, self.Ry),
         )  # fmt: skip
 
@@ -128,11 +128,11 @@ class PolyGpuState:
              self.Dl, self.u1, self.m1, self.q1, self.wave),
         )  # fmt: skip
 
-    def limit(self, dt_tile: float, dt: float, ghost, h_t, r_t, qx1_t, qy1_t, given) -> None:
+    def limit(self, dt_tile: float, dt: float, ghost, gdx, h_t, r_t, qx1_t, qy1_t, given) -> None:
         nc = self.ncells
         self.k["poly_limit"](
             grid_of(nc), (THREADS,),
-            (nc, self.nreal, F(dt_tile), F(dt), self.ptr, self.cf, self.cs, self.q1, self.h, self.area, ghost, h_t, r_t,
+            (nc, self.nreal, F(dt_tile), F(dt), self.ptr, self.cf, self.cs, self.q1, self.h, self.area, ghost, gdx, h_t, r_t,
              qx1_t, qy1_t, given, self.out, self.r),
         )  # fmt: skip
 
@@ -154,14 +154,14 @@ class PolyGpuState:
         self.u, self.u1 = self.u1, self.u
         self.m, self.m1 = self.m1, self.m
 
-    def ghost_src(self, ghost, saved, src_t, div_acc, dt_tile: float) -> None:
+    def ghost_src(self, ghost, gdx, saved, src_t, div_acc, dt_tile: float) -> None:
         ng = int(ghost.size)
         if ng:
-            self.k["poly_ghost_src"](grid_of(ng), (THREADS,), (ng, self.nreal, ghost, div_acc, F(dt_tile), saved, src_t))
+            self.k["poly_ghost_src"](grid_of(ng), (THREADS,), (ng, self.nreal, ghost, gdx, div_acc, F(dt_tile), saved, src_t))
 
-    def edges(self, nslot: int, maps: tuple, discharge, velocity, q_mean) -> None:
+    def edges(self, nslot: int, maps: tuple, gdx, discharge, velocity, q_mean) -> None:
         if nslot:
-            self.k["poly_edges"](grid_of(nslot), (THREADS,), (nslot, self.nreal, *maps, q_mean, self.h, discharge, velocity))
+            self.k["poly_edges"](grid_of(nslot), (THREADS,), (nslot, self.nreal, *maps, gdx, q_mean, self.h, discharge, velocity))
 
     def mirror(self, ghost, h_t, d_t, om_t) -> None:
         ng = int(ghost.size)
