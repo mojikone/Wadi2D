@@ -159,3 +159,6 @@ aligned cells / breakline with faces on it / refinement only; cell along, cell a
 enforce, priority), refinement polygons with their own size, Suggest filling the table, Build mesh reporting per line;
 coarse hill cells with the aligned streams inside them (W82, built, not merged: accurate, no speed gain until coarse
 cells step longer than the streams' cells).
+His word of 2026-11-17: keep the automatic aligned mesh round the streams with a defined wadi as the default; every long
+action (Suggest breaklines, Complete upstream, Trim, Generate basin, Build mesh) gets a progress bar beside its own
+button that fills with the percentage and names the stage, the button showing it is busy.
