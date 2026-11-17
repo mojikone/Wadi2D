@@ -8,6 +8,7 @@ from wadi2d_qgis.domain_rows import (
     ALIGN,
     COMPLETE,
     DOMAIN_FILE,
+    TRIM,
     domain_args,
     domain_problems,
     domain_words,
@@ -30,25 +31,86 @@ def test_a_new_folder_beside_the_run_each_time(tmp_path) -> None:
 def test_the_command_and_its_refusals() -> None:
     assert domain_args("j.json", "out", "o.geojson", None, None) == ["domain", "j.json", "--out", "out", "--outline", "o.geojson"]
     assert domain_args("j", "o", "a", "k", "c")[-4:] == ["--keep", "k", "--align", "c"]
+    assert domain_args("j", "o", "a", None, None, trim=True)[-1] == "--trim", "W107: the trim only when asked for"
+    assert "--trim" not in domain_args("j", "o", "a", None, None)
+    assert domain_problems(TRIM, True, True, False) == []
     assert domain_problems(COMPLETE, True, True, False) == []
     assert any("catchments to align to" in p for p in domain_problems(ALIGN, True, True, False))
     assert any("rough outline" in p for p in domain_problems(COMPLETE, True, False, False))
 
 
 def test_the_report_in_words() -> None:
+    """W107: what was added, kept and removed, and why, for Complete upstream and for the trim."""
     complete = {
-        "mode": COMPLETE, "outline_km2": 18.2, "domain_km2": 20.97, "added_km2": 2.9, "removed_km2": 0.13,
-        "not_added_km2": 0.4, "catchments_added": [{"km2": 2.5}, {"km2": 0.3}], "slivers_added_km2": 0.1,
-        "catchments_removed": [], "slivers_removed_km2": 0.13, "catchments_not_added": [{"km2": 0.4}],
-        "kept_lines": 3, "stream_threshold_km2": 1.0, "pixel_m": 10.0, "notes": ["2 holes inside the domain filled, 0.010 km2"],
+        "mode": COMPLETE, "outline_km2": 18.2, "ground_km2": 17.9, "no_ground_km2": 0.3, "domain_km2": 20.8,
+        "kept_km2": 17.9, "added_km2": 2.9, "removed_km2": 0.0, "not_added_km2": 0.4, "elsewhere_km2": 0.13,
+        "catchments_added": [{"km2": 2.5}, {"km2": 0.3}], "slivers_added_km2": 0.1, "catchments_removed": [],
+        "slivers_removed_km2": 0.0, "catchments_not_added": [{"km2": 0.4}], "catchments_elsewhere": [],
+        "slivers_elsewhere_km2": 0.13, "kept_lines": 3, "stream_threshold_km2": 1.0, "pixel_m": 10.0,
+        "notes": ["2 holes inside the domain filled, 0.010 km2"],
     }  # fmt: skip
     text = domain_words(complete)
     assert text.startswith(
-        "Domain 20.97 km2, the outline of 18.20 km2 completed upstream: 2.90 km2 added, draining in (2 catchments with a "
-        "stream over 1 km2, 0.10 km2 in smaller pieces)"
+        "Domain 20.80 km2 from the outline of 18.20 km2, completed upstream. Added, draining into the outline: 2.90 km2 "
+        "(2 catchments with a stream over 1 km2, 0.10 km2 in smaller pieces). Kept: all 17.90 km2 of ground under the "
+        "outline; nothing was removed"
     )
-    assert "across kept edges: 0.40 km2 (1 catchment with a stream over 1 km2)." in text
-    assert "holes inside the domain filled" in text
+    assert "0.13 km2 drains away across a side edge" in text and "Trim to the catchments would remove it" in text
+    assert "0.30 km2 of the outline with no ground under it (the sea" in text
+    assert "across kept edges: 0.40 km2 (1 catchment with a stream over 1 km2); each needs an inflow there." in text
+    assert "holes inside the domain filled" in text and "Check this" not in text
+    trim = {**complete, "mode": TRIM, "domain_km2": 20.67, "kept_km2": 17.77, "removed_km2": 0.13, "elsewhere_km2": 0.0,
+            "catchments_removed": [], "slivers_removed_km2": 0.13}  # fmt: skip
+    text = domain_words(trim)
+    assert text.startswith("Domain 20.67 km2 from the outline of 18.20 km2, completed upstream and trimmed to the catchments.")
+    assert "Removed: 0.13 km2 (no catchment with a stream over 1 km2, 0.13 km2 in smaller pieces), because its water" in text
+    assert "Kept: 17.77 km2 of the 17.90 km2 of ground under the outline." in text and "would remove" not in text
+
+
+def test_a_domain_far_from_the_area_drawn_is_said_first() -> None:
+    """W107: his 0.5.0 test, a trim in all but name, left 0.15 of 1,532.80 km2; under half or over three times the area
+    drawn, the words open with it, and say why where the report tells."""
+    his = {
+        "mode": TRIM, "outline_km2": 1532.7957, "ground_km2": 1440.19, "no_ground_km2": 92.6, "domain_km2": 0.1545,
+        "kept_km2": 0.15, "added_km2": 0.0002, "removed_km2": 1440.04, "not_added_km2": 0.0011, "elsewhere_km2": 0.0,
+        "catchments_added": [], "slivers_added_km2": 0.0002, "catchments_removed": [{"km2": 359.2}] * 15,
+        "slivers_removed_km2": 83.57, "catchments_not_added": [], "kept_lines": 12, "stream_threshold_km2": 7.5,
+        "pixel_m": 5.0, "notes": [],
+    }  # fmt: skip
+    text = domain_words(his)
+    assert text.startswith("Check this first: the domain is less than half the outline drawn, 0.15 km2 of 1,532.80 km2.")
+    assert "The trim removed most of it" in text and "use Complete upstream, which removes nothing" in text
+    sea = {**his, "mode": COMPLETE, "domain_km2": 600.0, "no_ground_km2": 900.0, "removed_km2": 0.0}
+    assert "Most of the outline has no ground under it" in domain_words(sea)
+    grown = {**his, "mode": COMPLETE, "domain_km2": 5000.0, "removed_km2": 0.0}
+    assert domain_words(grown).startswith("Check this first: the domain is 3.3 times the outline drawn")
+    assert not domain_words({**his, "mode": COMPLETE, "domain_km2": 1500.0, "removed_km2": 0.0}).startswith("Check")
+
+
+def test_never_beside_a_run_folder_that_does_not_exist(tmp_path) -> None:
+    """W107: his saved model named a run folder in a worker's folder that no longer held it."""
+    from wadi2d_qgis.domain_rows import domain_folder
+
+    run = tmp_path / "runs" / "Hybrid2D"
+    run.mkdir(parents=True)
+    assert domain_folder(str(run)) == (tmp_path / "runs" / "Hybrid2D_domain", "")
+    gone = tmp_path / "old worker" / "runs" / "Hybrid2D"
+    gone.parent.mkdir(parents=True)  # the folder above it is there, as in his test
+    folder, words = domain_folder(str(gone), str(run))
+    assert folder == tmp_path / "runs" / "Hybrid2D_domain" and "does not exist" in words and "run opened in the dock" in words
+    folder, words = domain_folder(str(gone), "")
+    assert folder.is_dir() and not folder.is_relative_to(tmp_path) and "temporary folder" in words
+    assert not (gone.parent / "Hybrid2D_domain").exists()
+
+
+def test_a_scratch_outline_is_said_to_be_lost_on_closing() -> None:
+    from wadi2d_qgis.domain_rows import scratch_words
+
+    words = scratch_words([("rough outline", "test rough outline")], "D:/m/runs/Hybrid2D_domain")
+    assert 'the rough outline "test rough outline" is a scratch layer' in words and "loses it when it closes" in words
+    assert "Make Permanent" in words and "D:/m/runs/Hybrid2D_domain" in words
+    assert "are scratch layers" in scratch_words([("rough outline", "a"), ("kept-edge layer", "b")], "f")
+    assert scratch_words([], "f") == ""
     align = {
         "mode": ALIGN, "outline_km2": 20.0, "domain_km2": 20.5, "catchments": 1, "rim_removed_km2": 0.1,
         "gap_added_km2": 0.6, "tolerance_m": 100.0, "cell_m": 30.0, "cells_outside_catchments": 0,

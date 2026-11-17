@@ -26,10 +26,18 @@ from .class_table import ClassTable
 from .common import Section, ValueOrRaster, bind, layer_combo, number_box
 
 OUTLINE_NOTE = (
-    "Draw a rough outline: Complete upstream adds every catchment draining into it, read on this DEM with the generated "
-    "basin's pixel and stream threshold, and keeps as drawn the edges along the boundary lines and the layer above; "
-    "Align to catchments snaps the outline's edge to catchment polygons, a band narrower than 200 m removed or added. "
-    "Either loads the result as the Domain above (W97)."
+    "Draw a rough outline: the downstream edge (to the sea) where you want it, the mountain edge roughly. Complete "
+    "upstream adds every catchment draining into it, read on this DEM with the generated basin's pixel and stream "
+    "threshold, and removes nothing: an edge where water leaves is your downstream edge, kept as drawn, and the streams "
+    "there are named for outflow lines. Trim to the catchments does the same and then removes the ground whose water "
+    "leaves across a side edge, reaching no boundary line and not the sea. Edges along the boundary lines and the layer "
+    "above stay as drawn. Align to catchments snaps the outline's edge to catchment polygons, a band narrower than "
+    "200 m removed or added. Each loads the result as the Domain above (W97, W107)."
+)
+TRIM_TIP = (
+    "Complete upstream, then remove the ground whose water leaves the outline across an edge with no boundary line or "
+    "kept line on it, passes no boundary line inside the outline and does not reach the sea: a divide overshot in the "
+    "mountains, a neighbour's valley. Off unless pressed; the words after it name what it removed."
 )
 
 
@@ -62,11 +70,15 @@ class TerrainSection(Section):
         self.outline_keep = layer_combo(QgsMapLayerProxyModel.LineLayer, "The boundary lines alone")
         self.outline_catchments = layer_combo(QgsMapLayerProxyModel.PolygonLayer, "Choose the catchments")
         self.complete_button = QPushButton("Complete upstream")
+        self.complete_button.setToolTip("Add every catchment draining into the rough outline; nothing of it is removed")
+        self.trim_button = QPushButton("Trim to the catchments")  # W107: W97's cut, only when asked for
+        self.trim_button.setToolTip(TRIM_TIP)
         self.align_button = QPushButton("Align to catchments")
         buttons = QWidget()
         row = QHBoxLayout(buttons)
         row.setContentsMargins(0, 0, 0, 0)
         row.addWidget(self.complete_button)
+        row.addWidget(self.trim_button)
         row.addWidget(self.align_button)
         self.outline_words = QLabel(OUTLINE_NOTE)
         self.outline_words.setWordWrap(True)

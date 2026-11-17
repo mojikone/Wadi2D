@@ -1,11 +1,13 @@
 # Wadi2D QGIS plugin. Copyright (C) 2026 Mojtaba.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The domain from an outline (W101 item 5): Terrain's two buttons run ``wadi2d domain`` and load the result.
+"""The domain from an outline (W101 item 5): Terrain's buttons run ``wadi2d domain`` and load the result.
 
-The rough outline, the kept edges and the catchments are written as GeoJSON in the DEM's CRS beside a job of the
-terrain and the boundary lines, in a folder beside the run folder (a new one each time); the domain the engine writes
-is loaded under the model's Inputs > Terrain with what changed, and chosen as Terrain's domain. The engine works out
-the domain; this side writes, asks, loads and says.
+Complete upstream adds what drains in and removes nothing; Trim to the catchments also cuts back what drains away
+across a side edge (W107); Align to catchments snaps the edge to polygons. The rough outline, the kept edges and the
+catchments are written as GeoJSON in the DEM's CRS beside a job of the terrain and the boundary lines, in a folder
+beside the run folder (a new one each time; never beside a run folder that does not exist, W107); the domain the
+engine writes is loaded under the model's Inputs > Terrain with what changed, and chosen as Terrain's domain. The
+engine works out the domain; this side writes, asks, loads and says.
 """
 
 from __future__ import annotations
@@ -30,18 +32,21 @@ from .domain_rows import (
     COMPLETE,
     DOMAIN_LAYER,
     KEEP_FILE,
-    OUTLINE_FILE,
+    MEMORY_PROVIDER,
     OUTFLOW_KIND,
+    OUTLINE_FILE,
     TIMEOUT_S,
+    TRIM,
     WORKING,
     align_source,
     domain_args,
-    leaving_words,
-    outflow_name,
+    domain_folder,
     domain_problems,
     domain_words,
-    output_folder,
+    leaving_words,
+    outflow_name,
     parse_domain,
+    scratch_words,
 )
 from .engine_process import EngineQuery
 from .job_builder import LayerError, domain_job, layer_features, raster_path, write_geojson, write_job
@@ -50,10 +55,13 @@ from .protocol import engine_error_text, exit_message
 
 SLOT_DOMAIN = "domain from outline"
 """The layers of the last completion or alignment: the next one replaces them, a layer moved out of the group stays."""
-TITLES = {COMPLETE: "Domain completed upstream", ALIGN: "Domain aligned to the catchments"}
+TITLES = {
+    COMPLETE: "Domain completed upstream", TRIM: "Domain trimmed to the catchments", ALIGN: "Domain aligned to the catchments",
+}  # fmt: skip
 CHANGE_COLOURS = {
     "added": ("#2e9d4a", "Added: draining in"),
-    "removed": ("#d0342c", "Removed: draining out past the outline"),
+    "removed": ("#d0342c", "Removed by the trim: draining away across a side edge"),
+    "drains elsewhere": ("#e0a11e", "Drains elsewhere: kept, Trim to the catchments would remove it"),
     "not added": ("#8a8a8a", "Not added: across a kept edge"),
     "rim removed": ("#d0342c", "Rim removed: outside the catchments"),
     "gap added": ("#2e9d4a", "Gap added: inside the catchments"),
@@ -75,7 +83,7 @@ def style_changes(layer) -> None:
 
 
 class DomainLinks(QObject):
-    """Terrain's Complete upstream and Align to catchments."""
+    """Terrain's Complete upstream, Trim to the catchments and Align to catchments."""
 
     def __init__(self, dock) -> None:
         super().__init__(dock)
@@ -85,15 +93,20 @@ class DomainLinks(QObject):
         self.layers: list = []
         terrain = dock.terrain
         terrain.complete_button.clicked.connect(lambda: self.start(COMPLETE))
+        terrain.trim_button.clicked.connect(lambda: self.start(TRIM))
         terrain.align_button.clicked.connect(lambda: self.start(ALIGN))
         terrain.outflow_button.clicked.connect(self.add_outflows)
         self.leaving: list[dict] = []
+        self._before = ""
+        """What is said ahead of the result: where the domain went when not beside the run folder (W107)."""
+        self._scratch: list[tuple[str, str]] = []
 
     def _say(self, text: str) -> None:
         self.dock.terrain.outline_words.setText(text)
 
     def _buttons(self, on: bool) -> None:
         self.dock.terrain.complete_button.setEnabled(on)
+        self.dock.terrain.trim_button.setEnabled(on)
         self.dock.terrain.align_button.setEnabled(on)
 
     def start(self, mode: str) -> None:
@@ -119,7 +132,7 @@ class DomainLinks(QObject):
             values: dict = {}
             for section in self.dock.sections:
                 values.update(section.values(dem.crs()))
-            folder = output_folder(self.dock.panel.folder.filePath())
+            folder, self._before = domain_folder(self.dock.panel.folder.filePath(), self.dock.model_bar.run_folder.filePath())
             crs = values["crs"]
             outline_file = write_geojson(folder / OUTLINE_FILE, layer_features(outline, dem.crs(), {}), crs)
             keep_file = write_geojson(folder / KEEP_FILE, layer_features(keep, dem.crs(), {}), crs) if keep else None
@@ -131,18 +144,20 @@ class DomainLinks(QObject):
             self._say(str(error))
             return
         self.folder = folder
+        roles = (("rough outline", outline), ("kept-edge layer", keep)) if mode != ALIGN else (("outline", outline), ("catchment layer", catchments))
+        self._scratch = [(role, layer.name()) for role, layer in roles if layer is not None and layer.providerType() == MEMORY_PROVIDER]
         self._buttons(False)
-        self._say(working)
+        self._say(f"{self._before} {working}".strip())
         self.query = EngineQuery(settings.engine_text(), self)
         self.query.done.connect(lambda code, out, err: self._done(mode, code, out, err))
-        self.query.start(domain_args(job, folder, outline_file, keep_file, align), TIMEOUT_S)
+        self.query.start(domain_args(job, folder, outline_file, keep_file, align, trim=mode == TRIM), TIMEOUT_S)
 
     def _done(self, mode: str, code: int, out: str, err: str) -> None:
         self.query = None
         self._buttons(True)
         event = parse_domain(out) if code == 0 else None
         if event is None:
-            self._say(f"The domain was not made. {exit_message(code)} {engine_error_text(err)}".strip())
+            self._say(f"{self._before} The domain was not made. {exit_message(code)} {engine_error_text(err)}".strip())
             return
         report = json.loads(Path(event["report"]).read_text(encoding="utf-8"))
         self.layers = self.load(mode, event, report)
@@ -150,7 +165,8 @@ class DomainLinks(QObject):
         button = self.dock.terrain.outflow_button
         button.setText(f"Add {len(self.leaving)} outflow line{'s' if len(self.leaving) != 1 else ''} there")
         button.setVisible(bool(self.leaving))
-        self._say(domain_words(report) + leaving_words(self.leaving))
+        before = f"{self._before} " if self._before else ""
+        self._say(before + domain_words(report) + leaving_words(self.leaving) + scratch_words(self._scratch, self.folder))
 
     def add_outflows(self) -> list[str]:
         """The outflow lines of the last domain, along its edge, added to the Boundaries layer: a new memory layer in

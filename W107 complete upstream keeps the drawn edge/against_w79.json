@@ -1,0 +1,19 @@
+{
+ "w79_km2": 1398.9,
+ "his_outline_km2": 1532.8,
+ "his_outline_inside_w79_km2": 1314.67,
+ "complete": {
+  "domain_km2": 1539.41,
+  "w79_inside_km2": 1396.91,
+  "w79_left_out_km2": 1.99,
+  "beyond_w79_km2": 142.5,
+  "symmetric_difference_km2": 144.48
+ },
+ "trim": {
+  "domain_km2": 1408.87,
+  "w79_inside_km2": 1393.6,
+  "w79_left_out_km2": 5.3,
+  "beyond_w79_km2": 15.27,
+  "symmetric_difference_km2": 20.57
+ }
+}
