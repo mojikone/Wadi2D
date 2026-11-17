@@ -1712,6 +1712,14 @@ class DomainSettings(_Part):
         "drawn exactly and stays as drawn: water leaving across it is a downstream edge, water arriving across it is "
         "not added, m",
     )
+    outlet_reach_m: float = Field(
+        1000.0,
+        ge=0.0,
+        le=20000.0,
+        description="W107, a trim: water that leaves the outline and crosses a kept line within this distance of where "
+        "it left reaches a way out of the model, so that edge is a downstream edge drawn short of its boundary line "
+        "(his rough Block 2 outline ran 0.1 to 0.7 km off the coast line) and its ground stays, m",
+    )
     margin_m: float = Field(
         5000.0,
         gt=0.0,

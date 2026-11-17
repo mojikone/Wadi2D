@@ -167,8 +167,8 @@ def _domain(args: argparse.Namespace) -> int:
         if args.align is None:
             from wadi2d.domain.outline import complete_outline
 
-            done = complete_outline(cfg, outline, kept, BasinSettings.model_validate(basin), settings)
-            polygon, report = done.polygon, {"mode": "complete", **done.report}
+            done = complete_outline(cfg, outline, kept, BasinSettings.model_validate(basin), settings, args.trim)
+            polygon, report = done.polygon, dict(done.report)  # its mode: complete, or trim (W107)
             changes = [(c.kind, c.geometry, c.km2, c.catchment, c.x, c.y) for c in done.changes]
         else:
             from wadi2d.domain.align import GAP, RIM, align_outline
@@ -515,6 +515,12 @@ def parser() -> argparse.ArgumentParser:
     domain.add_argument("--keep", help="line layer of the edges drawn exactly, beside the job's boundary lines")
     domain.add_argument(
         "--align", metavar="CATCHMENTS", help="align to a polygon layer, or 'job' for the job's subbasin polygons"
+    )
+    domain.add_argument(
+        "--trim",
+        action="store_true",
+        help="also remove the ground whose water leaves the outline across an edge with no kept line and reaches no "
+        "boundary line or end of the ground inside it (W107; a completion alone removes nothing)",
     )
     domain.add_argument("--threshold-km2", type=float, help="stream threshold that names a catchment among the changes")
     domain.add_argument("--pixel", type=float, help="analysis pixel, m")

@@ -1,7 +1,8 @@
-"""Walks down the D8 lines that the domain needs: where a pixel's way down first enters the outline, and where it last
-leaves it. Flat receiver indices as in :mod:`wadi2d.basin.kernels`; Numba on plain arrays.
+"""Walks down the D8 lines that the domain needs: where a pixel's way down first enters the outline, where it last
+leaves it, and whether it passes a marked pixel. Flat receiver indices as in :mod:`wadi2d.basin.kernels`; Numba on
+plain arrays.
 
-Interface: :func:`gate_in`, :func:`last_inside`.
+Interface: :func:`first_marked`, :func:`gate_in`, :func:`last_inside`, :func:`passes`.
 """
 
 from __future__ import annotations
@@ -39,3 +40,29 @@ def last_inside(down: np.ndarray, order: np.ndarray, inside: np.ndarray) -> np.n
         elif inside[pixel]:
             last[pixel] = pixel
     return last
+
+
+@njit(cache=True)
+def passes(down: np.ndarray, order: np.ndarray, mark: np.ndarray) -> np.ndarray:
+    """Does each pixel's way down, itself included, pass a marked pixel (W107: a boundary line inside the outline)."""
+    hit = mark.copy()
+    for index in range(order.size - 1, -1, -1):  # downstream first
+        pixel = order[index]
+        receiver = down[pixel]
+        if not hit[pixel] and receiver != NONE and hit[receiver]:
+            hit[pixel] = True
+    return hit
+
+
+@njit(cache=True)
+def first_marked(down: np.ndarray, order: np.ndarray, mark: np.ndarray) -> np.ndarray:
+    """The first marked pixel on each pixel's way down, itself included; :data:`NONE` where it passes none (W107: the
+    boundary line a stream reaches after it leaves the outline)."""
+    first = np.full(down.size, NONE, dtype=np.int64)
+    for index in range(order.size - 1, -1, -1):  # downstream first
+        pixel = order[index]
+        if mark[pixel]:
+            first[pixel] = pixel
+        elif down[pixel] != NONE:
+            first[pixel] = first[down[pixel]]
+    return first
