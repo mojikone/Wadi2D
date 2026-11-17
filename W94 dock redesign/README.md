@@ -149,3 +149,13 @@ Hybrid 2D, the ARF applies to the area upstream of the last point of each basin,
 HAT, since in Hybrid 2D we cannot run the 2D model for each upstream point." Lumped and Hybrid Lumped: HMS depth-area
 practice, each element at its own drainage area, the hydrograph handed to the grid at a last point that point's own;
 Hybrid 2D: one factor per basin, its last point's.
+
+His requests of 2026-11-17 on mesh generation (after using 0.5.0): lines he adds himself (streams or others) must get
+aligned cells too, each with its own control (cell size, rows repeated, far size), as HEC-RAS breaklines; the dock takes
+only one line layer while Suggest writes streams and breaklines as two layers; the aligned cells around a line are the
+mesh's own size, he needs more control; the bigger cells on steep mountains (quadtree) should work with the aligned mesh.
+Proposed (not built, his go needed): a Mesh lines table of any number of layers, each line a row (kind: stream with
+aligned cells / breakline with faces on it / refinement only; cell along, cell across, rows each side, far size,
+enforce, priority), refinement polygons with their own size, Suggest filling the table, Build mesh reporting per line;
+coarse hill cells with the aligned streams inside them (W82, built, not merged: accurate, no speed gain until coarse
+cells step longer than the streams' cells).
