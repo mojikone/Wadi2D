@@ -95,40 +95,51 @@ def remake_copies(
 
     targets = [name for name in targets if same(name)]
     step = max(STRIP_ROWS, max(factors))
-    with rasterio.open(path) as depth_src:
-        sources = {name: rasterio.open(folder / name) for name in targets if name != depth_file}
-        sinks = {name: [rasterio.open(folder / name, "r+", overview_level=i) for i in range(len(factors))] for name in targets}
-        try:
-            for r0 in range(0, height, step):
-                rows = min(step, height - r0)
-                window = Window(0, r0, width, rows)
-                depth = depth_src.read(1, window=window)
-                wet = (depth != nodata) & np.isfinite(depth)
-                held = {name: src.read(1, window=window) for name, src in sources.items()}
-                for i, f in enumerate(factors):
-                    keep, mean = wet_blocks(depth, wet, f, threshold, share)
-                    out_row = r0 // f
-                    sink = sinks[depth_file][i]
-                    keep = keep[: sink.height - out_row, : sink.width]
-                    target = Window(0, out_row, keep.shape[1], keep.shape[0])
-                    sink.write(np.where(keep, mean[: keep.shape[0], : keep.shape[1]], nodata).astype(np.float32), 1, window=target)
-                    for name, src in sources.items():
-                        values = held[name]
-                        if name == class_file:
-                            band = np.where(keep, block_mode(values, f)[: keep.shape[0], : keep.shape[1]], 0).astype(values.dtype)
-                        else:
-                            own = src.nodata
-                            valid = np.isfinite(values) & (values != own)
-                            m, some = block_mean(values, valid, f)
-                            m, some = m[: keep.shape[0], : keep.shape[1]], some[: keep.shape[0], : keep.shape[1]]
-                            band = np.where(keep & some, m, own).astype(np.float32)
-                        sinks[name][i].write(band, 1, window=target)
-        finally:
-            for src in sources.values():
-                src.close()
-            for opened in sinks.values():
-                for sink in opened:
-                    sink.close()
+    with rasterio.open(path) as src:
+        shapes = []
+        for i in range(len(factors)):
+            with rasterio.open(path, overview_level=i) as level:
+                shapes.append(level.shape)
+    # every level of every raster computed from the full resolution first, then written one level at a time through
+    # one handle: two handles writing one compressed file overwrite each other's directory (W108's first try did)
+    levels = {name: [None] * len(factors) for name in targets}
+    for name in targets:
+        with rasterio.open(folder / name) as src:
+            fill = 0 if name == class_file else src.nodata
+            dtype = src.dtypes[0]
+        for i, shape in enumerate(shapes):
+            levels[name][i] = np.full(shape, fill, dtype)
+    readers = {name: rasterio.open(folder / name) for name in targets}
+    try:
+        for r0 in range(0, height, step):
+            window = Window(0, r0, width, min(step, height - r0))
+            depth = readers[depth_file].read(1, window=window)
+            wet = (depth != nodata) & np.isfinite(depth)
+            held = {name: readers[name].read(1, window=window) for name in targets if name != depth_file}
+            for i, f in enumerate(factors):
+                keep, mean = wet_blocks(depth, wet, f, threshold, share)
+                row = r0 // f
+                rows = min(keep.shape[0], shapes[i][0] - row)
+                cols = min(keep.shape[1], shapes[i][1])
+                keep, mean = keep[:rows, :cols], mean[:rows, :cols]
+                out = levels[depth_file][i]
+                out[row : row + rows, :cols] = np.where(keep, mean, nodata)
+                for name, values in held.items():
+                    out = levels[name][i]
+                    if name == class_file:
+                        out[row : row + rows, :cols] = np.where(keep, block_mode(values, f)[:rows, :cols], 0)
+                    else:
+                        own = readers[name].nodata
+                        m, some = block_mean(values, np.isfinite(values) & (values != own), f)
+                        out[row : row + rows, :cols] = np.where(keep & some[:rows, :cols], m[:rows, :cols], own)
+    finally:
+        for reader in readers.values():
+            reader.close()
+    for name in targets:
+        for i, band in enumerate(levels[name]):
+            with rasterio.open(folder / name, "r+", overview_level=i) as dst:
+                dst.write(band, 1)
+            levels[name][i] = None
     for name in targets:
         with rasterio.open(folder / name, "r+") as dst:
             dst.update_tags(ns="rio_overview", resampling="wet_share")

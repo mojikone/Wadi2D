@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import rasterio
 
-from wadi2d.io.geotiff import raster_profile, write_band
+from wadi2d.io.geotiff import float_record, raster_profile, write_band
 from wadi2d.products.overviews import block_mode, remake_copies, wet_blocks
 
 NO = -9999.0
@@ -28,8 +28,9 @@ def _scene(n: int = 4096) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
 def _write(folder: Path, resample: str) -> None:
     depth, speed, classes = _scene()
     profile = raster_profile(depth.shape, 2.0, 400000.0, 2700000.0, "EPSG:32640")
-    write_band(folder / "pixel_depth.tif", depth, profile, NO, None, resample)
-    write_band(folder / "pixel_speed.tif", speed, profile, NO, None, resample)
+    floats = float_record(profile, 0.001)  # LERC, as the rasters of record: the case two write handles corrupted
+    write_band(folder / "pixel_depth.tif", depth, floats, NO, None, resample)
+    write_band(folder / "pixel_speed.tif", speed, floats, NO, None, resample)
     write_band(folder / "pixel_hazard.tif", classes, profile, 0, None, "nearest")
 
 
@@ -87,3 +88,16 @@ def test_a_finished_run_gets_new_copies_through_the_command(tmp_path: Path) -> N
         level = src.overviews(1).index(16)
     after = _copy(run / "pixels" / "pixel_depth.tif", level)
     assert (after != NO).sum() == after.shape[1] * (2176 - 1920) // 16
+
+
+def test_every_level_of_every_raster_reads_back_after_a_remake(tmp_path: Path) -> None:
+    """W108's first try opened a write handle per level at once and left levels that no longer decoded."""
+    _write(tmp_path, "average")
+    remake_copies(tmp_path, "pixel_depth.tif", ("pixel_speed.tif",), "pixel_hazard.tif", 0.1, 0.25)
+    remake_copies(tmp_path, "pixel_depth.tif", ("pixel_speed.tif",), "pixel_hazard.tif", 0.1, 0.25)  # twice, as a repair
+    for name in ("pixel_depth.tif", "pixel_speed.tif", "pixel_hazard.tif"):
+        with rasterio.open(tmp_path / name) as src:
+            src.read(1)
+            count = len(src.overviews(1))
+        for level in range(count):
+            _copy(tmp_path / name, level)
