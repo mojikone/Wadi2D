@@ -4,6 +4,15 @@
 
 **Released 2026-11-15, on his standing order of that day (merge, push, release): `v0.4.0`, the first normal release, https://github.com/mojikone/Wadi2D/releases/tag/v0.4.0; `main` fast-forwarded to `feature/fast-products` with `release/0.4.0-rc1` (W88 to W90) and `perf/pre-solver` (W91) merged in. Full suite 2,787 passed, 10 skipped; install test 35 of 35; the Block 2 hybrid dam peaks equal the record to the digit. Record and limits: `W16 release package/README.md`, section 0.4.0. Not tested on another PC.**
 
+**2026-11-23, his review of the maps in QGIS (`W108 map quality`, on `feature/fast-products`, not pushed): the
+zoom-out density and [Likely] the light squares are the reduced copies (overviews) built with GDAL `average`/`mode`,
+which skip dry pixels (one wet 2 m pixel makes a 128 m block wet); counted with dry as zero then cut at the threshold
+they show the wadis only (`W108 .../runs/2D_fixed_copies`, his to judge in QGIS); the engine change is [BROAD], his go
+needed. The patchy hill threads are hill streams on 20 m squares: no drawing rule tried (threshold, pixel 0.5 m, join
+rule, volume cap, corners, cell fill) reconnects them; the cure is cells along hill streams (the Mesh rebuild). Done
+the same day: "outside the terrain" wording (`d584182`), Suggest's busy bar beside its button (`e380a88`), speed and
+level styled (`4b457e4`). Usage 26 % on 2026-11-23 (week to 2026-11-28); last week's ceiling was 35 %.**
+
 **WHERE IT STOPPED, 2026-11-17 (usage ceiling 35 % reached; no worker running): `v0.5.0` released; W107 (Complete upstream only adds, Trim separate) merged on `feature/fast-products`, not pushed or released, full suite not run on it. Waiting on his go: the Mesh section rebuild (mesh lines table per line like HEC-RAS breaklines, his own line layers, refinement regions, progress bars beside every long action, coarse mountain cells with the aligned streams = W82 plus a longer step for coarse cells), the "outside the terrain" wording, Suggest's busy feedback beside its button. Design and his words in `W94 dock redesign/README.md` (its last paragraphs).**
 
 ## His rules of record (read before anything below; each overrides any older note in this file)
