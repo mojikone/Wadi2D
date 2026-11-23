@@ -11,7 +11,7 @@ they show the wadis only (`W108 .../runs/2D_fixed_copies`, his to judge in QGIS)
 needed. The patchy hill threads are hill streams on 20 m squares: no drawing rule tried (threshold, pixel 0.5 m, join
 rule, volume cap, corners, cell fill) reconnects them; they drain under 1 km2, outside every corridor; [Likely] the cure is cells along hill streams (the Mesh rebuild with a lower stream threshold). Done
 the same day: "outside the terrain" wording (`d584182`), Suggest's busy bar beside its button (`e380a88`), speed and
-level styled (`4b457e4`). Usage 26 % on 2026-11-23 (week to 2026-11-28); last week's ceiling was 35 %.**
+level styled (`4b457e4`). **His go the same day ("your pick", ceiling 50 % for the week to 2026-11-28): the engine writes the copies by the wet-share rule (`2c7bc93`, `9a9e644` after my first version corrupted the reduced levels of W106's rasters, repaired: full resolution identical, every level reads); `wadi2d copies RUN` for finished runs; W106's three 2D runs remade. Running: the Mesh section rebuild worker (`feature/mesh-section-v2`, `W109 mesh section`).**
 
 **WHERE IT STOPPED, 2026-11-17 (usage ceiling 35 % reached; no worker running): `v0.5.0` released; W107 (Complete upstream only adds, Trim separate) merged on `feature/fast-products`, not pushed or released, full suite not run on it. Waiting on his go: the Mesh section rebuild (mesh lines table per line like HEC-RAS breaklines, his own line layers, refinement regions, progress bars beside every long action, coarse mountain cells with the aligned streams = W82 plus a longer step for coarse cells), the "outside the terrain" wording, Suggest's busy feedback beside its button. Design and his words in `W94 dock redesign/README.md` (its last paragraphs).**
 

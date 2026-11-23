@@ -82,3 +82,20 @@ Checked on W106's 2D run (`runs/2D`, 20 m aligned mesh, maps at 2 m). Nothing ch
   his to judge: the second.
 - Suggest's busy bar: W26's dock scenario in a throwaway QGIS 3.44.8, Suggest and a run after it, 32 of 32. The new
   QGIS checks and the smoke test pass on QGIS 3.36.2 too.
+
+## 7. The engine change, his go of 2026-11-23 ("your pick")
+
+- `2c7bc93`: `wadi2d/products/overviews.py`. Every run writes its reduced copies by the wet-share rule: a block is wet
+  where at least `outputs.pixels.overview_wet_share` (0.25) of its pixels are wet and their mean depth reaches
+  `depth_floor`; it holds that mean; speed, level and depth x speed follow the depth copy; hazard takes the commonest
+  wet class. The full resolution is unchanged. `wadi2d copies RUN` remakes a finished run's copies, no rerun.
+- **A fault of mine, found and fixed the same hour (`9a9e644`)**: the first version opened one write handle per level
+  at once; on the W106 rasters (LERC) they overwrote each other's directory and the 4 to 16 m levels no longer
+  decoded; the full resolution was intact (every block read). Now every level is computed first and written through
+  one handle at a time; the test writes LERC and reads every level back, and fails on the first version.
+- W106's three 2D runs repaired (`scripts/repair_rasters.py`): each raster written afresh from its full resolution,
+  values identical to the bit (checked), then the copies remade once; every level of all twelve rasters reads.
+  `shots/w106_2d_after_engine_copies.png`: the 2D run through QGIS after it.
+- Tests: `tests/products` and `tests/render` pass; the schema sample regenerated for the new field.
+- Not changed: the quadtree path's copies are still built with average then replaced by the remake (wasted time,
+  same result); the cell maps (`maps/`) have no reduced copies at all.
