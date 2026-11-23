@@ -36,6 +36,9 @@ KIND_WORDS = {
 }
 ALIGNED_KINDS = (STREAM, BREAKLINE)
 AUTO = ""
+FACE_FLOOR = 0.15
+"""The solver's least face centre distance as a share of the squares' cell (``wadi2d.solver.poly.mesh.DN_MIN``): a
+line's cell under it is refused, as the engine refuses it."""
 """A blank cell: the automatic value."""
 
 
@@ -149,6 +152,8 @@ def row_problems(rows: list[StreamRow], dx: float, aligned: bool, quadtree: bool
             for word, size in (("across", row.across), ("along", row.along)):
                 if size is not None and dx and size > dx + 1e-9:
                     found.append(f"{row.label}: the cell {word} ({size:g} m) is coarser than the squares ({dx:g} m); the aligned cells go no coarser.")
+                if size is not None and dx and size < FACE_FLOOR * dx - 1e-9:
+                    found.append(f"{row.label}: the cell {word} ({size:g} m) is under {FACE_FLOOR * dx:g} m, the least face distance the solver takes on {dx:g} m squares.")
         elif row.kind == REFINE and not quadtree:
             found.append(f"{row.label}: refinement only works with the quadtree (Mesh kind); the squares and the aligned mesh keep one cell size.")
     return found
@@ -159,7 +164,7 @@ def row_notes(rows: list[StreamRow], dx: float) -> list[str]:
     row to meet the squares, so the cell asked is not the cell got."""
     return [
         f"{row.label}: one row of cells finer than the squares widens to meet them ({row.across:g} m asked gave about"
-        f" {0.5 * (row.across + 0.75 * dx):.0f} m and more on the W108 hill test); give two rows or more."
+        f" {0.5 * (row.across + 0.75 * dx):.0f} m or so by the geometry; 5 m gave 8.3 m on the W108 hill test); give two rows or more."
         for row in rows
         if written(row) and row.kind in ALIGNED_KINDS and row.across is not None and dx and row.across < dx and row.rows == 1
     ]

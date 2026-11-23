@@ -59,6 +59,12 @@ def test_a_cell_coarser_than_the_squares_is_refused_in_words(tmp_path, capsys) -
     assert code != 0 and "wide" in error["message"] and "coarser than the squares" in error["message"]
 
 
+def test_a_cell_under_the_solvers_face_floor_is_refused_in_words(tmp_path, capsys) -> None:
+    cfg = own(tmp_path, {"name": "hair", "coordinates": ALONG, "cell_across_m": 0.1 * DX, "rows": 3})
+    code, error, _ = preview(tmp_path, cfg, "hair", capsys)
+    assert code != 0 and "hair" in error["message"] and "centre distance" in error["message"]
+
+
 def test_the_ring_generator_refuses_lines_of_their_own(tmp_path, capsys) -> None:
     cfg = own(tmp_path, {"name": "mine", "coordinates": ALONG}, generator="rings", banks=str(aligned(tmp_path)["banks"]))
     code, error, _ = preview(tmp_path, cfg, "rings", capsys)

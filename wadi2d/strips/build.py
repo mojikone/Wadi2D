@@ -186,6 +186,12 @@ def own_lines(s: Strips, dx: float) -> list:
                     f"{name}: a cell {word} of {size:g} m is coarser than the squares of {dx:g} m around it; the aligned "
                     f"cells go no coarser than grid.dx in this version: give {dx:g} m or less"
                 )
+            if size is not None and size < DN_MIN * dx - 1e-9:
+                raise ValueError(
+                    f"{name}: a cell {word} of {size:g} m is under {DN_MIN:g} of the squares' {dx:g} m: the solver floors a "
+                    f"face's centre distance at {DN_MIN * dx:g} m, so these faces would read a wrong gradient; give "
+                    f"{DN_MIN * dx:g} m or more, or a finer grid.dx"
+                )
         rank = np.inf if own.enforce else (USER_RANK if own.priority is None else float(own.priority))
         out.append(Line(
             f"own:{name}", np.asarray(own.coordinates, np.float64)[:, :2], rank, hard=False,

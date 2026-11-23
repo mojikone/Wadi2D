@@ -78,6 +78,7 @@ def test_what_the_engine_would_refuse_is_said_before_the_run() -> None:
     assert any("road" in s and "quadtree" in s for s in said)
     assert any("aligned centre mesh" in s for s in row_problems([StreamRow("L", 3, "s")], 20.0, aligned=False, quadtree=True))
     assert row_problems([StreamRow("L", 4, "x", OFF, across=99.0)], 20.0, aligned=False, quadtree=False) == []
+    assert any("least face distance" in s for s in row_problems([StreamRow("L", 5, "hair", across=2.0)], 20.0, True, False))
 
 
 def test_a_fine_line_with_one_row_is_told_to_take_two() -> None:
