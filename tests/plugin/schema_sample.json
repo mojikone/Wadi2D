@@ -3206,7 +3206,8 @@
             "batch_pixels": 50000000,
             "dv_raster": false,
             "max_error_m": 0.001,
-            "overviews": true
+            "overviews": true,
+            "overview_wet_share": 0.25
           }
         },
         "smooth": {
@@ -3544,6 +3545,14 @@
           "description": "Build reduced copies inside each raster, so a map far out reads few pixels (W100)",
           "title": "Overviews",
           "type": "boolean"
+        },
+        "overview_wet_share": {
+          "default": 0.25,
+          "description": "A block of a reduced copy is wet only where at least this share of its pixels is wet and their mean depth reaches depth_floor; it then holds the mean of its wet pixels (W108: GDAL's average made a block wet from one wet pixel, so a map seen far out was pale blue everywhere)",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Overview Wet Share",
+          "type": "number"
         }
       },
       "title": "Pixels",
@@ -6031,6 +6040,7 @@
           "link_margin": 0.01,
           "link_ratio": 0.5,
           "max_error_m": 0.001,
+          "overview_wet_share": 0.25,
           "overviews": true,
           "peak_lift": 3.0,
           "pixel_m": null,

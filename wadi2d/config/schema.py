@@ -880,6 +880,14 @@ class Pixels(_Part):
     overviews: bool = Field(
         True, description="Build reduced copies inside each raster, so a map far out reads few pixels (W100)"
     )
+    overview_wet_share: float = Field(
+        0.25,
+        ge=0.0,
+        le=1.0,
+        description="A block of a reduced copy is wet only where at least this share of its pixels is wet and their "
+        "mean depth reaches depth_floor; it then holds the mean of its wet pixels (W108: GDAL's average made a block "
+        "wet from one wet pixel, so a map seen far out was pale blue everywhere)",
+    )
 
     @model_validator(mode="after")
     def _rising(self) -> Pixels:

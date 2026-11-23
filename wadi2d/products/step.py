@@ -537,9 +537,9 @@ def _write_block(lattice: Lattice, block: Block, squares, strip, hazard, bands, 
 
 
 MEASURE_FILES = (DEPTH_FILE, SPEED_FILE, DV_FILE, LEVEL_FILE)
-OVERVIEW_MEASURES, OVERVIEW_CLASSES = "average", "mode"
-"""How the reduced copies of the rasters of record are made (W100): depth and speed averaged over their wet pixels,
-the class the most of them hold."""
+OVERVIEW_MEASURES, OVERVIEW_CLASSES = "nearest", "nearest"
+"""The slots of the reduced copies, made cheaply: :func:`remake_record_copies` writes them by the wet-share rule
+(W108; W100 averaged the wet pixels alone, so one wet pixel made a block wet)."""
 
 
 def class_overviews(rule) -> str | None:
@@ -864,6 +864,7 @@ def make_products(
         return {"class_km2": {}}
     watch.tick("rasters", 0, 1)
     stats, profile = written["stats"], written["profile"]
+    remake_record_copies(folder, cfg.outputs.pixels)
     if window is not None:
         stats["window"] = list(window)
         (folder / STATS_FILE).write_text(json.dumps(stats, indent=1), encoding="utf-8")
@@ -882,6 +883,17 @@ def make_products(
         watch.tick("rasters", 1, 1)
     (folder / STATS_FILE).write_text(json.dumps(stats, indent=1), encoding="utf-8")
     return stats
+
+
+def remake_record_copies(folder: Path, rule) -> list[str]:
+    """The reduced copies of the rasters of record by the wet-share rule (W108), when the run builds copies."""
+    from wadi2d.products.overviews import remake_copies
+
+    if not rule.overviews:
+        return []
+    return remake_copies(
+        folder, DEPTH_FILE, MEASURE_FILES, HAZARD_FILE, max(rule.depth_floor, 0.0), rule.overview_wet_share
+    )
 
 
 def read_record(folder: Path) -> tuple[np.ndarray, np.ndarray, dict]:

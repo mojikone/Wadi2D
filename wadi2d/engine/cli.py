@@ -240,6 +240,23 @@ def _window(args: argparse.Namespace) -> int:
     return export_window(Path(args.run), tuple(args.box), args.pixel, out, args.backend, echo=True, surface=args.surface)
 
 
+def _copies(args: argparse.Namespace) -> int:
+    """The reduced copies of a finished run's rasters of record remade by the wet-share rule (W108), no rerun."""
+    import json
+
+    from wadi2d.config.schema import Pixels
+    from wadi2d.products.step import PIXEL_DIR, remake_record_copies
+
+    run = Path(args.run)
+    resolved = json.loads((run / "config.resolved.json").read_text(encoding="utf-8"))
+    rule = Pixels.model_validate(resolved.get("outputs", {}).get("pixels", {}))
+    if args.share is not None:
+        rule = rule.model_copy(update={"overview_wet_share": args.share})
+    done = remake_record_copies(run / PIXEL_DIR, rule)
+    print(json.dumps({"event": "copies", "run": str(run), "rasters": done}), flush=True)
+    return 0 if done else 1
+
+
 def _frames(args: argparse.Namespace) -> int:
     from wadi2d.products.time_slider import write_frames
 
@@ -557,6 +574,13 @@ def parser() -> argparse.ArgumentParser:
     window.add_argument("--surface", choices=("continuous", "corners", "cell_fill"), default=None)
     window.add_argument("--backend", choices=("auto", "gpu", "cpu"), default=None)
     window.set_defaults(call=_window)
+
+    copies = sub.add_parser(
+        "copies", help="remake the zoomed-out copies of a finished run's rasters by the wet-share rule (W108), no rerun"
+    )
+    copies.add_argument("run", metavar="RUN_DIR")
+    copies.add_argument("--share", type=float, default=None, help="the wet share of a block, 0 to 1; the run's own by default")
+    copies.set_defaults(call=_copies)
 
     frames = sub.add_parser("frames", help="the saved maps of a finished run as one NetCDF file for the time slider")
     frames.add_argument("run", metavar="RUN_DIR")
