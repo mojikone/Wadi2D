@@ -10,7 +10,7 @@ Checked on W106's 2D run (`runs/2D`, 20 m aligned mesh, maps at 2 m). Nothing ch
   `mode` (hazard), which skip nodata. One wet 2 m pixel makes its whole 128 m block wet, holding the mean of its wet
   pixels. At the 128 m copy: 86,306 blocks wet as stored, 26,177 with dry pixels counted as zero depth and the
   0.1 m threshold applied after (`shots/zoom_out_stored_vs_dry_as_zero.png`). The second keeps the main wadis and
-  drops the haze of thin hill water, as a RAS Mapper map does at that scale.
+  drops the haze of thin hill water, [Likely] as a RAS Mapper map does at that scale (not checked against one).
 - Fix (not built): depth's copies averaged with dry as zero, then cut at the threshold; speed and level masked by
   depth's own copy; hazard's mode counting dry pixels. The full-resolution numbers do not change, so finished runs
   get new copies without a rerun.
@@ -28,22 +28,44 @@ Checked on W106's 2D run (`runs/2D`, 20 m aligned mesh, maps at 2 m). Nothing ch
   | As run (continuous) | 12,064 | 423 | 5,244 |
   | Corners alone (RAS Mapper's sloping mode) | 8,800 | 154 | 4,292 |
   | Volume cap off (slack 100) | 19,079 | 239 | 12,286 |
-  | Threshold 0.01 m | 12,089 | 423 | 5,387 |
+  | Threshold 0.01 m (counted at 0.1 m; see below) | 12,089 | 423 | 5,387 |
   | Cell fill (before W100) | 6,326 | 34 | 3,069 |
 
+- More remakes (`shots/hill_window_pixel_and_join.png`): the threshold run recounted at 0.01, 0.03, 0.05 and
+  0.1 m gives 434, 441, 430 and 423 pieces; the terrain's own 0.5 m pixel 578 pieces at 0.1 m (604 at 0.03 m);
+  the join ratio near zero (0.01, the lowest the schema takes) 432 pieces.
 - [Likely] Lifting the volume cap joins more of each thread but draws 2.3 times the cell water as dark bars along
-  cell rows; the other rules cut more. The thread is finer than the cell, so the cure is cells that follow hill
-  streams (the Mesh rebuild: aligned streams in the hills), not a drawing rule. A rule drawing threads from the saved
-  face discharges is a possible second route, a research item first.
+  cell rows; the threshold, the map pixel and the join rule leave the threads broken. The thread is finer than the
+  cell, so the cure is cells that follow hill streams (the Mesh rebuild: aligned streams in the hills), not a
+  drawing rule. A rule drawing threads from the saved face discharges is a possible second route, a research item
+  first.
 
-## 3. Light squares: not located
+## 3. Light squares: [Likely] the same reduced copies
 
 - [Certain] At full resolution, depth and level jumps show no preference for cell edges; speed jumps sit 1.5 to 1.7
   times more often on cell edges (`scripts/edges2.py`). Only 31 isolated wet cells exist over the whole run.
+- [Certain] The 32 m reduced copy as stored paints the hills in pale 32 m blocks, the size of a cell to the eye;
+  counted with dry as zero it keeps the wadis and the blocks go (`shots/mid_zoom_copies_8m_32m.png`: 84,054 blocks
+  wet against 19,323; at 8 m 491,780 against 275,902 with the threads kept).
+- [Likely] These are the squares he sees at middle zoom; not confirmed against his screen. His saved project shows
+  the orange 20 m cell grid ticked under Model setup from 1:20,000 in, a different thing.
 - A hillshade cross-hatch seen in a first render was the 5 m DEM's hillshade, not his output.
-- Needed: a screenshot or a coordinate of the squares he sees, and at which zoom.
+- Corrected copies of the 2D run for his review: `runs/2D_fixed_copies/` (`scripts/fixed_copies.py`), the full
+  resolution unchanged, only the reduced copies remade.
 
 ## 4. Also found
 
 - Speed and water level load with no style (QGIS's grey stretch); depth has no smooth resampling. Both make the
   maps look unlike a finished product.
+
+## 5. Done on 2026-11-23 (surgical, committed, not pushed)
+
+- Corrected reduced copies of the 2D run written for his review: `runs/2D_fixed_copies/pixels/` (gitignored; full
+  resolution identical, only the copies remade); `shots/qgis_out_depth_before_after.png` drawn by QGIS with the
+  plugin's depth style: before, the whole domain pale blue; after, the wadis. The engine still writes the old
+  copies: changing it is [BROAD] and waits for his go.
+- Speed and water level of record load in colour (`style_pixel_speed`, `style_pixel_level`), `4b457e4`.
+- Suggest breaklines shows a busy bar and its outcome beside its button, `e380a88`.
+- Domain words say "outside the terrain" where they said "the sea", `d584182`.
+- Tests: the plugin folder 100 % on the venv, the new QGIS checks (`test_suggest_busy_qgis.py`,
+  `test_record_styles_qgis.py`) and smoke and sheets pass.
