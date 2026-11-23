@@ -16,6 +16,7 @@ import numpy as np
 import shapely
 
 from wadi2d.config.schema import RunConfig
+from wadi2d.engine import steps as progress
 from wadi2d.io.geopackage import POLYGONS, VectorLayer, write_geopackage
 from wadi2d.products.cell_grid import CELL_GRID_FILE, write_cell_grid
 from wadi2d.products.smooth import crs_text
@@ -59,6 +60,7 @@ def build_preview(cfg: RunConfig, out: str | Path) -> dict:
     cfg = with_tables(cfg)
     cache = cache_folder(cfg, folder)
     dx = cfg.grid.dx
+    progress.stage("Reading the terrain and the domain", 2.0)
     with open_bed(cfg, cache) as bed:
         crs = _wkt(bed)
         window = grid_window(cfg, bed)
@@ -76,6 +78,7 @@ def build_preview(cfg: RunConfig, out: str | Path) -> dict:
                 "every cell of the domain lies under a catchment left out of the mesh: the job is a lumped run"
             )
         uniform = int(mask.sum())
+        progress.stage(f"{uniform:,} squares in the domain", 20.0)
         summary: dict = {"left_out": list(left.names) if gone is not None else [], "notes": []}
         written: dict = {}
         if cfg.mesh.enabled:
@@ -87,6 +90,7 @@ def build_preview(cfg: RunConfig, out: str | Path) -> dict:
             from wadi2d.terrain.ground import Ground
 
             bed.bind(window.x0, window.y0)
+            progress.stage("Refining the tiles: streams, slopes, zones and lines", 25.0)
             grid = build_grid(cfg, mask, window.x0, window.y0, crs, Ground(bed, window.x0, window.y0))
             quad = report(grid, uniform, dx, line_sizes(cfg))
             written.update(write_preview(grid, crs, folder, quad))
@@ -106,6 +110,7 @@ def build_preview(cfg: RunConfig, out: str | Path) -> dict:
                 mask, strip = mask_for_strips(cfg, mask, window.x0, window.y0, polygon, domain, str(cache))
             except (ValueError, OSError) as error:
                 raise InvalidJob(str(error)) from error
+            progress.stage("Writing the aligned cells", 90.0)
             grid = TileGrid.from_mask(mask, window.x0, window.y0, dx)
             area = np.abs(strip.geometry.areas_centroids()[0])
             squares = int(mask.sum())
@@ -126,6 +131,7 @@ def build_preview(cfg: RunConfig, out: str | Path) -> dict:
                 kind=SQUARES, cells=uniform, squares=uniform, cells_uniform=uniform, ratio=1.0, smallest_m=dx,
                 tiles_by_size={f"{dx:g} m": int(grid.ntiles - 1)},
             )  # fmt: skip
+    progress.stage("Writing the cell grid", 95.0)
     written["grid"] = str(write_cell_grid(grid, crs, folder))
     js = folder / SUMMARY_FILE
     js.write_text(json.dumps(summary, indent=2), encoding="utf-8")

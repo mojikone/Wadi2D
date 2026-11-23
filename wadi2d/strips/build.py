@@ -16,6 +16,7 @@ import numpy as np
 import shapely
 
 from wadi2d.config.schema import RunConfig, Strips
+from wadi2d.engine import steps as progress
 from wadi2d.grid.tiles import TileGrid
 from wadi2d.solver.poly.mesh import DN_MIN, PolyMesh
 from wadi2d.strips.geometry import MeshGeometry
@@ -121,9 +122,11 @@ def centre_mesh_of(
     if any(not line.hard for line in lines):
         from wadi2d.strips.centres import stations_of
 
+        progress.stage("Reading the ground for the wadis' floors", 25.0)
         win = read_window(cfg, domain, cache_dir)
         rule = FloorRule.from_settings(cfg.breaklines, cfg.grid.dx)
         for k, line in enumerate(lines):
+            progress.part(k + 1, len(lines), f"The floor of {len(lines)} lines", 35.0, 55.0)
             if line.hard:
                 continue
             pts, _normals, _notes = stations_of(line, settings)
@@ -146,6 +149,7 @@ def centre_mesh_of(
                 continue  # a line off the domain is the run's own refusal, not the mesher's
             keep_out[bj, bi] = True
         keep_out = ndimage.binary_dilation(keep_out, structure=np.ones((3, 3), bool)) & grid.mask
+    progress.stage(f"Placing the aligned cells of {len(lines)} lines", 55.0)
     mesh = build_centre_mesh(grid, lines, floors, settings, keep_out=keep_out)
     if s.gorge_rows >= 2:  # rows across a channel narrower than the pair, cut on the finished mesh (W52)
         from wadi2d.strips.gorge import DemSampler, GorgeRule, split_gorge_rows

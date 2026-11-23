@@ -25,6 +25,7 @@ from rasterio import features
 from rasterio.transform import Affine
 
 from wadi2d.config.schema import DomainSettings
+from wadi2d.engine import steps as progress
 
 RIM, GAP = "rim removed", "gap added"
 BAND_TOLERANCES = 4.0
@@ -82,6 +83,7 @@ def align_outline(
     if not catchments:
         raise ValueError("no catchment polygon to align to")
     started = time.perf_counter()
+    progress.stage(f"Joining {len(catchments)} catchments", 10.0)
     tol = settings.align_tolerance_m
     whole = _joined(catchments, settings.join_m)
     outline = shapely.make_valid(outline)

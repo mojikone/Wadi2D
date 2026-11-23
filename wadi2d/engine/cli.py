@@ -17,6 +17,8 @@ import warnings
 from importlib import metadata, util
 from pathlib import Path
 
+from wadi2d.engine import steps as progress
+
 EXIT_OK = 0
 EXIT_HMS = 2
 EXIT_FRAMES = 3
@@ -93,6 +95,7 @@ def _mesh(args: argparse.Namespace) -> int:
     from wadi2d.run import EXIT_DONE, EXIT_INVALID, JobError, check_inputs
 
     try:
+        progress.to_stdout("mesh")
         cfg = _load(args.job)
         check_inputs(cfg)
         from wadi2d.mesh.preview import build_preview
@@ -113,6 +116,7 @@ def _basin(args: argparse.Namespace) -> int:
     from wadi2d.config.schema import BasinSettings
     from wadi2d.run import EXIT_DONE, EXIT_INVALID, JobError, check_inputs
 
+    progress.to_stdout("basin")
     try:
         cfg = _load(args.job)
         check_inputs(cfg)
@@ -142,6 +146,7 @@ def _domain(args: argparse.Namespace) -> int:
     from wadi2d.domain.files import write_domain
     from wadi2d.run import EXIT_DONE, EXIT_INVALID, JobError
 
+    progress.to_stdout("trim" if args.trim else "align" if args.align else "complete")
     try:
         cfg = _load(args.job)
         basin = cfg.basin.model_dump()
@@ -187,6 +192,7 @@ def _domain(args: argparse.Namespace) -> int:
                         g.centroid.y if not g.is_empty else 0.0)
                        for kind, g in ((RIM, done.rim), (GAP, done.gap)) if not g.is_empty]  # fmt: skip
         report["outline"] = str(source)
+        progress.stage("The streams that leave through closed edges", 90.0)
         report["leaving"] = _leaving(cfg, polygon, crs)  # W106: streams out through closed edges, with lines to open them
         written = write_domain(Path(args.out), polygon, Path(str(source)).stem, crs, report, changes)
     except ValueError as error:
@@ -369,6 +375,7 @@ def _breaklines(args: argparse.Namespace) -> int:
     from wadi2d.run import EXIT_INVALID, JobError, check_inputs
 
     try:
+        progress.to_stdout("suggest")
         cfg = _load(args.job)
         check_inputs(cfg)
         summary = suggest(cfg, args.out)
@@ -681,7 +688,10 @@ def own_environment() -> None:
 def main(argv: list[str] | None = None) -> int:
     own_environment()
     args = parser().parse_args(argv)
-    return args.call(args)
+    try:
+        return args.call(args)
+    finally:
+        progress.off()  # a command's progress lines end with it (W109): a caller in the same process prints none
 
 
 if __name__ == "__main__":

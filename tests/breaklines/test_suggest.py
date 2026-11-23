@@ -293,8 +293,12 @@ def test_the_command_writes_the_file_and_says_what_it_holds(tmp_path, capsys):
     path = tmp_path / "job.json"
     path.write_text(job(dem, 200, 100, DX, mesh=MESH).model_dump_json(), encoding="utf-8")
     assert main(["breaklines", str(path), "--out", str(tmp_path / "out")]) == 0
-    event = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    lines = [json.loads(line) for line in capsys.readouterr().out.strip().splitlines()]
+    event = lines[-1]
     assert event["ev"] == "breaklines"
+    stages = [e for e in lines[:-1] if e["ev"] == "progress"]  # W109: the dock's bar beside the button
+    assert len(stages) == len(lines) - 1 and len(stages) >= 5 and all(e["task"] == "suggest" for e in stages)
+    assert [e["pct"] for e in stages] == sorted(e["pct"] for e in stages)
     assert Path(event["path"]).is_file() and event["layer"] == LAYER
     assert event["banks"] == 2 and event["crests"] == 2 and event["pixel_m"] == 5.0
     assert event["banks_from"] == "ground" and event["bank_rule"] == "ground 2 m over the bed of the wadi"

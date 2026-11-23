@@ -20,6 +20,7 @@ from wadi2d.breaklines.settings import LEFT, RIGHT, Settings
 from wadi2d.breaklines.thalweg import Thalweg
 from wadi2d.breaklines.window import Window
 from wadi2d.config.schema import Mesh
+from wadi2d.engine import steps
 from wadi2d.mesh.streams import incision
 
 CLEAR_PASSES = 5
@@ -293,4 +294,5 @@ def all_banks(
     for n, t in enumerate(thalwegs):
         others = [ln for m, ln in enumerate(lines) if m != n and ln is not None]
         out += banks_of(win, cut, t, others, mesh, settings, depth)
+        steps.part(n + 1, len(thalwegs), f"Finding the banks of {len(thalwegs)} streams", 45.0, 85.0)
     return out

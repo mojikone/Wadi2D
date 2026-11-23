@@ -415,7 +415,9 @@ def test_the_command_writes_both_files_and_the_three_layers(tmp_path: Path, caps
     dem = write_raster(tmp_path / "dem.tif", valley_dem())
     out = tmp_path / "basin"
     assert main(["basin", str(complete_job(tmp_path, dem)), "--out", str(out), "--threshold-km2", "0.5"]) == 0
-    printed = json.loads(capsys.readouterr().out)
+    lines = capsys.readouterr().out.strip().splitlines()
+    printed = json.loads(lines[-1])  # the command's own event last, after its progress lines (W109)
+    assert all(json.loads(line)["ev"] == "progress" for line in lines[:-1]) and len(lines) > 3
     assert printed["subbasins"] == 3
     model = json.loads((out / "basin.json").read_text(encoding="utf-8"))
     db = sqlite3.connect(out / "basin.gpkg")

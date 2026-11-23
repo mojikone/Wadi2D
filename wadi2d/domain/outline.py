@@ -49,6 +49,7 @@ from wadi2d.config.schema import BasinSettings, DomainSettings, RunConfig
 from wadi2d.demstore import cache_folder, open_bed
 from wadi2d.demstore.coarse import read_coarse_from
 from wadi2d.domain.walks import first_marked, gate_in, last_inside, passes
+from wadi2d.engine import steps as progress
 from wadi2d.terrain.vector import read_features
 
 ADDED, REMOVED, NOT_ADDED, ELSEWHERE = "added", "removed", "not added", "drains elsewhere"
@@ -231,13 +232,16 @@ def _classify(
 ) -> _Pixels:  # fmt: skip
     keep_m = settings.keep_m
     x0, y0, ny, nx = window
+    progress.stage(f"Reading the ground at {pixel:g} m ({ny * nx / 1e6:.1f} M pixels)", 5.0)
     z = read_coarse_from(bed, cfg.terrain.dem, x0, y0, ny, nx, pixel, 1)
     notes: list[str] = []
+    progress.stage("Flow directions over the window", 25.0)
     surface = flow_surface(z, pixel, x0, y0, crs, ground_edits(cfg, z, pixel, x0, y0, basin, notes))
     drawn = features.geometry_mask(
         [outline], out_shape=z.shape, transform=surface.transform, invert=True
     ).ravel()
     inside = drawn & surface.valid
+    progress.stage("Following the water of every pixel", 55.0)
     if not inside.any():
         raise ValueError("no ground of the DEM under the outline")
     down = surface.down
@@ -389,6 +393,7 @@ def complete_outline(
                 break
             margin *= 2.0
             grows += 1
+            progress.stage("A catchment reaches the window's edge: widening it", 5.0)
     notes = px.notes
     if any(short):
         notes.append(
@@ -408,6 +413,7 @@ def complete_outline(
         + _changes(ELSEWHERE, elsewhere, px.last, px, threshold)
     )
     moved = [c for c in changes if c.kind in (ADDED, REMOVED)]
+    progress.stage("Drawing the domain's edge", 80.0)
     window = shapely.box(x0, y0 - ny * pixel, x0 + nx * pixel, y0)
     polygon, apart, holes = _assemble(outline, px, moved, notes, window)
     km2 = px.surface.km2_per_pixel
