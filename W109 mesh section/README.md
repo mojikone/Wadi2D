@@ -85,12 +85,28 @@ domain's edge, the dams' far objects dropped. GPU, one run at a time. Pieces: th
 
 - [Certain] No variant draws the threads joined: pieces rise from 408 on squares to 447-476 with streams down to
   0.1 km2, and the water drawn in the window falls 5,018 to 3,920-4,166 (the aligned course is narrower and deeper).
-- [Certain, the picture] Suggest's streams at 0.1 km2 reach only the window's main valley and two corners; the patchy
-  threads W108 saw are hillside rills draining under 0.1 km2, still on squares. Below 0.1 km2 the stream network is a
-  rill on every slope; I did not go there.
-- [Likely] So W108's [Likely] cure (cells that follow hill streams) does not hold at these thresholds: the cure for the
-  threads, if any, is the drawing (W108's second route, threads from the saved face discharges) or finer squares, not
-  the aligned mesh. Default threshold left at 1 km2.
+- [Certain, `shots/hill_window_threads.png`] Suggest's streams at 0.1 km2 reach only the window's main valley and two
+  corners; the patchy threads W108 saw are hillside rills draining under 0.1 km2, still on squares there.
+- So the rills themselves were put on aligned cells (after review): Suggest at 0.02 km2, as found streams (`t0.02`)
+  and as his own lines at 5 m across, 10 m along, 3 rows each side (`own0.02a5r3`; 115 of 165 lines placed, the
+  top-left Y among them, `shots/hill_window_rills.png`):
+
+  | Variant | Aligned (in window) | Cells | Smallest, m | dt min, s | Steps | Loop, s | Pieces (window) | Water drawn (window) |
+  |---|---|---|---|---|---|---|---|---|
+  | t0.02 | 7,896 (827) | 16,184 | 14.0 | 0.57 | 63,289 | 32.2 | 480 | 4,281 |
+  | own0.02a5r3 | 16,967 (1,879) | 24,546 | 5.2 | 0.23 | 125,431 | 58.3 | 462 | 3,758 |
+
+  Counted only inside own0.02a5r3's aligned cells in the window (96,700 pixels), against the same pixels of the other
+  runs: squares 227 pieces and 4,621 of water drawn, t0.02 282 and 3,879, own0.02a5r3 258 and 3,301, t0.1 284 and
+  3,770 (`scripts/footprint_pieces.py`). Inside t0.1's cells: squares 60 pieces, t0.1 108, 5 m own lines 86.
+- [Certain, for this window and storm] Aligned cells on the rills, 20 m or 5 m across, draw them in more pieces and with
+  less water than the 20 m squares do, inside the very cells that follow them; the picture shows the rills on aligned
+  cells thinner and broken where the squares draw a continuous band. [Likely] the aligned cells gather the rill's flow
+  into a narrower, faster course, so fewer of its pixels stand 0.1 m deep; [Guessing] the squares' wider band is partly
+  the drawing spreading each cell's water. Which is nearer the real depth is not known without a finer reference run.
+- So W108's [Likely] cure (cells that follow hill streams) does not join the threads at 0.1 m; the cure, if one is
+  wanted, is the drawing (W108's second route, threads from the saved face discharges) or a check against a fine
+  squares run, not the aligned mesh. Default threshold left at 1 km2.
 - Cost, on this 6.6 km2 domain: aligned cells x3.7 from 1 to 0.1 km2 (they replace squares, cells -1 %); the smallest
   cell 20 to 13.5 m and dt min 0.74 to 0.48 s; steps +1 % at 20 m across, +27 to +81 % with his finer cells (10 m, 5 m).
   The loop's seconds here are launch-bound (1,209 aligned cells cost 20 s over the squares' 12): not a Block 2 forecast.

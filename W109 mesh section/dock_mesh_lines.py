@@ -98,6 +98,28 @@ def scenario(h):
     job = json.loads((folder / "job.json").read_text(encoding="utf-8"))
     h.check("the job carries strips.lines", len(job["strips"].get("lines", [])) == 1, job["strips"].keys())
 
+    h.log("=== 4b Complete upstream and Generate basin: their bars beside their buttons")
+    t = dock.terrain
+    t.outline.setLayer(ground.domain)
+    seen = {}
+    t.complete_button.click()
+    yield watch(t.outline_busy, t.complete_button, seen)
+    yield lambda: dock.domain_links.query is None and t.complete_button.isEnabled()
+    h.log(f"Complete upstream bar {seen}: {t.outline_words.text()[:300]}")
+    h.check("Complete upstream's bar showed and filled through its stages", seen.get("shown") and seen.get("max", 0) >= 50 and len(seen.get("stages", ())) >= 3, seen)
+    h.check("its button said busy and came back", seen.get("busy_text") and t.complete_button.text() == "Complete upstream")
+    box = dock.hydrology.basin
+    box.setChecked(True)
+    box.threshold.setValue(1.0)
+    seen = {}
+    box.generate_button.click()
+    yield watch(box.generate_busy, box.generate_button, seen)
+    yield lambda: dock._basin_query is None
+    h.log(f"Generate basin bar {seen}: {box.summary.text()[:300]}")
+    h.check("Generate basin's bar showed and filled through its stages", seen.get("shown") and seen.get("max", 0) >= 50 and len(seen.get("stages", ())) >= 3, seen)
+    h.check("its button came back", box.generate_button.text() == "Generate basin")
+    box.setChecked(False)
+
     h.log("=== 5 Block 2: W106's completed domain and Suggest file, Build mesh")
     project = QgsProject.instance()
     from qgis.core import QgsRasterLayer
