@@ -21,12 +21,12 @@ from qgis.PyQt.QtWidgets import (
     QFormLayout,
     QGroupBox,
     QLabel,
-    QProgressBar,
     QPushButton,
     QSpinBox,
 )
 
 from .. import section_status
+from ..action_bar import ActionBar
 from ..job_builder import (
     BREAK_CAP,
     BREAK_CREST,
@@ -51,16 +51,17 @@ from ..job_builder import (
     STRIPS_FRACTION,
     STRIPS_GORGE,
     STRIPS_OUTSIDE,
-    ZONE_DX_FIELD,
-    layer_features,
     raster_path,
 )
 from ..mesh_kinds import ALIGNED, KIND_NOTES, KIND_WORDS, QUADTREE, kind_of, switches
 from ..mesh_rows import LineRow
+from ..stream_rows import StreamRow
 from ..suggest_lines import suggest_breaklines
 from .common import Section, bind, field_combo, layer_combo, number_box
 from .fold import Fold, show_row
 from .mesh_lines import LineTable
+from .stream_table import StreamTable
+from .zone_table import ZoneRow, ZoneTable
 
 GENERATOR_WORDS = {
     "rings": "Rows along each bank pair (W45)",
@@ -88,7 +89,7 @@ class MeshSection(Section):
     heading = "2. Mesh"
     start_collapsed = True
     key = "mesh"
-    state_rows = (("lines", LineRow, "_fill"),)
+    state_rows = (("lines", LineRow, "_fill"), ("streams", StreamRow, "_draw"), ("zone_table", ZoneRow, "_draw"))
     state_skip = ("kind",)
     """The kind is read from the two ticks the model holds."""
 
@@ -124,6 +125,9 @@ class MeshSection(Section):
         quad.addRow("One step coarser for wadis over, km2", self.mid_area)
         quad.addRow("Refinement zones", self.zones)
         quad.addRow("Zone cell size field, m", self.zone_dx)
+        self.zone_table = ZoneTable()  # each polygon's own size (W109)
+        quad.addRow(self.zone_table.table)
+        quad.addRow(self.zone_table.note)
         quad.addRow("Refinement lines", self.lines.layer)
         quad.addRow(self.lines.table)
         quad.addRow(self.lines.rounded)
@@ -140,6 +144,16 @@ class MeshSection(Section):
         aligned.addRow(self.across_note)
         self.form.addRow(self.aligned_box)
 
+        self.streams_box = QGroupBox("Mesh lines: streams, breaklines and refinement lines of any layer")  # W109
+        streams = QFormLayout(self.streams_box)
+        streams.setRowWrapPolicy(QFormLayout.WrapLongRows)
+        self.streams = StreamTable(self.canvas)
+        streams.addRow("Line layer, its lines start as", self.streams.chooser)
+        streams.addRow(self.streams.table)
+        streams.addRow(self.streams.words)
+        streams.addRow(self.streams.note)
+        self.form.addRow(self.streams_box)
+
         self.lines_box = QGroupBox("Streams, banks and high ground: Suggest breaklines")
         lines = QFormLayout(self.lines_box)
         lines.setRowWrapPolicy(QFormLayout.WrapLongRows)
@@ -154,11 +168,7 @@ class MeshSection(Section):
         self.suggest_button = QPushButton("Suggest breaklines")
         self.suggest_note = QLabel(SUGGEST_NOTE)
         self.suggest_note.setWordWrap(True)
-        self.suggest_busy = QProgressBar()  # beside the button while it works (his note of 2026-11-17)
-        self.suggest_busy.setRange(0, 0)
-        self.suggest_busy.setTextVisible(False)
-        self.suggest_busy.setMaximumHeight(10)
-        self.suggest_busy.hide()
+        self.suggest_busy = ActionBar(self.suggest_button)  # beside the button while it works (his note of 2026-11-17)
         self.suggest_words = QLabel("")
         self.suggest_words.setWordWrap(True)
         self.suggest_words.hide()
@@ -179,10 +189,12 @@ class MeshSection(Section):
             "Builds the cells a run would step, as the run builds them, and draws them under the model's Inputs > Mesh; "
             "no tables, no water. The engine's refusals come back in its words."
         )
+        self.preview_busy = ActionBar(self.preview_button)
         self.summary = QLabel()
         self.summary.setWordWrap(True)
         self.summary.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self.form.addRow(self.preview_button)
+        self.form.addRow(self.preview_busy)
         self.form.addRow(self.summary)
 
         self.advanced = Fold("Advanced")
@@ -238,6 +250,8 @@ class MeshSection(Section):
         self.corridor_generator.currentIndexChanged.connect(self._shown)
         self.local_steps.toggled.connect(self._shown)
         self.coarse.valueChanged.connect(self._sizes_changed)
+        self.zones.layerChanged.connect(self._zones_changed)
+        self.zone_dx.fieldChanged.connect(self._zones_changed)
         self._enabled_changed(False)
         self._corridors_changed(False)
         self._switches_changed()
@@ -272,7 +286,7 @@ class MeshSection(Section):
             self._shown()
 
     def _enabled_changed(self, on: bool) -> None:
-        for widget in (self.coarse, self.fine_area, self.mid_area, self.zones, self.zone_dx):
+        for widget in (self.coarse, self.fine_area, self.mid_area, self.zones, self.zone_dx, self.zone_table.table):
             widget.setEnabled(on)
         self.lines.set_enabled(on)
         if on:
@@ -290,6 +304,8 @@ class MeshSection(Section):
         self.kind_note.setText(KIND_NOTES[kind])
         self.quad_box.setVisible(kind == QUADTREE)
         self.aligned_box.setVisible(kind == ALIGNED)
+        self.streams_box.setVisible(kind in (ALIGNED, QUADTREE))
+        self.streams.set_kind(kind == ALIGNED, kind == QUADTREE)
         more = self.advanced.form
         rings = self.corridor_generator.currentData() == "rings"
         show_row(more, self.corridor_generator, kind == ALIGNED)
@@ -308,6 +324,7 @@ class MeshSection(Section):
         self._finest = dx
         self._sizes_changed()
         self._across()
+        self.streams.set_dx(dx)
 
     def _across(self) -> None:
         size = f"{self._finest:g} m" if self._finest else "Terrain's cell size"
@@ -318,6 +335,10 @@ class MeshSection(Section):
 
     def _sizes_changed(self, *_) -> None:
         self.lines.set_sizes(self._finest, self.coarse.value())
+        self.zone_table.set_sizes(self._finest, self.coarse.value())
+
+    def _zones_changed(self, *_) -> None:
+        self.zone_table.set_source(self.zones.currentLayer(), self.zone_dx.currentField())
 
     def apply_schema(self, schema) -> None:
         self.enabled.setChecked(bool(schema.default(MESH_ENABLED, False)))
@@ -396,8 +417,16 @@ class MeshSection(Section):
             out["depth_map_unset"] = path is None
         return out
 
-    def corridor_values(self) -> dict | None:
-        """What the corridors need, or None when they are off; the banks file is the chosen layer's."""
+    def extra_state(self) -> dict:
+        """The layers the Mesh lines table lists (W109); their rows go with ``state_rows``."""
+        return {"stream_layers": self.streams.layer_state()} if self.streams.layers else {}
+
+    def restore_extra(self, extra: dict, add_missing: bool = False) -> list[str]:
+        return self.streams.restore_layers(extra.get("stream_layers") or [])
+
+    def corridor_values(self, own_lines: list | None = None) -> dict | None:
+        """What the corridors need, or None when they are off; the banks file is the chosen layer's, and the lines of
+        the Mesh lines table go beside it (W109)."""
         if not self.corridors.isChecked():
             return None
         layer = self.corridor_layer.currentLayer()
@@ -412,11 +441,17 @@ class MeshSection(Section):
         }
         if self.corridor_generator.currentData() == "centres" and self.gorge_rows.value() > 0:
             out["gorge_rows"] = self.gorge_rows.value()
+        if own_lines:
+            out["lines"] = own_lines
         return out
 
     def values(self, crs) -> dict:
         out: dict = {"local_steps": self.local_steps.isChecked(), "breaklines": self.breakline_values()}
-        strips = self.corridor_values()
+        own, refine = self.streams.job_lines(crs, self._finest, self.coarse.value(), self.lines._default_rows())
+        problems = self.streams.problems()
+        if problems:
+            out["mesh_line_problems"] = problems
+        strips = self.corridor_values(own)
         if strips is not None:
             out["strips"] = strips
         if not self.enabled.isChecked():
@@ -429,9 +464,9 @@ class MeshSection(Section):
             "coarse_dx": self.coarse.value(),
             "fine_km2": self.fine_area.value(),
             "mid_km2": self.mid_area.value(),
-            "zones": layer_features(layer, crs, {ZONE_DX_FIELD: name}) if layer is not None and name else [],
-            "zones_unset": layer is not None and not name,
-            "lines": self.lines.features(crs),
+            "zones": self.zone_table.features(crs) if layer is not None and (name or not self.zone_table.unset()) else [],
+            "zones_unset": self.zone_table.unset(),
+            "lines": self.lines.features(crs) + refine,
         }
         return out
 

@@ -36,6 +36,7 @@ from wadi2d.breaklines.settings import (
 from wadi2d.breaklines.thalweg import Thalweg, thalwegs
 from wadi2d.breaklines.window import Window, flow_fields, read_field, read_window
 from wadi2d.config.schema import RefineLine, RunConfig
+from wadi2d.engine import steps
 from wadi2d.io.geopackage import LINES, VectorLayer, write_geopackage
 
 TOP_PIXELS = 3
@@ -132,18 +133,23 @@ def suggest(cfg: RunConfig, out: str | Path, settings: Settings | None = None) -
     """Write ``suggested_breaklines.gpkg`` in ``out`` and return what it holds; the settings are the job's
     ``breaklines`` section unless given."""
     settings = cfg.breaklines if settings is None else settings
+    steps.stage("Reading the ground", 2.0)
     win = read_window(cfg)
     depth = None
     if settings.bank_depth_map:
         if not Path(settings.bank_depth_map).is_file():
             raise ValueError(f"the depth map for the banks is not a file: {settings.bank_depth_map}")
         depth = read_field(win, settings.bank_depth_map)
+    steps.stage("Flow directions and drainage areas", 15.0)
     area, pointer = flow_fields(win)
+    steps.stage("Tracing the streams", 35.0)
     streams = thalwegs(
         win, area, pointer, cfg.mesh, settings.simplify_pixels * win.pixel, settings.smooth_vertices
     )
     banks = all_banks(win, streams, cfg.mesh, settings, depth)
+    steps.stage("Finding the crests (roads, dykes, dams)", 85.0)
     crests = crests_of(win, streams, cfg.mesh.incision_depth, settings)
+    steps.stage("Writing the layer", 97.0)
     folder = Path(out)
     folder.mkdir(parents=True, exist_ok=True)
     path = write_geopackage(folder / FILE, layers(win, streams, banks, crests, band_of(cfg)), win.crs)

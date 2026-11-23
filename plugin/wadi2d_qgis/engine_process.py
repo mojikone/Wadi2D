@@ -19,7 +19,7 @@ from pathlib import Path
 
 from qgis.PyQt.QtCore import QObject, QProcess, QProcessEnvironment, QTimer, pyqtSignal
 
-from .progress import ProgressTail, RunState
+from .progress import ProgressTail, RunState, progress_events
 from .protocol import (
     DRAWINGS_STDERR,
     DRAWINGS_STDOUT,
@@ -59,14 +59,19 @@ def engine_environment() -> QProcessEnvironment:
 
 
 class EngineQuery(QObject):
-    """One short command. ``done`` carries the exit code (-1 if it never ran), stdout and stderr."""
+    """One short command. ``done`` carries the exit code (-1 if it never ran), stdout and stderr; ``progress`` each
+    ``{"ev": "progress"}`` line the long actions print as they go (W109), the whole stdout still in ``done``."""
 
     done = pyqtSignal(int, str, str)
+    progress = pyqtSignal(dict)
 
     def __init__(self, engine_text: str, parent=None) -> None:
         super().__init__(parent)
         self._engine_text = engine_text
         self._process: QProcess | None = None
+        self._out = bytearray()
+        self._seen = 0
+        """Bytes of ``_out`` already parsed for progress lines."""
         self._timeout = QTimer(self)
         self._timeout.setSingleShot(True)
         self._timeout.timeout.connect(self._give_up)
@@ -78,20 +83,35 @@ class EngineQuery(QObject):
             reason = str(problem)
             QTimer.singleShot(0, lambda: self.done.emit(-1, "", reason))
             return
+        self._out, self._seen = bytearray(), 0
         self._process = QProcess(self)
         self._process.setProcessEnvironment(engine_environment())
         self._process.finished.connect(self._finished)
         self._process.errorOccurred.connect(self._failed)
+        self._process.readyReadStandardOutput.connect(self._read)
         self._timeout.start(timeout_s * MILLISECONDS)
         self._process.start(program, [*base, *args])
 
     def _text(self, data) -> str:
         return bytes(data).decode("utf-8", "replace")
 
+    def _read(self) -> None:
+        """What arrived on stdout, kept whole for ``done``; each complete progress line goes out at once."""
+        if self._process is None:
+            return
+        self._out.extend(bytes(self._process.readAllStandardOutput()))
+        end = self._out.rfind(b"\n") + 1
+        if end <= self._seen:
+            return
+        for event in progress_events(bytes(self._out[self._seen : end])):
+            self.progress.emit(event)
+        self._seen = end
+
     def _finished(self, code: int, _status=None) -> None:
         self._timeout.stop()
         process = self._process
-        out = self._text(process.readAllStandardOutput())
+        self._read()
+        out = self._text(bytes(self._out))
         err = self._text(process.readAllStandardError())
         self.done.emit(code, out, err)
 

@@ -29,6 +29,32 @@ PRODUCT_STAGES = {
 }
 
 
+PROGRESS_EVENT = "progress"
+"""The lines a long action prints on stdout as it goes (``wadi2d.engine.steps``, W109)."""
+
+
+def progress_events(data: bytes) -> list[dict]:
+    """The ``{"ev": "progress"}`` events among complete stdout lines; anything else is the command's own."""
+    found = []
+    for line in data.splitlines():
+        if PROGRESS_EVENT.encode() not in line:
+            continue
+        event = _parse(line)
+        if event is not None and event.get("ev") == PROGRESS_EVENT:
+            found.append(event)
+    return found
+
+
+def bar_text(event: dict) -> tuple[int, str]:
+    """The percentage and the words a progress event gives a long action's bar (Qt's format: %p is the percentage)."""
+    try:
+        pct = round(float(event.get("pct", 0.0)))
+    except (TypeError, ValueError):
+        pct = 0
+    stage = str(event.get("stage") or "").replace("%", " per cent")  # Qt reads %p, %v and %m in the format
+    return max(0, min(100, pct)), f"{stage}: %p %" if stage else "%p %"
+
+
 class ProgressTail:
     """Reads ``progress.jsonl`` from its last offset; a half-written last line waits for the next poll."""
 

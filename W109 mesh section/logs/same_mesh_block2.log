@@ -1,0 +1,2 @@
+{"base": {"cells": 3461419, "squares": 2926185, "aligned": 535234, "replaced": 559670, "smallest_m2": 153.60390099032}, "branch": {"cells": 3461419, "squares": 2926185, "aligned": 535234, "replaced": 559670, "smallest_m2": 153.60390099032}, "cells_equal": true, "rings_equal": true}
+exit 0

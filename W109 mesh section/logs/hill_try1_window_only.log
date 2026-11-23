@@ -1,0 +1,17 @@
+mesh squares_mesh 0 1 s
+run squares_run 0 14 s
+{'variant': 'squares', 'mesh_code': 0, 'run_code': 0, 'wall_s': 13.7, 'cells': 2245, 'aligned': 0, 'smallest_m': 20.0, 'lines': 0, 'lines_with_cells': 0, 'kept_squares': 0, 'steps': 45681, 'loop_s': 9.3, 'dt_min_s': 1.081492299631587, 'mean_dt_s': 1.891, 'pixel_m': 2.0, 'wet_pixels': 10568, 'pieces_4': 416, 'pieces_8': 404, 'depth_sum': 4377.5}
+mesh t1.0_mesh 2 1 s
+run t1.0_run 2 1 s
+{'variant': 't1.0', 'mesh_code': 2, 'run_code': 2, 'wall_s': 1.2}
+mesh t0.3_mesh 0 2 s
+run t0.3_run 0 28 s
+{'variant': 't0.3', 'mesh_code': 0, 'run_code': 0, 'wall_s': 28.3, 'cells': 2243, 'aligned': 75, 'smallest_m': 19.005051688979027, 'lines': 1, 'lines_with_cells': 1, 'kept_squares': 0, 'steps': 48283, 'loop_s': 20.62, 'dt_min_s': 1.081416702743745, 'mean_dt_s': 1.789, 'pixel_m': 2.0, 'wet_pixels': 10476, 'pieces_4': 428, 'pieces_8': 415, 'depth_sum': 4169.7}
+mesh t0.1_mesh 0 2 s
+run t0.1_run 0 31 s
+{'variant': 't0.1', 'mesh_code': 0, 'run_code': 0, 'wall_s': 31.5, 'cells': 2231, 'aligned': 272, 'smallest_m': 17.542313228188167, 'lines': 3, 'lines_with_cells': 1, 'kept_squares': 0, 'steps': 53233, 'loop_s': 25.22, 'dt_min_s': 0.8781128339499327, 'mean_dt_s': 1.623, 'pixel_m': 2.0, 'wet_pixels': 10014, 'pieces_4': 458, 'pieces_8': 440, 'depth_sum': 3719.7}
+mesh own0.1_mesh 0 1 s
+run own0.1_run 0 31 s
+{'variant': 'own0.1', 'mesh_code': 0, 'run_code': 0, 'wall_s': 31.2, 'cells': 2231, 'aligned': 272, 'smallest_m': 17.542313228188167, 'lines': 3, 'lines_with_cells': 1, 'kept_squares': 0, 'steps': 53233, 'loop_s': 25.03, 'dt_min_s': 0.8781128339499327, 'mean_dt_s': 1.623, 'pixel_m': 2.0, 'wet_pixels': 10014, 'pieces_4': 458, 'pieces_8': 440, 'depth_sum': 3719.7}
+W106 as run, the same count: {'pixel_m': 2.0, 'wet_pixels': 12016, 'pieces_4': 434, 'pieces_8': 423, 'depth_sum': 5223.6}
+exit 0

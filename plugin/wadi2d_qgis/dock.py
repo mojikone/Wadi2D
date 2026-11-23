@@ -548,7 +548,7 @@ class Wadi2DDock(QgsDockWidget):
         values = self._checked_values(say)
         if values is None:
             return
-        self.mesh.preview_button.setEnabled(False)
+        self.mesh.preview_busy.begin()  # the bar beside the button, the stage and its percentage (W109)
         self.mesh.summary.setText("Building the mesh: reading the ground and the streams...")
         chosen = self.panel.folder.filePath()
         self._scratch = tempfile.mkdtemp(prefix="wadi2d_estimate_")
@@ -557,6 +557,7 @@ class Wadi2DDock(QgsDockWidget):
 
     def _mesh_failed(self, text: str) -> None:
         self.mesh.summary.setText(text)
+        self.mesh.preview_busy.end()
         self.mesh.preview_button.setEnabled(self.schema is not None)
         self._drop_scratch()
 
@@ -569,9 +570,11 @@ class Wadi2DDock(QgsDockWidget):
         self._mesh_folder_next = folder
         self._query = EngineQuery(settings.engine_text(), self)
         self._query.done.connect(self._meshed)
+        self._query.progress.connect(self.mesh.preview_busy.step)
         self._query.start(mesh_args(job, folder))
 
     def _meshed(self, code: int, out: str, err: str) -> None:
+        self.mesh.preview_busy.end()
         self.mesh.preview_button.setEnabled(self.schema is not None)
         self._drop_scratch()
         event = parse_mesh(out) if code == 0 else None
@@ -713,12 +716,15 @@ class Wadi2DDock(QgsDockWidget):
         box.set_busy(True)
         box.say("Reading the ground and the streams...")
         clear_slot(self._basin_model, SLOT_BASIN)  # an open basin.gpkg cannot be replaced on Windows (W73)
+        box.generate_busy.begin()
         self._basin_query = EngineQuery(settings.engine_text(), self)
         self._basin_query.done.connect(self._basin_made)
+        self._basin_query.progress.connect(box.generate_busy.step)
         self._basin_query.start(basin_args(job, out, pour))
 
     def _basin_made(self, code: int, out: str, err: str) -> None:
         box = self.hydrology.basin
+        box.generate_busy.end()
         box.set_busy(True)
         self._basin_query = None
         event = parse_basin(out) if code == 0 else None

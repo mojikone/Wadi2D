@@ -18,6 +18,7 @@ from qgis.PyQt.QtWidgets import (
 )
 
 from .. import section_status
+from ..action_bar import ActionBar
 from ..dem_choice import default_dem
 from ..job_builder import DX, FILL_PITS, MANNING, PREFERRED_DX, layer_features, map_extent, raster_path
 from ..land_rows import GRID, LAND, LAND_COLUMNS, ONE, ROUGH_WORDS, SPLIT
@@ -86,7 +87,9 @@ class TerrainSection(Section):
         outline.addRow("Rough outline", self.outline)
         outline.addRow("Edges kept as drawn, beside the boundary lines", self.outline_keep)
         outline.addRow("Catchments to align to", self.outline_catchments)
+        self.outline_busy = ActionBar(self.complete_button)  # the pressed one's bar (W109)
         outline.addRow(buttons)
+        outline.addRow(self.outline_busy)
         outline.addRow(self.outline_words)
         self.outflow_button = QPushButton("Add outflow lines there")  # W106: where streams leave by closed edges
         self.outflow_button.setToolTip(

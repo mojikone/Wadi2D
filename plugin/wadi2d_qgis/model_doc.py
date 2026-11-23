@@ -20,7 +20,7 @@ from datetime import datetime
 from pathlib import Path
 
 FORMAT = "wadi2d-model"
-VERSION = 7
+VERSION = 8
 """7 (W106): the CN value beside a CN grid is the CN of its holes.
 6 (W105): Hydrology holds the last points of the lumped model (every dam by default, junctions added).
 5 (W103): Hydrology holds each subbasin's own storm area, entry and outlet and the point inflows of lumped elements.
@@ -261,7 +261,14 @@ def _to_7(doc: dict) -> dict:
     return doc
 
 
-MIGRATIONS: dict = {1: _to_2, 2: _to_3, 3: _to_4, 4: _to_5, 5: _to_6, 6: _to_7}
+def _to_8(doc: dict) -> dict:
+    """Format 7 to 8 (W109): the Mesh lines table. A model from before lists no layer in it, so its rows are none and
+    its job is the job it was; nothing is said, and nothing in the document changes: a section with no saved rows
+    keeps its table empty."""
+    return doc
+
+
+MIGRATIONS: dict = {1: _to_2, 2: _to_3, 3: _to_4, 4: _to_5, 5: _to_6, 6: _to_7, 7: _to_8}
 """``{from_version: function(doc) -> doc}``; each takes a document one version up."""
 RASTER_PROVIDER = "gdal"
 """The provider of a raster layer in a saved layer choice; any other is read as a vector file."""

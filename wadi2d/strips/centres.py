@@ -59,12 +59,32 @@ HOLD = 3
 
 @dataclass
 class Line:
-    """A breakline for the generator: its vertices, its rank (drainage area; hard lines take infinity) and kind."""
+    """A breakline for the generator: its vertices, its rank (drainage area; hard lines take infinity) and kind.
+
+    A line of the user's own (``strips.lines``, W109) may carry its cells: ``across`` and ``along`` (the lattice's
+    cell when None, never coarser), ``rows`` each side counting the cell on the line (None: out to the floor for a
+    guide line, the pair and ``hard_rows`` for a hard one) and ``exact`` (followed as drawn, not smoothed; None
+    follows ``hard``)."""
 
     name: str
     xy: np.ndarray
     rank: float
     hard: bool = False
+    across: float | None = None
+    along: float | None = None
+    rows: int | None = None
+    exact: bool | None = None
+    own: bool = False
+    """A line the user gave: where its wadi has no floor on both sides it keeps a pair of cells, not the squares."""
+
+    def cells(self, dx: float) -> tuple[float, float]:
+        """The line's cell across and along it, m."""
+        return (self.across or dx), (self.along or dx)
+
+    @property
+    def followed(self) -> bool:
+        """Followed exactly as drawn: hard lines, and lines asked to be."""
+        return self.hard if self.exact is None else self.exact
 
 
 @dataclass(frozen=True)
@@ -173,7 +193,7 @@ def stations_of(line: Line, s: CentreSettings) -> tuple[np.ndarray, np.ndarray, 
     """The line's stations every cell along it and their left normals; a guide line smoothed where it turns more
     than a 4-sided cell allows, a hard line reported there. Kept on the line for the settings and vertices they were
     made from: the floor rule and the placing both ask (W92), and each caller gets copies."""
-    key = (s, line.hard, np.ascontiguousarray(line.xy, np.float64).tobytes())
+    key = (s, line.followed, line.along, np.ascontiguousarray(line.xy, np.float64).tobytes())
     held = line.__dict__.get("_stations")
     if held is None or held[0] != key:
         held = (key, _stations_of(line, s))
@@ -184,8 +204,9 @@ def stations_of(line: Line, s: CentreSettings) -> tuple[np.ndarray, np.ndarray, 
 
 def _stations_of(line: Line, s: CentreSettings) -> tuple[np.ndarray, np.ndarray, list[str]]:
     notes: list[str] = []
-    pts = resample(shapely.LineString(line.xy), s.dx, s.smooth if not line.hard else 0)
-    if not line.hard:
+    along = line.cells(s.dx)[1]
+    pts = resample(shapely.LineString(line.xy), along, s.smooth if not line.followed else 0)
+    if not line.followed:
         for _round in range(8):
             turn = turns_of(pts)
             sharp = np.nonzero(np.abs(turn) > TURN_MAX)[0]
@@ -194,12 +215,12 @@ def _stations_of(line: Line, s: CentreSettings) -> tuple[np.ndarray, np.ndarray,
             smoothed = pts.copy()
             for i in sharp:
                 smoothed[i] = pts[i - 1 : i + 2].mean(axis=0)
-            pts = resample(shapely.LineString(smoothed), s.dx, 0)
+            pts = resample(shapely.LineString(smoothed), along, 0)
     else:
         turn = turns_of(pts)
         for i in np.nonzero(np.abs(turn) > TURN_MAX)[0]:
             notes.append(
-                f"hard line {line.name} turns {np.degrees(abs(turn[i])):.0f} degrees in one station near"
+                f"{'hard' if line.hard else 'exact'} line {line.name} turns {np.degrees(abs(turn[i])):.0f} degrees in one station near"
                 f" ({pts[i, 0]:.0f}, {pts[i, 1]:.0f}): no 4-sided cell fits its inner side"
             )
     n = pts.shape[0]
@@ -210,10 +231,12 @@ def _stations_of(line: Line, s: CentreSettings) -> tuple[np.ndarray, np.ndarray,
     return pts, np.column_stack((-tang[:, 1], tang[:, 0])), notes
 
 
-def counts_of(distance: np.ndarray, s: CentreSettings) -> np.ndarray:
-    """Cells on one side at every station from the bank distance: rounded to whole cells, one at least where the
-    side has a bank, the running median over five stations, a change held only when it lasts three."""
-    n = np.where(np.isfinite(distance), np.clip(np.round(distance / s.dx), 1, s.max_cells), 1).astype(np.int64)
+def counts_of(distance: np.ndarray, s: CentreSettings, across: float | None = None) -> np.ndarray:
+    """Cells on one side at every station from the bank distance: rounded to whole cells (of ``across``, the lattice's
+    by default), one at least where the side has a bank, the running median over five stations, a change held only
+    when it lasts three."""
+    cell = s.dx if across is None else across
+    n = np.where(np.isfinite(distance), np.clip(np.round(distance / cell), 1, s.max_cells), 1).astype(np.int64)
     if n.size >= SMOOTH_WINDOW:
         half = SMOOTH_WINDOW // 2
         n = np.array([int(np.median(n[max(0, i - half) : i + half + 1])) for i in range(n.size)])
@@ -261,15 +284,20 @@ def place_centres(
         if pts.shape[0] < 2:
             notes.append(f"line {line.name} is shorter than a cell: no centres")
             continue
-        if line.hard or floors[k] is None:
+        across = line.cells(s.dx)[0]
+        if line.rows is not None:  # his count for his line (W109)
+            n_left = n_right = np.full(pts.shape[0], int(line.rows), np.int64)
+        elif line.hard or floors[k] is None:
             n_left = n_right = np.full(pts.shape[0], s.hard_rows + 1, np.int64)
         else:
             left_d, right_d = floors[k]
             both = np.isfinite(left_d) & np.isfinite(right_d)
-            if both.mean() < s.min_share:
+            if both.mean() < s.min_share and line.own:
+                notes.append(f"line {line.name}: banks on both sides along {100 * both.mean():.0f} % of its stations: a cell each side where no bank is found")
+            elif both.mean() < s.min_share:
                 notes.append(f"line {line.name}: banks on both sides along {100 * both.mean():.0f} % of its stations, under {100 * s.min_share:.0f} %: it keeps the squares")
                 continue
-            n_left, n_right = counts_of(left_d, s), counts_of(right_d, s)
+            n_left, n_right = counts_of(left_d, s, across), counts_of(right_d, s, across)
         # the pairs are mirrored across each segment of the line, at its midpoint along its own normal, not across the
         # station along the mean normal: the four centres round every vertex are then equidistant from it, the
         # diagram's vertex falls on the line's vertex, and the chain of faces is the polyline itself with no short
@@ -282,8 +310,8 @@ def place_centres(
         n_right = np.minimum(n_right[:-1], n_right[1:])
         placed = cKDTree(placed_so_far.xy()) if placed_so_far.n else None
         # the pair decides whether a station lives: both its centres clear of every placed centre
-        pair_l = pts + 0.5 * s.dx * normals
-        pair_r = pts - 0.5 * s.dx * normals
+        pair_l = pts + 0.5 * across * normals
+        pair_r = pts - 0.5 * across * normals
         alive = np.ones(pts.shape[0], bool)
         if placed is not None:
             dl, _ = placed.query(pair_l)
@@ -313,7 +341,7 @@ def place_centres(
         placed_so_far.room(int(sum(n_left[a:b].sum() + n_right[a:b].sum() for a, b in pieces)))
         q = placed_so_far
         q.n = rows_of_line(
-            pts, normals, n_left.astype(np.int64), n_right.astype(np.int64), np.array(pieces, np.int64).reshape(-1, 2), k, s.dx, clearance,
+            pts, normals, n_left.astype(np.int64), n_right.astype(np.int64), np.array(pieces, np.int64).reshape(-1, 2), k, s.dx, across, clearance,
             q.heads, q.size, q.px, q.py, q.nxt, q.line, q.station, q.side, q.row, q.n,
             inside is not None, lattice[0], lattice[1], lattice[2], *kept[:6], inside.radius if inside is not None else 0.0, kept[6],
         )  # fmt: skip
@@ -513,7 +541,11 @@ def build_centre_mesh(
         np.vstack((centres.xy, band.xy)), np.concatenate((centres.line, band.line)), np.concatenate((centres.station, band.station)),
         np.concatenate((centres.side, band.side)), np.concatenate((centres.row, band.row)), np.concatenate((centres.relaxable, band.relaxable)),
     )  # fmt: skip
-    min_area = s.min_area_fraction * dx * dx
+    own_area = np.array([np.prod(line.cells(dx)) for line in lines] + [dx * dx], np.float64)
+    """Each line's own cell area, the lattice's last: a cell is small against its own line's cells (W109)."""
+
+    def min_area_of(p: Placed) -> np.ndarray:
+        return s.min_area_fraction * own_area[np.where(p.line >= 0, p.line, len(lines))]
 
     def diagram(p: Placed, faces: bool = True):
         pts = np.vstack((p.xy, frame))
@@ -551,7 +583,7 @@ def build_centre_mesh(
 
     # merge: a small cell loses a centre, a pair the centre behind it, a cell squeezed by a lower line that line's centre
     for _round in range(s.merge_rounds):
-        small = np.nonzero(area < min_area)[0]
+        small = np.nonzero(area < min_area_of(all_pts))[0]
         if small.size == 0:
             break
         drop = np.zeros(all_pts.n, bool)
@@ -658,9 +690,12 @@ def build_centre_mesh(
         raise ValueError(f"the cells cover {tiled:.1f} m2 where the squares they replace cover {hole:.1f}: the diagram and the lattice disagree")
     if gap > 1e-6 * max(hole, 1.0):
         notes.append(f"the cells cover {tiled:.1f} m2 where the squares they replace cover {hole:.1f}: a sliver of {gap:.1f} m2 at the domain's edge")
+    cell_area = np.abs(area)
     rules = [
-        {"name": lines[k].name, "hard": lines[k].hard, "rank_km2": None if lines[k].hard else lines[k].rank, "stations": len(kept_stations[k]),
-         "cells": int((corridor == k).sum()), "cells_across": int(np.bincount(np.abs(all_pts.station[corridor == k]), minlength=1).max()) if (corridor == k).any() else 0}
+        {"name": lines[k].name, "hard": lines[k].hard, "rank_km2": None if lines[k].hard or not np.isfinite(lines[k].rank) else lines[k].rank, "stations": len(kept_stations[k]),
+         "cells": int((corridor == k).sum()), "cells_across": int(np.bincount(np.abs(all_pts.station[corridor == k]), minlength=1).max()) if (corridor == k).any() else 0,
+         "across_m": lines[k].cells(dx)[0], "along_m": lines[k].cells(dx)[1],
+         "smallest_m2": round(float(cell_area[corridor == k].min()), 1) if (corridor == k).any() else None}
         for k in range(len(lines))
     ]  # fmt: skip
     mesh = StripMesh(geometry, masked, corridor, row, breakline_edges, polygons, notes, rules)

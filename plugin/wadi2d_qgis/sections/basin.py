@@ -30,6 +30,7 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
+from ..action_bar import ActionBar
 from ..basin_point_rows import (
     DELINEATE_DEFAULT,
     DELINEATE_KINDS,
@@ -169,6 +170,8 @@ class BasinBox(QGroupBox):
         form.addRow("Delineate on", tick_row)
         form.addRow("Lag method", self.lag)
         form.addRow(self.generate_button)
+        self.generate_busy = ActionBar(self.generate_button)  # the stage and its percentage (W109)
+        form.addRow(self.generate_busy)
         form.addRow(self.summary)
         form.addRow(self.table)
         self.generate_button.clicked.connect(self.generate_requested)

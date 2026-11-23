@@ -1,0 +1,8 @@
+mesh own0.1a5r3_mesh 0 3 s
+run own0.1a5r3_run 0 62 s
+{'variant': 'own0.1a5r3', 'mesh_code': 0, 'run_code': 0, 'wall_s': 61.6, 'aligned_in_window': 797, 'cells': 21591, 'aligned': 10029, 'smallest_m': 5.740056625566205, 'lines': 32, 'lines_with_cells': 27, 'kept_squares': 0, 'steps': 108140, 'loop_s': 51.91, 'dt_min_s': 0.24306429668359053, 'mean_dt_s': 0.799, 'pixel_m': 2.0, 'wet_pixels': 11071, 'pieces_4': 463, 'pieces_8': 447, 'depth_sum': 3920.1}
+mesh own0.1a10r2_mesh 0 2 s
+run own0.1a10r2_run 0 48 s
+{'variant': 'own0.1a10r2', 'mesh_code': 0, 'run_code': 0, 'wall_s': 47.7, 'aligned_in_window': 631, 'cells': 19210, 'aligned': 7773, 'smallest_m': 7.176204117648666, 'lines': 32, 'lines_with_cells': 27, 'kept_squares': 0, 'steps': 75924, 'loop_s': 38.12, 'dt_min_s': 0.4393103655347558, 'mean_dt_s': 1.138, 'pixel_m': 2.0, 'wet_pixels': 11295, 'pieces_4': 468, 'pieces_8': 448, 'depth_sum': 4158.2}
+W106 as run, the same count: {'pixel_m': 2.0, 'wet_pixels': 12016, 'pieces_4': 434, 'pieces_8': 423, 'depth_sum': 5223.6}
+exit 0

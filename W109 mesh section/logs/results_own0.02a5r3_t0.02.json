@@ -1,0 +1,63 @@
+{
+ "as_run_W106": {
+  "pixel_m": 2.0,
+  "wet_pixels": 12016,
+  "pieces_4": 434,
+  "pieces_8": 423,
+  "depth_sum": 5223.6
+ },
+ "domain": {
+  "ev": "domain",
+  "domain": "D:\\Mojtaba\\Renardet\\Wadi2D\\.claude\\worktrees\\agent-af124ce82ae96f474\\W109 mesh section\\runs\\hill_wide\\domain\\domain.geojson",
+  "layers": "D:\\Mojtaba\\Renardet\\Wadi2D\\.claude\\worktrees\\agent-af124ce82ae96f474\\W109 mesh section\\runs\\hill_wide\\domain\\domain.gpkg",
+  "report": "D:\\Mojtaba\\Renardet\\Wadi2D\\.claude\\worktrees\\agent-af124ce82ae96f474\\W109 mesh section\\runs\\hill_wide\\domain\\domain_report.json",
+  "domain_km2": 6.6266,
+  "notes": []
+ },
+ "rows": [
+  {
+   "variant": "own0.02a5r3",
+   "mesh_code": 0,
+   "run_code": 0,
+   "wall_s": 70.8,
+   "aligned_in_window": 1879,
+   "cells": 24546,
+   "aligned": 16967,
+   "smallest_m": 5.184312918690984,
+   "lines": 165,
+   "lines_with_cells": 115,
+   "kept_squares": 0,
+   "steps": 125431,
+   "loop_s": 58.33,
+   "dt_min_s": 0.22998043730035964,
+   "mean_dt_s": 0.689,
+   "pixel_m": 2.0,
+   "wet_pixels": 11421,
+   "pieces_4": 496,
+   "pieces_8": 462,
+   "depth_sum": 3757.7
+  },
+  {
+   "variant": "t0.02",
+   "mesh_code": 0,
+   "run_code": 0,
+   "wall_s": 44.0,
+   "aligned_in_window": 827,
+   "cells": 16184,
+   "aligned": 7896,
+   "smallest_m": 14.01687540748909,
+   "lines": 87,
+   "lines_with_cells": 47,
+   "kept_squares": 0,
+   "steps": 63289,
+   "loop_s": 32.16,
+   "dt_min_s": 0.5727202467558673,
+   "mean_dt_s": 1.365,
+   "pixel_m": 2.0,
+   "wet_pixels": 11092,
+   "pieces_4": 502,
+   "pieces_8": 480,
+   "depth_sum": 4281.2
+  }
+ ]
+}

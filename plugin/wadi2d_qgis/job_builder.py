@@ -288,6 +288,7 @@ def problems(values: dict) -> list[str]:
     found.extend(_rain_problems(values))
     found.extend(_reduction_problems(values))
     found.extend(roughness_problems(values.get("roughness"), bool(values.get("strips"))))  # W101 item 2
+    found.extend(values.get("mesh_line_problems") or [])  # the Mesh lines table's rows (W109)
     found.extend(cn_problems(values.get("cn_override")))
     if hms and not all(hms.get(key) for key in HMS_KEYS):
         found.append("The HMS folder needs a basin, a meteorologic and a control file.")
@@ -360,9 +361,9 @@ def _strip_problems(values: dict) -> list[str]:
         return []
     found = []
     banks = strips.get("banks") or ""
-    if not banks:
+    if not banks and not strips.get("lines"):  # lines of the Mesh lines table need no Suggest file (W109)
         found.append("Choose the Suggested breaklines layer for the corridors, or untick them.")
-    elif not Path(banks).is_file():
+    elif banks and not Path(banks).is_file():
         found.append("The corridors need the Suggest breaklines GeoPackage: choose the layer it wrote.")
     if strips.get("cell_min_m", 0.0) > strips.get("cell_max_m", math.inf):
         found.append("The smallest cell across a corridor must not exceed the largest.")
@@ -791,9 +792,11 @@ def build_job(values: dict, out_dir: Path | str) -> dict:
         strips = values["strips"]
         job["strips"] = {
             "enabled": True,
-            "banks": str(Path(strips["banks"]).resolve()),
+            **({"banks": str(Path(strips["banks"]).resolve())} if strips.get("banks") else {}),
             **{key: strips[key] for key in STRIPS_KEYS if key in strips},
         }
+        if strips.get("lines"):  # the Mesh lines table's own lines (W109); none keeps the job it was
+            job["strips"]["lines"] = strips["lines"]
         if strips.get("generator") == "centres":  # only off the engine's default: an old job stays the job it was
             job["strips"]["generator"] = "centres"
         if strips.get("gorge_rows"):  # rows across a narrow gorge (W52), the centre mesh only (W101 item 4)
