@@ -38,6 +38,7 @@ from ..stream_rows import (
     far_shown,
     merge,
     refine_line,
+    row_notes,
     row_problems,
     set_value,
     shown,
@@ -248,7 +249,8 @@ class StreamTable:
         self._draw()
 
     def _words(self) -> None:
-        text = " ".join(row_problems(self.rows, self.dx, self.aligned, self.quadtree)[:6])
+        said = row_problems(self.rows, self.dx, self.aligned, self.quadtree) + row_notes(self.rows, self.dx)
+        text = " ".join(said[:6])
         self.words.setText(text)
         self.words.setVisible(bool(text))
 

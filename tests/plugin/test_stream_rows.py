@@ -78,3 +78,13 @@ def test_what_the_engine_would_refuse_is_said_before_the_run() -> None:
     assert any("road" in s and "quadtree" in s for s in said)
     assert any("aligned centre mesh" in s for s in row_problems([StreamRow("L", 3, "s")], 20.0, aligned=False, quadtree=True))
     assert row_problems([StreamRow("L", 4, "x", OFF, across=99.0)], 20.0, aligned=False, quadtree=False) == []
+
+
+def test_a_fine_line_with_one_row_is_told_to_take_two() -> None:
+    from wadi2d_qgis.stream_rows import row_notes
+
+    fine = StreamRow("L", 1, "rill", STREAM, across=5.0, rows=1)
+    assert row_notes([fine], 20.0) and "two rows" in row_notes([fine], 20.0)[0]
+    assert row_problems([fine], 20.0, aligned=True, quadtree=False) == [], "a note, not a refusal"
+    fine.rows = 3
+    assert row_notes([fine], 20.0) == []

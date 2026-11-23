@@ -154,6 +154,17 @@ def row_problems(rows: list[StreamRow], dx: float, aligned: bool, quadtree: bool
     return found
 
 
+def row_notes(rows: list[StreamRow], dx: float) -> list[str]:
+    """What is allowed but probably not meant (W109's hill test): a line finer than the squares with one row widens that
+    row to meet the squares, so the cell asked is not the cell got."""
+    return [
+        f"{row.label}: one row of cells finer than the squares widens to meet them ({row.across:g} m asked gave about"
+        f" {0.5 * (row.across + 0.75 * dx):.0f} m and more on the W108 hill test); give two rows or more."
+        for row in rows
+        if written(row) and row.kind in ALIGNED_KINDS and row.across is not None and dx and row.across < dx and row.rows == 1
+    ]
+
+
 def far_shown(row: StreamRow, dx: float) -> str:
     """The far cell a row gets, for the table: the squares' on the aligned mesh, its own on the quadtree."""
     if row.kind in ALIGNED_KINDS:
@@ -163,6 +174,6 @@ def far_shown(row: StreamRow, dx: float) -> str:
 
 __all__ = [
     "ALIGNED_KINDS", "AUTO", "BREAKLINE", "KINDS", "KIND_WORDS", "OFF", "REFINE", "STREAM", "StreamRow",
-    "far_shown", "merge", "new_rows", "number", "refine_line", "row_problems", "set_value", "shown", "strip_line",
+    "far_shown", "merge", "new_rows", "number", "refine_line", "row_notes", "row_problems", "set_value", "shown", "strip_line",
     "written",
 ]  # fmt: skip
