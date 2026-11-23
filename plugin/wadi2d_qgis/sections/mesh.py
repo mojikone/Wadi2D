@@ -15,7 +15,16 @@ from __future__ import annotations
 
 from qgis.core import QgsMapLayerProxyModel
 from qgis.PyQt.QtCore import Qt
-from qgis.PyQt.QtWidgets import QCheckBox, QComboBox, QFormLayout, QGroupBox, QLabel, QPushButton, QSpinBox
+from qgis.PyQt.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QFormLayout,
+    QGroupBox,
+    QLabel,
+    QProgressBar,
+    QPushButton,
+    QSpinBox,
+)
 
 from .. import section_status
 from ..job_builder import (
@@ -145,6 +154,14 @@ class MeshSection(Section):
         self.suggest_button = QPushButton("Suggest breaklines")
         self.suggest_note = QLabel(SUGGEST_NOTE)
         self.suggest_note.setWordWrap(True)
+        self.suggest_busy = QProgressBar()  # beside the button while it works (his note of 2026-11-17)
+        self.suggest_busy.setRange(0, 0)
+        self.suggest_busy.setTextVisible(False)
+        self.suggest_busy.setMaximumHeight(10)
+        self.suggest_busy.hide()
+        self.suggest_words = QLabel("")
+        self.suggest_words.setWordWrap(True)
+        self.suggest_words.hide()
         lines.addRow("Streams draining over, km2", self.stream_area)
         lines.addRow("Bank where the ground rises, m", self.bank_rise)
         lines.addRow("Or a scarp of, m", self.bank_scarp)
@@ -152,6 +169,8 @@ class MeshSection(Section):
         lines.addRow(self.bank_slope_cap)
         lines.addRow(self.floor_note)
         lines.addRow(self.suggest_button)
+        lines.addRow(self.suggest_busy)
+        lines.addRow(self.suggest_words)
         lines.addRow(self.suggest_note)
         self.form.addRow(self.lines_box)
 

@@ -111,8 +111,10 @@ def dock_of(widget):
 class Suggester:
     """One suggestion at a time for one dock; the layers it added are replaced by the next."""
 
-    def __init__(self, dock) -> None:
+    def __init__(self, dock, section=None) -> None:
         self.dock = dock
+        self.section = section
+        """The Mesh section whose button started it: its busy bar and words sit beside the button."""
         self.query = None
         self.layer_ids: list[str] = []
         self.folder: Path | None = None
@@ -143,17 +145,31 @@ class Suggester:
             dock.panel.say(str(error), "bad")
             return
         dock.panel.say(WORKING, "info")
+        self._busy(True, WORKING)
         self.query = EngineQuery(settings.engine_text(), dock)
         self.query.done.connect(self._done)
         self.query.start(breaklines_args(job, self.folder), TIMEOUT_S)
+
+    def _busy(self, on: bool, words: str) -> None:
+        """The bar and the words beside the button: a moving bar while the engine works, the outcome after."""
+        section = self.section
+        if section is None or not hasattr(section, "suggest_busy"):
+            return
+        section.suggest_busy.setVisible(on)
+        section.suggest_button.setEnabled(not on)
+        section.suggest_words.setText(words)
+        section.suggest_words.setVisible(bool(words))
 
     def _done(self, code: int, out: str, err: str) -> None:
         self.query = None
         event = parse_breaklines(out) if code == 0 else None
         if event is None:
-            self.dock.panel.say(f"{exit_message(code)} {engine_error_text(err)}", "bad")
+            words = f"{exit_message(code)} {engine_error_text(err)}"
+            self._busy(False, words)
+            self.dock.panel.say(words, "bad")
             return
         self._load(event)
+        self._busy(False, summary_text(event))
         self.dock.panel.say(summary_text(event), "info")
 
     def _load(self, event: dict) -> None:
@@ -205,5 +221,5 @@ def suggest_breaklines(section) -> None:
         return
     suggester = getattr(section, "suggester", None)
     if suggester is None or suggester.dock is not dock:
-        suggester = section.suggester = Suggester(dock)
+        suggester = section.suggester = Suggester(dock, section)
     suggester.start()
