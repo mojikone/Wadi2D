@@ -52,8 +52,12 @@ outside every aligned corridor).
 - Tests: `tests/engine/test_strip_lines.py` (7: rows, a finer cell tiling the squares, the two refusals, a breakline's
   bend, enforce against a stream, the hash), `tests/plugin/test_stream_rows.py` (5), `tests/plugin/stream_table_qgis.py`
   on QGIS 3.44.8 (his layer, edits in the table, the job, save and restore, found rows, refinement rows on the quadtree).
-- Not done: a job imported into the dock with `strips.lines` (no such job exists) does not refill the table; the
-  quadtree's old refinement-lines table and the new table both stand (to fold into one when he says).
+- An old job's aligned mesh is the same to the last digit on the branch as on `7239a26` (every cell's ring, the
+  counts), built by `wadi2d mesh` under both trees (`scripts/same_mesh.py`): the hill job at 0.1 km2 (4,479 aligned
+  cells); Block 2 in `logs/same_mesh_block2.log`.
+- Not done: a job imported into the dock with `strips.lines` (no such job exists) drops them and does not refill the
+  table; the quadtree's old refinement-lines table and the new table both stand (to fold into one when he says); no
+  accuracy or mass check of a run on his fine cells (the Bidah run through the dock finished; nothing compared).
 
 ## Phase 3: refinement polygons with their own cell size (`673ac93`)
 
@@ -148,6 +152,14 @@ Not merged, not built: the brief allowed a build only if clearly bounded, and it
   2. Strip classes: the strip itself split by cell size and stepped in classes; needed only when the strip's cells differ
      (W109 now lets a line's cells be finer than the squares), after 1.
   3. Not chosen: a semi-implicit step in the strip (a different engine, HEC-RAS's answer).
+- Sources: [TUFLOW Quadtree and SGS FAQ](https://wiki.tuflow.com/Quadtree_and_Sub-Grid_Sampling_FAQ),
+  [TUFLOW HPC adaptive timestepping](https://wiki.tuflow.com/HPC_Adaptive_Timestepping),
+  [Dazzi et al. 2018, post-print](https://air.unipr.it/bitstream/11381/2836093/7/pagination_ADWR_3028%20%281%29.pdf),
+  [Vacondio et al. 2017, block-uniform quadtree](https://air.unipr.it/bitstream/11381/2819318/4/Vacondio_et_al-2017-EnvironmModell%26Softw_VERS_POST_PRINT.pdf),
+  [Water 2022, 14, 922, cell-level LTS](https://mdpi.com/2073-4441/14/6/922),
+  [Water 2020, 12, 1148, LTS interface fluxes](https://mdpi.com/2073-4441/12/4/1148),
+  [Hoang et al. 2019](https://people.math.sc.edu/wangzhu/reference/Hoang2019_YJCPH_8439.pdf). Read through a search
+  engine's summaries, not the full papers.
 - Before building 1: the clean W82 Block 2 20 m time run it owes, so the gain is measured against the right base; a rule
   set before the runs (dam inflow peaks within W82's own band, the books under 1e-6, the solver loop at least 1.3 x
   faster at 40 m hills); his go, since it touches the kernels.
@@ -161,7 +173,7 @@ Not merged, not built: the brief allowed a build only if clearly bounded, and it
   walled ground"), ran beside a dock scenario and passes alone (10 of 10 in its file): [Likely] WhiteboxTools under load,
   not this branch (`logs/final_engine.log`).
 - W26's dock scenario (`W26 suggested breaklines/dock_suggest.py`) in a throwaway QGIS 3.44.8: 32 of 32.
-- This folder's `dock_mesh_lines.py` in a throwaway QGIS 3.44.8, 17 of 17 (`logs/log_w109.txt`): Suggest's bar filled to
+- This folder's `dock_mesh_lines.py` in a throwaway QGIS 3.44.8, 21 of 21 (`logs/log_w109.txt`), all six bars driven: Complete upstream's bar to 90 % through 5 stages, Generate basin's to 92 % through 4 (Trim and Align share Complete's bar and wiring, not clicked); Suggest's bar filled to
   97 % through 5 stages and its button said busy; the table took Suggest's streams as found and its banks and crests as
   not used; an untouched table wrote no lines; his own line (Bidah's longest thalweg drawn as his, 10 m across, 2 rows)
   went to the job and Build mesh said "my stream: 694 cells, smallest cell 11.82 m (asked 10 m across, 20 m along)"; a
@@ -169,6 +181,16 @@ Not merged, not built: the brief allowed a build only if clearly bounded, and it
   through 7 stages, 3,461,603 cells (531,451 aligned, 2,930,152 squares), 393 lines reported, 61 with no cell and the
   mesher's words for each. The first try (`logs/dock_w109_try1.txt`, 15 of 17) took Suggest's first thalweg, 60 m long,
   as his line: too short to stand, said so in words; the scenario now takes the longest.
+
+## For his decision
+
+- His own lines with no priority are placed before every automatic stream, so a tributary he draws takes the cells
+  where it meets the main wadi, the main giving way there. His rule of 2026-11-08 says the main stem wins every cell
+  aligned to it. My default followed HEC-RAS (a drawn breakline is enforced); the priority column lets him set a line
+  below a stream (a priority under that stream's km2). Which default he wants is his call.
+- A model saved on this branch is format 8: the released 0.5.0 refuses it in words (a newer format).
+- A line finer than the squares with one row widens that row to meet them: the dock says so under the table; the engine
+  does not, and Build mesh shows the smallest cell got beside the cell asked.
 
 ## What changes for existing models
 
