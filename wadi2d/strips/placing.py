@@ -104,14 +104,15 @@ def _inside(mask, x0, y0, dx, kheads, ksize, kx, ky, knxt, ktag, kradius, has_ke
 
 @njit(cache=True)
 def rows_of_line(
-    pts, normals, n_left, n_right, pieces, k, dx, clearance,
+    pts, normals, n_left, n_right, pieces, k, dx, across, clearance,
     heads, size, px, py, nxt, line, station, side_of, row, n,
     has_inside, mask, x0, y0, kheads, ksize, kx, ky, knxt, ktag, kradius, has_kept,
 ):  # fmt: skip
     """The centres of line ``k``'s ``pieces`` (start, end) of stations, appended from ``n`` on: per piece the left
     side then the right, per station the rows outward, the first row (the pair) always, a row beyond it only while
     it stands clear of the higher lines' centres, inside the active squares and over half a cell from the line's
-    own. Returns the new count."""
+    own. ``dx`` is the lattice's cell, ``across`` the line's own cell across it (W109; dx by default). Returns the new
+    count."""
     own = 0
     for pi in range(pieces.shape[0]):
         a, b = pieces[pi, 0], pieces[pi, 1]
@@ -121,7 +122,7 @@ def rows_of_line(
             for i in range(a, b):
                 count = n_left[i] if side_index == 0 else n_right[i]
                 for j in range(count):
-                    f = sign * (j + 0.5) * dx
+                    f = sign * (j + 0.5) * across
                     x = pts[i, 0] + f * normals[i, 0]
                     y = pts[i, 1] + f * normals[i, 1]
                     if j > 0:
@@ -129,7 +130,7 @@ def rows_of_line(
                             break  # this row and the rows beyond it on this side give way
                         if has_inside and not _inside(mask, x0, y0, dx, kheads, ksize, kx, ky, knxt, ktag, kradius, has_kept, x, y):
                             break  # the rows stop at the domain's edge
-                        if own and _any_within(heads, size, px, py, nxt, line, k, True, x, y, 0.5 * dx, False):
+                        if own and _any_within(heads, size, px, py, nxt, line, k, True, x, y, 0.5 * across, False):
                             break  # the line's own rows meeting inside a bend
                     _add(heads, size, px, py, nxt, n, x, y)
                     line[n] = k

@@ -1789,6 +1789,44 @@ class CorridorSpec(_Part):
         return self
 
 
+STRIP_LINE_KINDS = ("stream", "breakline")
+
+
+class StripLine(_Part):
+    """A line with aligned cells of its own, as a HEC-RAS breakline is set (W109, his request of 2026-11-17): a line of
+    his own, or one of Suggest's he edited. The centre generator only (``strips.generator: centres``). A ``stream``
+    is a guide line, smoothed where it turns too sharply for a 4-sided cell, its rows repeated out to the floor of
+    its wadi unless ``rows`` says how many; a ``breakline`` is followed exactly as drawn, with ``rows`` cells each side
+    (the pair and ``strips.hard_rows`` by default). Either way the line is a chain of faces with 4-sided cells either
+    side; its faces read the ground along them from the sub-grid tables, so it is no wall: a wall or a crest is a
+    terrain object. Beyond its rows the cells are the squares of ``grid.dx``: a line's cells are never coarser."""
+
+    name: str = Field("", description="Name in reports; empty gives its number")
+    coordinates: list[tuple[float, float]] = Field(description="Line, m", min_length=2)
+    kind: Literal["stream", "breakline"] = Field("stream", description="'stream': a smoothed guide line, rows out to the floor; 'breakline': followed as drawn, fixed rows")
+    cell_across_m: float | None = Field(
+        None, gt=0.0, le=1000.0, description="Cell across the line, m; None takes grid.dx, and no more than grid.dx is taken"
+    )
+    cell_along_m: float | None = Field(
+        None, gt=0.0, le=1000.0, description="Cell along the line (station spacing), m; None takes grid.dx, no more than grid.dx"
+    )
+    rows: int | None = Field(
+        None, ge=1, le=12,
+        description="Cells each side of the line, the one on the line counted; None: out to the floor for a stream, "
+        "1 + strips.hard_rows for a breakline",
+    )
+    enforce: bool = Field(
+        False,
+        description="Placed before every other line and never giving way to one (the crests and walls of the terrain "
+        "objects still come first); off, the line ranks by priority",
+    )
+    priority: float | None = Field(
+        None,
+        description="Placing order among the lines that are not enforced, higher first; the automatic streams carry "
+        "their drainage area in km2; None places the line before every automatic stream",
+    )
+
+
 class Strips(_Part):
     """Strips of cells aligned with breaklines inside the square tiles (W45). Off, a job runs as before."""
 
@@ -1880,6 +1918,9 @@ class Strips(_Part):
         0.5, ge=0.0, le=4.0, description="Lattice cells this many cells from a corridor are replaced too"
     )
     smooth: int = Field(5, ge=1, le=51, description="Running mean on the centre line, points of 10 m")
+    lines: list[StripLine] = Field(
+        [], description="Lines with aligned cells of their own, beside the banks file's automatic streams (W109)"
+    )
 
     @model_validator(mode="after")
     def _cells(self) -> Strips:

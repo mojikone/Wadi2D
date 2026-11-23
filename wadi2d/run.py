@@ -347,11 +347,19 @@ def grid_key(
             "manning": t.manning,
             "extras": extras,
             **({"roughness": roughness_identity(cfg, lambda p: file_identity(p, limit))} if t.roughness else {}),
-            **({"strips": cfg.strips.model_dump()} if cfg.strips.enabled else {}),
+            **({"strips": _strips_key(cfg)} if cfg.strips.enabled else {}),
             **({"strip_cells": strip_cells} if strip_cells is not None else {}),
             **({"left_out": cells_key(left_out)} if left_out is not None else {}),
         }
     )
+
+
+def _strips_key(cfg: RunConfig) -> dict:
+    """The strips as the grid's cache sees them: a job without lines of its own keeps its key (W109)."""
+    data = cfg.strips.model_dump()
+    if not cfg.strips.lines:
+        data.pop("lines")
+    return data
 
 
 def _object_key(obj: TerrainObject) -> dict:
@@ -408,6 +416,8 @@ def job_hash(cfg: RunConfig) -> str:
         data.pop("transmission")
     if cfg.hydrology.reach_routing == REACH_HMS:  # an old job's checkpoint keeps its hash
         data["hydrology"].pop("reach_routing")
+    if not cfg.strips.lines:  # a job without lines of its own keeps the hash it had before them (W109)
+        data["strips"].pop("lines")
     if not cfg.hydrology.muskingum:  # and the hash it had before Muskingum reaches existed (W89)
         data["hydrology"].pop("muskingum")
     if cfg.hydrology.generated_entry == "routes":  # and a generated basin the hash it had before the hybrid rules (W106)

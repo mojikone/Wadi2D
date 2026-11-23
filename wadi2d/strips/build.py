@@ -113,13 +113,17 @@ def centre_mesh_of(
     for obj in cfg.terrain.objects:
         if obj.kind in HARD_KINDS and len(obj.coordinates) >= 2:
             lines.append(Line(f"{obj.kind}:{obj.name}" if getattr(obj, "name", None) else obj.kind, np.asarray(obj.coordinates, np.float64)[:, :2], np.inf, hard=True))
+    lines.extend(own_lines(s, cfg.grid.dx))
     if s.banks:
         for k, t in enumerate(chain_streams(read_thalwegs(s.banks))):  # stems, not the file's segments: the main runs unbroken
             lines.append(Line(f"t{k}_{t['area_km2']:.1f}km2", np.asarray(t["line"].coords, np.float64), t["area_km2"]))
     if not lines:
-        raise ValueError("the centre generator needs lines: a banks file with thalwegs (strips.banks) or crest and wall objects")
+        raise ValueError(
+            "the centre generator needs lines: a banks file with thalwegs (strips.banks), lines of their own "
+            "(strips.lines) or crest and wall objects"
+        )
     floors: list[tuple[np.ndarray, np.ndarray] | None] = [None] * len(lines)
-    if any(not line.hard for line in lines):
+    if any(not line.hard and line.rows is None and not line.followed for line in lines):
         from wadi2d.strips.centres import stations_of
 
         progress.stage("Reading the ground for the wadis' floors", 25.0)
@@ -127,8 +131,8 @@ def centre_mesh_of(
         rule = FloorRule.from_settings(cfg.breaklines, cfg.grid.dx)
         for k, line in enumerate(lines):
             progress.part(k + 1, len(lines), f"The floor of {len(lines)} lines", 35.0, 55.0)
-            if line.hard:
-                continue
+            if line.hard or line.rows is not None or line.followed:
+                continue  # fixed rows: no floor to read
             pts, _normals, _notes = stations_of(line, settings)
             if pts.shape[0] >= 2:
                 floors[k] = floor_of_line(win, pts, rule)
@@ -159,6 +163,37 @@ def centre_mesh_of(
     return mesh
 
 
+USER_RANK = 1e9
+"""The rank of a line of the user's own with no priority: before every automatic stream (whose rank is its drainage
+area in km2), after the enforced lines and the terrain's crests and walls."""
+
+
+def own_lines(s: Strips, dx: float) -> list:
+    """The job's own lines (``strips.lines``) as the centre generator's lines, refused in words where it cannot honour
+    them (W109): a cell coarser than the squares, or the ring generator."""
+    from wadi2d.strips.centres import Line
+
+    if s.lines and s.generator != "centres":
+        raise ValueError(
+            "lines with cells of their own (strips.lines) are built by the centre generator only: set strips.generator to centres"
+        )
+    out = []
+    for n, own in enumerate(s.lines, start=1):
+        name = own.name or f"line {n}"
+        for word, size in (("across", own.cell_across_m), ("along", own.cell_along_m)):
+            if size is not None and size > dx + 1e-9:
+                raise ValueError(
+                    f"{name}: a cell {word} of {size:g} m is coarser than the squares of {dx:g} m around it; the aligned "
+                    f"cells go no coarser than grid.dx in this version: give {dx:g} m or less"
+                )
+        rank = np.inf if own.enforce else (USER_RANK if own.priority is None else float(own.priority))
+        out.append(Line(
+            f"own:{name}", np.asarray(own.coordinates, np.float64)[:, :2], rank, hard=False,
+            across=own.cell_across_m, along=own.cell_along_m, rows=own.rows, exact=own.kind == "breakline", own=True,
+        ))  # fmt: skip
+    return out
+
+
 def snap_geometry(coordinates) -> shapely.Geometry:
     """A snapped row's line, or the pieces of it when the spec gives a list of lines."""
     first = coordinates[0]
@@ -175,6 +210,7 @@ def mask_for_strips(
     final mask gives (the padding is one cell north and west, whatever the mask). ``domain_mask`` and ``cache_dir``
     go to the centre generator (``centre_mesh_of``)."""
     provisional = TileGrid.from_mask(mask, x0, y0, cfg.grid.dx)
+    own_lines(cfg.strips, cfg.grid.dx)  # refused in words before either generator reads a file (W109)
     if cfg.strips.generator == "centres":
         strip = centre_mesh_of(cfg, provisional, domain_mask, cache_dir)
     else:

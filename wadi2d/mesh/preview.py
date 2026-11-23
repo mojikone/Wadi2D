@@ -41,6 +41,24 @@ def strip_cells_layer(strip) -> VectorLayer:
     return cells
 
 
+def line_report(strip) -> list[dict]:
+    """Per line of an aligned mesh, what Build mesh reports (W109): its cells, its smallest cell, the cell it asked
+    for across and along, and what the generator said of it, in words (a line given up to a higher one, a bend too
+    sharp, no floor found). A line of the job's own (``strips.lines``) carries the name it was given."""
+    out = []
+    for rule in getattr(strip, "rules", None) or []:
+        name = str(rule.get("name", ""))
+        said = [note for note in strip.notes if f"line {name}" in note or f"line {name}:" in note]
+        smallest = rule.get("smallest_m2")
+        out.append({
+            "name": name[4:] if name.startswith("own:") else name, "own": name.startswith("own:"),
+            "cells": int(rule.get("cells", 0)), "stations": int(rule.get("stations", 0)),
+            "smallest_m": round(float(np.sqrt(smallest)), 2) if smallest else None,
+            "across_m": rule.get("across_m"), "along_m": rule.get("along_m"), "notes": said,
+        })  # fmt: skip
+    return out
+
+
 def build_preview(cfg: RunConfig, out: str | Path) -> dict:
     """The cells of the job, written in ``out``, and the summary the dock shows; raises the mesher's refusals."""
     from wadi2d.demstore.bed import cache_folder, open_bed
@@ -124,6 +142,7 @@ def build_preview(cfg: RunConfig, out: str | Path) -> dict:
                 smallest_m2=float(area.min()) if area.size else dx * dx,
                 smallest_m=float(np.sqrt(area.min())) if area.size else dx,
                 tiles_by_size={f"{dx:g} m": int(grid.ntiles - 1)}, notes=list(strip.notes),
+                lines=line_report(strip),
             )  # fmt: skip
         else:
             grid = TileGrid.from_mask(mask, window.x0, window.y0, dx)
@@ -146,5 +165,6 @@ __all__ = [
     "SQUARES",
     "SUMMARY_FILE",
     "build_preview",
+    "line_report",
     "strip_cells_layer",
 ]
