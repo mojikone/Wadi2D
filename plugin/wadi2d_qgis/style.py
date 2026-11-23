@@ -242,6 +242,32 @@ def style_pixel_depth(layer) -> None:
     _tag(layer, "pixel_depth")
 
 
+LEVEL_COLOURS = ("#313695", "#4575b4", "#74add1", "#abd9e9", "#fee090", "#f46d43", "#a50026")
+"""Water level, low to high: blue at the coast, red up the valleys."""
+LEVEL_SAMPLE = 250_000
+"""Pixels read to find the level range: the reduced copies answer it without reading the whole raster."""
+
+
+def style_pixel_speed(layer) -> None:
+    """Speed of record in the colours of the time slider's speed, 0 to 5 m/s (W108: it loaded as grey)."""
+    items = [QgsColorRampShader.ColorRampItem(speed, QColor(colour), f"{speed:g} m/s") for speed, colour in SPEED_STOPS]
+    _pseudocolor(layer, QgsColorRampShader.Interpolated, items)
+
+
+def style_pixel_level(layer) -> None:
+    """The highest water level over the run's own range of levels (W108: it loaded as grey)."""
+    stats = layer.dataProvider().bandStatistics(1, Qgis.RasterBandStatistic.Min | Qgis.RasterBandStatistic.Max, layer.extent(), LEVEL_SAMPLE)
+    low, high = float(stats.minimumValue), float(stats.maximumValue)
+    if not high > low:
+        high = low + 1.0
+    step = (high - low) / (len(LEVEL_COLOURS) - 1)
+    items = [
+        QgsColorRampShader.ColorRampItem(low + n * step, QColor(colour), f"{low + n * step:,.0f} m")
+        for n, colour in enumerate(LEVEL_COLOURS)
+    ]
+    _pseudocolor(layer, QgsColorRampShader.Interpolated, items)
+
+
 def style_pixel_hazard(layer) -> None:
     classes = [
         QgsPalettedRasterRenderer.Class(index, QColor(colour), f"H{index}")

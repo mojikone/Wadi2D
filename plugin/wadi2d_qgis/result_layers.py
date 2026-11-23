@@ -130,9 +130,9 @@ def open_layers(run: Path | str, leave_out: str = "") -> RunLayers:
     record = (
         (PIXEL_HAZARD, "Hazard class", style.style_pixel_hazard),
         (PIXEL_DEPTH, "Depth, m", style.style_pixel_depth),
-        (PIXEL_SPEED, "Speed, m/s", None),
+        (PIXEL_SPEED, "Speed, m/s", style.style_pixel_speed),
         (PIXEL_DV, "Depth x speed, m2/s", None),
-        (PIXEL_LEVEL, "Highest water level, m", None),
+        (PIXEL_LEVEL, "Highest water level, m", style.style_pixel_level),
     )
     for name, title, styler in record:
         layer = _raster(folder, name, title)
