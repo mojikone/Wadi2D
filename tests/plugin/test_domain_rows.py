@@ -56,7 +56,7 @@ def test_the_report_in_words() -> None:
         "outline; nothing was removed"
     )
     assert "0.13 km2 drains away across a side edge" in text and "Trim to the catchments would remove it" in text
-    assert "0.30 km2 of the outline with no ground under it (the sea" in text
+    assert "0.30 km2 of the outline outside the terrain" in text
     assert "across kept edges: 0.40 km2 (1 catchment with a stream over 1 km2); each needs an inflow there." in text
     assert "holes inside the domain filled" in text and "Check this" not in text
     trim = {**complete, "mode": TRIM, "domain_km2": 20.67, "kept_km2": 17.77, "removed_km2": 0.13, "elsewhere_km2": 0.0,
@@ -81,7 +81,7 @@ def test_a_domain_far_from_the_area_drawn_is_said_first() -> None:
     assert text.startswith("Check this first: the domain is less than half the outline drawn, 0.15 km2 of 1,532.80 km2.")
     assert "The trim removed most of it" in text and "use Complete upstream, which removes nothing" in text
     sea = {**his, "mode": COMPLETE, "domain_km2": 600.0, "no_ground_km2": 900.0, "removed_km2": 0.0}
-    assert "Most of the outline has no ground under it" in domain_words(sea)
+    assert "Most of the outline lies outside the terrain" in domain_words(sea)
     grown = {**his, "mode": COMPLETE, "domain_km2": 5000.0, "removed_km2": 0.0}
     assert domain_words(grown).startswith("Check this first: the domain is 3.3 times the outline drawn")
     assert not domain_words({**his, "mode": COMPLETE, "domain_km2": 1500.0, "removed_km2": 0.0}).startswith("Check")

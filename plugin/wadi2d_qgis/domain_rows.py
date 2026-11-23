@@ -210,7 +210,7 @@ def size_warning(report: dict) -> str:
             "or use Complete upstream, which removes nothing."
         )
     elif (report.get("no_ground_km2") or 0.0) > 0.5 * drawn:
-        text += " Most of the outline has no ground under it: the sea, or past the edge of the DEM."
+        text += " Most of the outline lies outside the terrain: there is no ground under it."
     return text + " "
 
 
@@ -237,10 +237,10 @@ def _completed_words(report: dict) -> str:
                 f" Removed: {_km2(report['removed_km2'])} ({_catchments(removed, threshold)}, "
                 f"{_km2(report['slivers_removed_km2'])} in smaller pieces), because its water leaves the outline across "
                 "an edge with no boundary line or kept line, passes no boundary line inside it and does not reach the "
-                "end of the ground (the sea) inside it."
+                "edge of the terrain inside it."
             )
         else:
-            text += " Nothing was removed: all the water reaches a boundary line, a kept edge or the sea."
+            text += " Nothing was removed: all the water reaches a boundary line, a kept edge or the edge of the terrain."
         text += f" Kept: {_km2(report.get('kept_km2', ground))} of the {_km2(ground)} of ground under the outline."
     else:
         text += (
@@ -250,14 +250,14 @@ def _completed_words(report: dict) -> str:
         if (report.get("elsewhere_km2") or 0.0) >= SHOWN_KM2:
             text += (
                 f" Of the domain, {_km2(report['elsewhere_km2'])} drains away across a side edge, reaching no boundary "
-                f"line and not the sea ({_catchments(elsewhere, threshold)}, "
+                f"line and not the edge of the terrain ({_catchments(elsewhere, threshold)}, "
                 f"{_km2(report.get('slivers_elsewhere_km2', 0.0))} in smaller pieces; shown as Drains elsewhere): "
                 "Trim to the catchments would remove it."
             )
     if (report.get("no_ground_km2") or 0.0) >= SHOWN_KM2:
         text += (
-            f" Not domain: {_km2(report['no_ground_km2'])} of the outline with no ground under it (the sea, or past the "
-            "DEM's edge); the edge follows where the ground ends there."
+            f" Not domain: {_km2(report['no_ground_km2'])} of the outline outside the terrain, with no ground under it; "
+            "the edge follows where the ground ends there."
         )
     if report.get("not_added_km2"):
         text += (

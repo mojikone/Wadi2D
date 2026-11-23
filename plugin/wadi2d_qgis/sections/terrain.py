@@ -30,13 +30,13 @@ OUTLINE_NOTE = (
     "upstream adds every catchment draining into it, read on this DEM with the generated basin's pixel and stream "
     "threshold, and removes nothing: an edge where water leaves is your downstream edge, kept as drawn, and the streams "
     "there are named for outflow lines. Trim to the catchments does the same and then removes the ground whose water "
-    "leaves across a side edge, reaching no boundary line and not the sea. Edges along the boundary lines and the layer "
+    "leaves across a side edge, reaching no boundary line and not the edge of the terrain. Edges along the boundary lines and the layer "
     "above stay as drawn. Align to catchments snaps the outline's edge to catchment polygons, a band narrower than "
     "200 m removed or added. Each loads the result as the Domain above (W97, W107)."
 )
 TRIM_TIP = (
     "Complete upstream, then remove the ground whose water leaves the outline across an edge with no boundary line or "
-    "kept line on it, passes no boundary line inside the outline and does not reach the sea: a divide overshot in the "
+    "kept line on it, passes no boundary line inside the outline and does not reach the edge of the terrain: a divide overshot in the "
     "mountains, a neighbour's valley. Off unless pressed; the words after it name what it removed."
 )
 
