@@ -21,12 +21,12 @@ from qgis.PyQt.QtWidgets import (
     QFormLayout,
     QGroupBox,
     QLabel,
-    QProgressBar,
     QPushButton,
     QSpinBox,
 )
 
 from .. import section_status
+from ..action_bar import ActionBar
 from ..job_builder import (
     BREAK_CAP,
     BREAK_CREST,
@@ -154,11 +154,7 @@ class MeshSection(Section):
         self.suggest_button = QPushButton("Suggest breaklines")
         self.suggest_note = QLabel(SUGGEST_NOTE)
         self.suggest_note.setWordWrap(True)
-        self.suggest_busy = QProgressBar()  # beside the button while it works (his note of 2026-11-17)
-        self.suggest_busy.setRange(0, 0)
-        self.suggest_busy.setTextVisible(False)
-        self.suggest_busy.setMaximumHeight(10)
-        self.suggest_busy.hide()
+        self.suggest_busy = ActionBar(self.suggest_button)  # beside the button while it works (his note of 2026-11-17)
         self.suggest_words = QLabel("")
         self.suggest_words.setWordWrap(True)
         self.suggest_words.hide()
@@ -179,10 +175,12 @@ class MeshSection(Section):
             "Builds the cells a run would step, as the run builds them, and draws them under the model's Inputs > Mesh; "
             "no tables, no water. The engine's refusals come back in its words."
         )
+        self.preview_busy = ActionBar(self.preview_button)
         self.summary = QLabel()
         self.summary.setWordWrap(True)
         self.summary.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self.form.addRow(self.preview_button)
+        self.form.addRow(self.preview_busy)
         self.form.addRow(self.summary)
 
         self.advanced = Fold("Advanced")

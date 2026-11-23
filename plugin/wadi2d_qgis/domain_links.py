@@ -148,12 +148,16 @@ class DomainLinks(QObject):
         self._scratch = [(role, layer.name()) for role, layer in roles if layer is not None and layer.providerType() == MEMORY_PROVIDER]
         self._buttons(False)
         self._say(f"{self._before} {working}".strip())
+        pressed = {COMPLETE: terrain.complete_button, TRIM: terrain.trim_button, ALIGN: terrain.align_button}.get(mode)
+        terrain.outline_busy.begin(button=pressed)
         self.query = EngineQuery(settings.engine_text(), self)
+        self.query.progress.connect(terrain.outline_busy.step)
         self.query.done.connect(lambda code, out, err: self._done(mode, code, out, err))
         self.query.start(domain_args(job, folder, outline_file, keep_file, align, trim=mode == TRIM), TIMEOUT_S)
 
     def _done(self, mode: str, code: int, out: str, err: str) -> None:
         self.query = None
+        self.dock.terrain.outline_busy.end()
         self._buttons(True)
         event = parse_domain(out) if code == 0 else None
         if event is None:

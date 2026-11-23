@@ -148,15 +148,20 @@ class Suggester:
         self._busy(True, WORKING)
         self.query = EngineQuery(settings.engine_text(), dock)
         self.query.done.connect(self._done)
+        if self.section is not None and hasattr(self.section, "suggest_busy"):
+            self.query.progress.connect(self.section.suggest_busy.step)
         self.query.start(breaklines_args(job, self.folder), TIMEOUT_S)
 
     def _busy(self, on: bool, words: str) -> None:
-        """The bar and the words beside the button: a moving bar while the engine works, the outcome after."""
+        """The bar and the words beside the button: the engine's stage and percentage while it works, the outcome
+        after (W109)."""
         section = self.section
         if section is None or not hasattr(section, "suggest_busy"):
             return
-        section.suggest_busy.setVisible(on)
-        section.suggest_button.setEnabled(not on)
+        if on:
+            section.suggest_busy.begin()
+        else:
+            section.suggest_busy.end()
         section.suggest_words.setText(words)
         section.suggest_words.setVisible(bool(words))
 
