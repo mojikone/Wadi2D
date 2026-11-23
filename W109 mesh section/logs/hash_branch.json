@@ -1,0 +1,111 @@
+{
+ "D:/Mojtaba/Renardet/Wadi2D/W104 Block 2 from the dock/runs/2D/job.json": {
+  "skipped": "FileNotFoundError"
+ },
+ "D:/Mojtaba/Renardet/Wadi2D/W104 Block 2 from the dock/runs/2D_breaklines/job.json": {
+  "skipped": "FileNotFoundError"
+ },
+ "D:/Mojtaba/Renardet/Wadi2D/W104 Block 2 from the dock/runs/Hybrid2D/job.json": {
+  "skipped": "FileNotFoundError"
+ },
+ "D:/Mojtaba/Renardet/Wadi2D/W104 Block 2 from the dock/runs/HybridLumped/job.json": {
+  "skipped": "FileNotFoundError"
+ },
+ "D:/Mojtaba/Renardet/Wadi2D/W104 Block 2 from the dock/runs/Lumped/job.json": {
+  "skipped": "FileNotFoundError"
+ },
+ "D:/Mojtaba/Renardet/Wadi2D/W104 Block 2 from the dock/runs/Lumped_domain/job.json": {
+  "hash": "1b3dad63e9da5f28898bdaf3",
+  "strips_key": "{\"along\": null, \"banks\": null, \"buffer_cells\": 0.5, \"cell_max_m\": 50.0, \"cell_min_m\": 20.0, \"centre\": \"pairs\", \"clearance_cells\": 2.0, \"corridors\": [], \"enabled\": false, \"fixed_cells\": true, \"generator\": \"rings\", \"gorge_cell_min_m\": 2.0, \"gorge_rows\": 0, \"gorge_wall_m\": 3.0, \"hard_rows\": 1, \"max_faces\": 8, \"min_area_fraction\": 0.4, \"min_length_m\": 300.0, \"relax_rounds\": 2, \"rows_outside\": 1, \"smooth\": 5, \"substeps\": 0, \"width_fraction\": 0.25}",
+  "strips_enabled": false
+ },
+ "D:/Mojtaba/Renardet/Wadi2D/W104 Block 2 from the dock/runs/Lumped_domain_2/job.json": {
+  "skipped": "FileNotFoundError"
+ },
+ "D:/Mojtaba/Renardet/Wadi2D/W106 Block 2 from the dock, gaps fixed/runs/2D/job.json": {
+  "skipped": "FileNotFoundError"
+ },
+ "D:/Mojtaba/Renardet/Wadi2D/W106 Block 2 from the dock, gaps fixed/runs/2D_breaklines/job.json": {
+  "skipped": "FileNotFoundError"
+ },
+ "D:/Mojtaba/Renardet/Wadi2D/W106 Block 2 from the dock, gaps fixed/runs/2D_cn_check/job.json": {
+  "skipped": "FileNotFoundError"
+ },
+ "D:/Mojtaba/Renardet/Wadi2D/W106 Block 2 from the dock, gaps fixed/runs/Hybrid2D/job.json": {
+  "skipped": "FileNotFoundError"
+ },
+ "D:/Mojtaba/Renardet/Wadi2D/W106 Block 2 from the dock, gaps fixed/runs/HybridLumped/job.json": {
+  "skipped": "FileNotFoundError"
+ },
+ "D:/Mojtaba/Renardet/Wadi2D/W106 Block 2 from the dock, gaps fixed/runs/Lumped/job.json": {
+  "skipped": "FileNotFoundError"
+ },
+ "D:/Mojtaba/Renardet/Wadi2D/W106 Block 2 from the dock, gaps fixed/runs/Lumped_domain/job.json": {
+  "hash": "1b3dad63e9da5f28898bdaf3",
+  "strips_key": "{\"along\": null, \"banks\": null, \"buffer_cells\": 0.5, \"cell_max_m\": 50.0, \"cell_min_m\": 20.0, \"centre\": \"pairs\", \"clearance_cells\": 2.0, \"corridors\": [], \"enabled\": false, \"fixed_cells\": true, \"generator\": \"rings\", \"gorge_cell_min_m\": 2.0, \"gorge_rows\": 0, \"gorge_wall_m\": 3.0, \"hard_rows\": 1, \"max_faces\": 8, \"min_area_fraction\": 0.4, \"min_length_m\": 300.0, \"relax_rounds\": 2, \"rows_outside\": 1, \"smooth\": 5, \"substeps\": 0, \"width_fraction\": 0.25}",
+  "strips_enabled": false
+ },
+ "D:/Mojtaba/Renardet/Wadi2D/W106 Block 2 from the dock, gaps fixed/runs/Lumped_domain_2/job.json": {
+  "skipped": "FileNotFoundError"
+ },
+ "D:/Mojtaba/Renardet/Wadi2D/W79 Block 2 four ways/jobs/rerun2_run1_full_2d_aligned.json": {
+  "hash": "09ecc6ebf14d8668a3171813",
+  "strips_key": "{\"along\": null, \"banks\": \"D:\\\\Mojtaba\\\\Renardet\\\\Wadi2D\\\\W79 Block 2 four ways\\\\runs\\\\inputs\\\\suggest\\\\suggested_breaklines.gpkg\", \"buffer_cells\": 0.5, \"cell_max_m\": 50.0, \"cell_min_m\": 20.0, \"centre\": \"pairs\", \"clearance_cells\": 2.0, \"corridors\": [], \"enabled\": true, \"fixed_cells\": true, \"generator\": \"centres\", \"gorge_cell_min_m\": 2.0, \"gorge_rows\": 0, \"gorge_wall_m\": 3.0, \"hard_rows\": 1, \"max_faces\": 8, \"min_area_fraction\": 0.4, \"min_length_m\": 300.0, \"relax_rounds\": 2, \"rows_outside\": 1, \"smooth\": 5, \"substeps\": 0, \"width_fraction\": 0.25}",
+  "strips_enabled": true
+ },
+ "D:/Mojtaba/Renardet/Wadi2D/W79 Block 2 four ways/jobs/rerun2_run2_hms_lumped.json": {
+  "hash": "c815de1deb2c58aba2c71f27",
+  "strips_key": "{\"along\": null, \"banks\": null, \"buffer_cells\": 0.5, \"cell_max_m\": 50.0, \"cell_min_m\": 20.0, \"centre\": \"pairs\", \"clearance_cells\": 2.0, \"corridors\": [], \"enabled\": false, \"fixed_cells\": true, \"generator\": \"rings\", \"gorge_cell_min_m\": 2.0, \"gorge_rows\": 0, \"gorge_wall_m\": 3.0, \"hard_rows\": 1, \"max_faces\": 8, \"min_area_fraction\": 0.4, \"min_length_m\": 300.0, \"relax_rounds\": 2, \"rows_outside\": 1, \"smooth\": 5, \"substeps\": 0, \"width_fraction\": 0.25}",
+  "strips_enabled": false
+ },
+ "D:/Mojtaba/Renardet/Wadi2D/W79 Block 2 four ways/jobs/rerun2_run3_hybrid_aligned.json": {
+  "hash": "65c0a70de56ecb8b33ab1e58",
+  "strips_key": "{\"along\": null, \"banks\": \"D:\\\\Mojtaba\\\\Renardet\\\\Wadi2D\\\\W79 Block 2 four ways\\\\runs\\\\inputs\\\\suggest\\\\suggested_breaklines.gpkg\", \"buffer_cells\": 0.5, \"cell_max_m\": 50.0, \"cell_min_m\": 20.0, \"centre\": \"pairs\", \"clearance_cells\": 2.0, \"corridors\": [], \"enabled\": true, \"fixed_cells\": true, \"generator\": \"centres\", \"gorge_cell_min_m\": 2.0, \"gorge_rows\": 0, \"gorge_wall_m\": 3.0, \"hard_rows\": 1, \"max_faces\": 8, \"min_area_fraction\": 0.4, \"min_length_m\": 300.0, \"relax_rounds\": 2, \"rows_outside\": 1, \"smooth\": 5, \"substeps\": 0, \"width_fraction\": 0.25}",
+  "strips_enabled": true
+ },
+ "D:/Mojtaba/Renardet/Wadi2D/W79 Block 2 four ways/jobs/rerun2_run4_hybrid_2d_routing_aligned.json": {
+  "hash": "f590d56ec53ad778c756d6f2",
+  "strips_key": "{\"along\": null, \"banks\": \"D:\\\\Mojtaba\\\\Renardet\\\\Wadi2D\\\\W79 Block 2 four ways\\\\runs\\\\inputs\\\\suggest\\\\suggested_breaklines.gpkg\", \"buffer_cells\": 0.5, \"cell_max_m\": 50.0, \"cell_min_m\": 20.0, \"centre\": \"pairs\", \"clearance_cells\": 2.0, \"corridors\": [], \"enabled\": true, \"fixed_cells\": true, \"generator\": \"centres\", \"gorge_cell_min_m\": 2.0, \"gorge_rows\": 0, \"gorge_wall_m\": 3.0, \"hard_rows\": 1, \"max_faces\": 8, \"min_area_fraction\": 0.4, \"min_length_m\": 300.0, \"relax_rounds\": 2, \"rows_outside\": 1, \"smooth\": 5, \"substeps\": 0, \"width_fraction\": 0.25}",
+  "strips_enabled": true
+ },
+ "D:/Mojtaba/Renardet/Wadi2D/W79 Block 2 four ways/jobs/rerun_run1_full_2d_aligned.json": {
+  "hash": "64bef92d964c8ee659af70ee",
+  "strips_key": "{\"along\": null, \"banks\": \"D:\\\\Mojtaba\\\\Renardet\\\\Wadi2D\\\\W79 Block 2 four ways\\\\runs\\\\inputs\\\\suggest\\\\suggested_breaklines.gpkg\", \"buffer_cells\": 0.5, \"cell_max_m\": 50.0, \"cell_min_m\": 20.0, \"centre\": \"pairs\", \"clearance_cells\": 2.0, \"corridors\": [], \"enabled\": true, \"fixed_cells\": true, \"generator\": \"centres\", \"gorge_cell_min_m\": 2.0, \"gorge_rows\": 0, \"gorge_wall_m\": 3.0, \"hard_rows\": 1, \"max_faces\": 8, \"min_area_fraction\": 0.4, \"min_length_m\": 300.0, \"relax_rounds\": 2, \"rows_outside\": 1, \"smooth\": 5, \"substeps\": 0, \"width_fraction\": 0.25}",
+  "strips_enabled": true
+ },
+ "D:/Mojtaba/Renardet/Wadi2D/W79 Block 2 four ways/jobs/rerun_run2_hms_lumped.json": {
+  "hash": "0132a84e32e9a45e6a1b3725",
+  "strips_key": "{\"along\": null, \"banks\": null, \"buffer_cells\": 0.5, \"cell_max_m\": 50.0, \"cell_min_m\": 20.0, \"centre\": \"pairs\", \"clearance_cells\": 2.0, \"corridors\": [], \"enabled\": false, \"fixed_cells\": true, \"generator\": \"rings\", \"gorge_cell_min_m\": 2.0, \"gorge_rows\": 0, \"gorge_wall_m\": 3.0, \"hard_rows\": 1, \"max_faces\": 8, \"min_area_fraction\": 0.4, \"min_length_m\": 300.0, \"relax_rounds\": 2, \"rows_outside\": 1, \"smooth\": 5, \"substeps\": 0, \"width_fraction\": 0.25}",
+  "strips_enabled": false
+ },
+ "D:/Mojtaba/Renardet/Wadi2D/W79 Block 2 four ways/jobs/rerun_run3_hybrid_aligned.json": {
+  "hash": "f49143e2d97a86637704e185",
+  "strips_key": "{\"along\": null, \"banks\": \"D:\\\\Mojtaba\\\\Renardet\\\\Wadi2D\\\\W79 Block 2 four ways\\\\runs\\\\inputs\\\\suggest\\\\suggested_breaklines.gpkg\", \"buffer_cells\": 0.5, \"cell_max_m\": 50.0, \"cell_min_m\": 20.0, \"centre\": \"pairs\", \"clearance_cells\": 2.0, \"corridors\": [], \"enabled\": true, \"fixed_cells\": true, \"generator\": \"centres\", \"gorge_cell_min_m\": 2.0, \"gorge_rows\": 0, \"gorge_wall_m\": 3.0, \"hard_rows\": 1, \"max_faces\": 8, \"min_area_fraction\": 0.4, \"min_length_m\": 300.0, \"relax_rounds\": 2, \"rows_outside\": 1, \"smooth\": 5, \"substeps\": 0, \"width_fraction\": 0.25}",
+  "strips_enabled": true
+ },
+ "D:/Mojtaba/Renardet/Wadi2D/W79 Block 2 four ways/jobs/rerun_run4_hybrid_2d_routing_aligned.json": {
+  "hash": "03e418afa47b932b1b675aef",
+  "strips_key": "{\"along\": null, \"banks\": \"D:\\\\Mojtaba\\\\Renardet\\\\Wadi2D\\\\W79 Block 2 four ways\\\\runs\\\\inputs\\\\suggest\\\\suggested_breaklines.gpkg\", \"buffer_cells\": 0.5, \"cell_max_m\": 50.0, \"cell_min_m\": 20.0, \"centre\": \"pairs\", \"clearance_cells\": 2.0, \"corridors\": [], \"enabled\": true, \"fixed_cells\": true, \"generator\": \"centres\", \"gorge_cell_min_m\": 2.0, \"gorge_rows\": 0, \"gorge_wall_m\": 3.0, \"hard_rows\": 1, \"max_faces\": 8, \"min_area_fraction\": 0.4, \"min_length_m\": 300.0, \"relax_rounds\": 2, \"rows_outside\": 1, \"smooth\": 5, \"substeps\": 0, \"width_fraction\": 0.25}",
+  "strips_enabled": true
+ },
+ "D:/Mojtaba/Renardet/Wadi2D/W79 Block 2 four ways/jobs/run1_full_2d_aligned.json": {
+  "hash": "bb87ad2e73c77927ca03945a",
+  "strips_key": "{\"along\": null, \"banks\": \"D:\\\\Mojtaba\\\\Renardet\\\\Wadi2D\\\\W79 Block 2 four ways\\\\runs\\\\inputs\\\\suggest\\\\suggested_breaklines.gpkg\", \"buffer_cells\": 0.5, \"cell_max_m\": 50.0, \"cell_min_m\": 20.0, \"centre\": \"pairs\", \"clearance_cells\": 2.0, \"corridors\": [], \"enabled\": true, \"fixed_cells\": true, \"generator\": \"centres\", \"gorge_cell_min_m\": 2.0, \"gorge_rows\": 0, \"gorge_wall_m\": 3.0, \"hard_rows\": 1, \"max_faces\": 8, \"min_area_fraction\": 0.4, \"min_length_m\": 300.0, \"relax_rounds\": 2, \"rows_outside\": 1, \"smooth\": 5, \"substeps\": 0, \"width_fraction\": 0.25}",
+  "strips_enabled": true
+ },
+ "D:/Mojtaba/Renardet/Wadi2D/W79 Block 2 four ways/jobs/run2_hms_lumped.json": {
+  "hash": "e15dd4eada750b930bba5ede",
+  "strips_key": "{\"along\": null, \"banks\": null, \"buffer_cells\": 0.5, \"cell_max_m\": 50.0, \"cell_min_m\": 20.0, \"centre\": \"pairs\", \"clearance_cells\": 2.0, \"corridors\": [], \"enabled\": false, \"fixed_cells\": true, \"generator\": \"rings\", \"gorge_cell_min_m\": 2.0, \"gorge_rows\": 0, \"gorge_wall_m\": 3.0, \"hard_rows\": 1, \"max_faces\": 8, \"min_area_fraction\": 0.4, \"min_length_m\": 300.0, \"relax_rounds\": 2, \"rows_outside\": 1, \"smooth\": 5, \"substeps\": 0, \"width_fraction\": 0.25}",
+  "strips_enabled": false
+ },
+ "D:/Mojtaba/Renardet/Wadi2D/W79 Block 2 four ways/jobs/run3_hybrid_aligned.json": {
+  "hash": "faef8b1090664908526e272b",
+  "strips_key": "{\"along\": null, \"banks\": \"D:\\\\Mojtaba\\\\Renardet\\\\Wadi2D\\\\W79 Block 2 four ways\\\\runs\\\\inputs\\\\suggest\\\\suggested_breaklines.gpkg\", \"buffer_cells\": 0.5, \"cell_max_m\": 50.0, \"cell_min_m\": 20.0, \"centre\": \"pairs\", \"clearance_cells\": 2.0, \"corridors\": [], \"enabled\": true, \"fixed_cells\": true, \"generator\": \"centres\", \"gorge_cell_min_m\": 2.0, \"gorge_rows\": 0, \"gorge_wall_m\": 3.0, \"hard_rows\": 1, \"max_faces\": 8, \"min_area_fraction\": 0.4, \"min_length_m\": 300.0, \"relax_rounds\": 2, \"rows_outside\": 1, \"smooth\": 5, \"substeps\": 0, \"width_fraction\": 0.25}",
+  "strips_enabled": true
+ },
+ "D:/Mojtaba/Renardet/Wadi2D/W79 Block 2 four ways/jobs/run4_hybrid_2d_routing_aligned.json": {
+  "hash": "2216d3ca53b588eac0ce3cae",
+  "strips_key": "{\"along\": null, \"banks\": \"D:\\\\Mojtaba\\\\Renardet\\\\Wadi2D\\\\W79 Block 2 four ways\\\\runs\\\\inputs\\\\suggest\\\\suggested_breaklines.gpkg\", \"buffer_cells\": 0.5, \"cell_max_m\": 50.0, \"cell_min_m\": 20.0, \"centre\": \"pairs\", \"clearance_cells\": 2.0, \"corridors\": [], \"enabled\": true, \"fixed_cells\": true, \"generator\": \"centres\", \"gorge_cell_min_m\": 2.0, \"gorge_rows\": 0, \"gorge_wall_m\": 3.0, \"hard_rows\": 1, \"max_faces\": 8, \"min_area_fraction\": 0.4, \"min_length_m\": 300.0, \"relax_rounds\": 2, \"rows_outside\": 1, \"smooth\": 5, \"substeps\": 0, \"width_fraction\": 0.25}",
+  "strips_enabled": true
+ }
+}

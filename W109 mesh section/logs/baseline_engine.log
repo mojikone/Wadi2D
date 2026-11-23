@@ -1,0 +1,15 @@
+........................................................................ [ 22%]
+........................................................................ [ 44%]
+........................................................................ [ 66%]
+........................................................................ [ 88%]
+......................................                                   [100%]
+============================== warnings summary ===============================
+..\..\..\.venv\Lib\site-packages\cupy\_environment.py:286
+  D:\Mojtaba\Renardet\Wadi2D\.venv\Lib\site-packages\cupy\_environment.py:286: UserWarning: CUDA path could not be detected. Set CUDA_PATH environment variable if CuPy fails to load.
+    warnings.warn(
+
+tests/strips/test_speed_record.py: 1392 warnings
+  D:\Mojtaba\Renardet\Wadi2D\.venv\Lib\site-packages\cupyx\_scatter.py:134: DeprecationWarning: `ndarray.scatter_min` is deprecated Please use `cupy.minimum.at` instead.
+    a.scatter_min(slices, value)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
