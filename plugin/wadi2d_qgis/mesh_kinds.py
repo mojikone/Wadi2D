@@ -104,7 +104,7 @@ def aligned_line_words(lines: list[dict]) -> list[str]:
     if found:
         empty = sum(1 for row in found if not row.get("cells"))
         cells = sum(int(row.get("cells") or 0) for row in found)
-        text = f"{len(found):,} streams from the ground and crests: {cells:,} cells"
+        text = f"{len(found):,} streams from the ground and crests: {cells:,} cells on their rows (the band round them apart)"
         out.append(text + (f", {empty:,} of them with no cell (the mesher's words say why)." if empty else "."))
     return out
 

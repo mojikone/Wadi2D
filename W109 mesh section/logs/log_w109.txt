@@ -1,0 +1,34 @@
+    0.0 script loaded
+    4.4 PASS plugin from this checkout D:\Mojtaba\Renardet\Wadi2D\.claude\worktrees\agent-af124ce82ae96f474\plugin\wadi2d_qgis\__init__.py
+    5.3 PASS engine found Engine ready.
+    5.6 === 1 Suggest breaklines: the bar fills beside its button, the table fills
+    5.6 dock says: Reading the ground, its streams and its crests...
+   10.9 Suggest bar: {'shown': True, 'max': 97, 'busy_text': True, 'stages': {'Flow directions and drainage areas', 'Reading the ground', 'Writing the layer', 'Finding the crests (roads, dykes, dams)'}}
+   10.9 PASS the bar showed beside Suggest and filled {'shown': True, 'max': 97, 'busy_text': True, 'stages': {'Flow directions and drainage areas', 'Reading the ground', 'Writing the layer', 'Finding the crests (roads, dykes, dams)'}}
+   10.9 PASS it named stages {'Flow directions and drainage areas', 'Reading the ground', 'Writing the layer', 'Finding the crests (roads, dykes, dams)'}
+   10.9 PASS the button said it was busy and came back 
+   10.9 PASS the table holds Suggest's streams as found and its banks and crests as not used {('stream', True), ('off', False)}
+   10.9 PASS an untouched table writes the job it wrote: no lines of its own {'banks': 'C:\\Users\\mojtaba\\AppData\\Local\\Temp\\claude\\0411bb1eda7ca588\\563cf3f8-070b-42eb-82ea-489205b14695\\scratchpad\\dock\\w109\\runs\\w109_bidah_breaklines\\suggested_breaklines.gpkg', 'generator': 'centres', 'cell_min_m': 20.0, 'cell_max_m': 50.0
+   10.9 === 2 his own line: a stream drawn by him, 10 m across, two rows each side
+   11.0 PASS his line in the job with its own controls [{'name': 'my stream', 'coordinates': [[436463.48973783385, 2723252.893463373], [436490.48973783385, 2723297.893463373], [436523.48973783385, 2723334.893463373], [436543.48973783385, 2723342.893463373], [436578.48973783385, 2723340.893463373], [436608.48973783
+   11.0 === 3 Build mesh: the bar, and the words per line
+   11.0 dock says: Suggested 114 bank lines along 21 thalwegs and 423 crests (420 other crest, 3 dam), from the ground at 5 m. Banks: ground 2 m over the bed of the wadi. The layer is in editing: delete what is wrong and save it. Use the bank lines as Refinement lines in the Mesh section, where their near_dx, rows and
+   14.0 Build mesh 3 s, bar {'shown': True, 'max': 95, 'busy_text': True, 'stages': {'Placing the aligned cells of 14 lines', '71,934 squares in the domain', 'Writing the cell grid', 'Writing the aligned cells'}}: 71,590 cells: 14,294 aligned along the streams, 57,296 squares (14,638 squares replaced). Smallest cell 140 m2, a square of 11.8 m. my stream: 694 cells, smallest cell 11.82 m (asked 10 m across, 20 m along). 13 streams from the ground and crests: 5,091 cells on their rows (the band round them apart), 2 of them with no cell (the mesher's words say why). The mesher: line t0_22.4km2: 6 of 582 stations given up to higher lines, the domain's edge or too short to stand. line t1_21.9km2: 13 of 24 stations given up to higher lines, the domain's edge or too short to stand. line t2_19.3km2: every station lies within the clearance of a higher line or outside the active cells, or too few stand together: no centres. line t3_17.8km2: 182 of 217 stations given up to higher lines, the domain's edge or too short to stand. And 9 more of the kind.
+   14.0 PASS the bar showed beside Build mesh and filled {'shown': True, 'max': 95, 'busy_text': True, 'stages': {'Placing the aligned cells of 14 lines', '71,934 squares in the domain', 'Writing the cell grid', 'Writing the aligned cells'}}
+   14.0 PASS Build mesh names his line with its cells 71,590 cells: 14,294 aligned along the streams, 57,296 squares (14,638 squares replaced). Smallest cell 140 m2, a square of 11.8 m. my stream: 694 cells, smallest cell 11.82 m (asked 10 m across, 20 m along). 13 streams from the ground and crests: 5,091 cells 
+   14.0 PASS its cells are 10 m across {'name': 'my stream', 'own': True, 'cells': 694, 'stations': 174, 'smallest_m': 11.82, 'across_m': 10.0, 'along_m': 20.0, 'notes': []}
+   14.0 === 4 a run with his line
+   14.1 dock says: Starting...
+   18.7 dock says: a stream draining 0.74 km2 beyond the edge enters the domain at (439021, 2725700) with no inflow line or point there: its water never reaches the model; draw the domain over its catchment or give it a flow line
+   22.3 PASS the run finished with his line in the mesh {'ev': 'done', 'status': 'finished', 'code': 0, 'partial': False, 't': 900.0, 'duration_s': 900.0, 'steps': 471, 'loop_s': 2.83, 'tables_s': 3.16, 'wet_area_km2': 0.01, 'dt_min': 1.2547907520653219, 'balance': {'rain_m3': 143270.00159282758, 'inflow_m3': 0.0, 
+   22.3 PASS the job carries strips.lines dict_keys(['enabled', 'banks', 'cell_min_m', 'cell_max_m', 'width_fraction', 'rows_outside', 'lines', 'generator'])
+   22.3 === 5 Block 2: W106's completed domain and Suggest file, Build mesh
+   22.8 PASS Block 2 layers valid [True, True, True, True]
+   24.0 dock says: Finished. a stream draining 3.41 km2 beyond the edge enters the domain at (437300, 2727855) with no inflow line or point there: its water never reaches the model; draw the domain over its catchment or give it a flow line. a stream draining 2.48 km2 beyond the edge enters the domain at (438821, 27257
+  197.1 Block 2 Build mesh 174 s, bar {'shown': True, 'max': 95, 'busy_text': True, 'stages': {'The floor of 393 lines', 'Writing the cell grid', 'Reading the terrain and the domain', 'Writing the aligned cells', "Reading the ground for the wadis' floors", '3,485,855 squares in the domain', 'Placing the aligned cells of 393 lines'}}: 3,461,603 cells: 531,451 aligned along the streams, 2,930,152 squares (555,703 squares replaced). Smallest cell 154 m2, a square of 12.4 m. 393 streams from the ground and crests: 184,683 cells on their rows (the band round them apart), 61 of them with no cell (the mesher's words say why). The mesher: line t0_429.0km2: 7 of 1953 stations given up to higher lines, the domain's edge or too short to stand. line t1_427.3km2: banks on both sides along 2 % of its stations, under 50 %: it keeps the squares. line t2_335.1km2: 6 of 2937 stations given up to higher lines, the domain's edge or too short to stand. line t3_335.0km2: banks on both sides along 28 % of its stations, under 50 %: it keeps the squares. And 382 more of the kind.
+  197.1 Block 2 mesh.json: {"cells": 3461603, "squares": 2930152, "aligned": 531451, "smallest_m": 12.39370408676599, "replaced": 555703}
+  197.1 PASS Block 2 built aligned {'kind': 'aligned', 'aligned': 531451}
+  197.1 PASS its bar filled through the stages {'shown': True, 'max': 95, 'busy_text': True, 'stages': {'The floor of 393 lines', 'Writing the cell grid', 'Reading the terrain and the domain', 'Writing the aligned cells', "Reading the ground for the wadis' floors", '3,485,855 squares in the domain', 'Placi
+  197.1 PASS Build mesh reports per line 393
+  197.1 SUMMARY 17 passed, 0 failed 
+  197.1 DONE

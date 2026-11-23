@@ -138,4 +138,27 @@ Not merged, not built: the brief allowed a build only if clearly bounded, and it
 
 ## Checks at the end
 
-CHECKS
+- Plugin folder on the venv: 770 collected, all pass (QGIS checks included), after every phase
+  (`logs/phase*_plugin.log`).
+- Touched engine tests (strips, breaklines, domain, basin, mesh, left-out, resume, the new ones): 365 run, 364 pass;
+  the one failure, `test_barriers.py::test_a_wall_sends_the_water_above_it_round_its_ends` ("WhiteboxTools filled no
+  walled ground"), ran beside a dock scenario and passes alone (10 of 10 in its file): [Likely] WhiteboxTools under load,
+  not this branch (`logs/final_engine.log`).
+- W26's dock scenario (`W26 suggested breaklines/dock_suggest.py`) in a throwaway QGIS 3.44.8: 32 of 32.
+- This folder's `dock_mesh_lines.py` in a throwaway QGIS 3.44.8, 17 of 17 (`logs/log_w109.txt`): Suggest's bar filled to
+  97 % through 5 stages and its button said busy; the table took Suggest's streams as found and its banks and crests as
+  not used; an untouched table wrote no lines; his own line (Bidah's longest thalweg drawn as his, 10 m across, 2 rows)
+  went to the job and Build mesh said "my stream: 694 cells, smallest cell 11.82 m (asked 10 m across, 20 m along)"; a
+  run with it finished. Block 2 on W106's completed domain and Suggest file: Build mesh through the dock in 174 s, the bar
+  through 7 stages, 3,461,603 cells (531,451 aligned, 2,930,152 squares), 393 lines reported, 61 with no cell and the
+  mesher's words for each. The first try (`logs/dock_w109_try1.txt`, 15 of 17) took Suggest's first thalweg, 60 m long,
+  as his line: too short to stand, said so in words; the scenario now takes the longest.
+
+## What changes for existing models
+
+- Nothing in a job a model wrote before (hash and cache keys identical); every cached strip mesh rebuilds once (the
+  builder's code changed, as each strip change has).
+- The long actions' buttons read "...: working..." while busy, and their bars show under them.
+- `wadi2d breaklines`, `domain`, `basin` and `mesh` print progress lines before their last event: a script reading their
+  whole stdout as one JSON object must read the last line (the plugin's parsers always did; one test did not, fixed).
+- The model document is format 8.

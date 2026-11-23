@@ -61,7 +61,7 @@ def scenario(h):
 
     h.log("=== 2 his own line: a stream drawn by him, 10 m across, two rows each side")
     thalwegs = [ly for ly in QgsProject.instance().mapLayers().values() if ly.name().startswith("Thalwegs")][0]
-    first = next(thalwegs.getFeatures())
+    first = max(thalwegs.getFeatures(), key=lambda feature: feature.geometry().length())  # the first is 60 m long: too short to stand
     mine = QgsVectorLayer(f"LineString?crs={ground.crs.authid()}&field=name:string", "my streams", "memory")
     f = QgsFeature(mine.fields())
     geometry = QgsGeometry(first.geometry())
