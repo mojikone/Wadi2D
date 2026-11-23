@@ -69,3 +69,16 @@ Checked on W106's 2D run (`runs/2D`, 20 m aligned mesh, maps at 2 m). Nothing ch
 - Domain words say "outside the terrain" where they said "the sea", `d584182`.
 - Tests: the plugin folder 100 % on the venv, the new QGIS checks (`test_suggest_busy_qgis.py`,
   `test_record_styles_qgis.py`) and smoke and sheets pass.
+
+## 6. Checks after review (2026-11-23)
+
+- [Certain] The hill window's threads lie outside every aligned corridor: Suggest's thalwegs start at 1.04 km2
+  (767 streams of 1 km2 and more), and the window's streams drain less (`shots/hill_window_corridors.png`). So the
+  Mesh rebuild reaches them only with corridors on smaller streams, a lower Suggest threshold: more cells and time.
+  [Likely] aligned cells along a thread draw it joined; not tested.
+- Middle zooms through QGIS with the plugin's style (`shots/mid_*km_stored_dryzero_share25.png`, at 4.4, 8.8, 17.6
+  and 35.2 km across): both corrected sets clear the haze; dry as zero dims the tributaries (depth times the wet
+  share); the wet mean where a quarter of the block is wet keeps their true colour and drops the specks. My pick,
+  his to judge: the second.
+- Suggest's busy bar: W26's dock scenario in a throwaway QGIS 3.44.8, Suggest and a run after it, 32 of 32. The new
+  QGIS checks and the smoke test pass on QGIS 3.36.2 too.

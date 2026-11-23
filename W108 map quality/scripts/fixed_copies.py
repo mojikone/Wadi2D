@@ -16,6 +16,8 @@ from osgeo import gdal
 gdal.UseExceptions()
 RUN, OUT = Path(sys.argv[1]), Path(sys.argv[2])
 THRESHOLD = float(sys.argv[3]) if len(sys.argv) > 3 else 0.1
+SHARE = float(sys.argv[4]) if len(sys.argv) > 4 else 0.0
+"""0: depth averaged with dry as zero; above 0: the mean of the wet pixels where at least this share of the block is wet."""
 FACTORS = (2, 4, 8, 16, 32, 64, 128)
 OUT.mkdir(parents=True, exist_ok=True)
 
@@ -39,7 +41,12 @@ d0 = np.where(wet, depth, 0.0).astype(np.float32)
 copies = {}
 for f in FACTORS:
     m = blocks(d0, f).mean(axis=(1, 3))
-    copies[f] = m >= THRESHOLD
+    if SHARE > 0.0:
+        share = blocks(wet, f).mean(axis=(1, 3))
+        m = np.where(share > 0, m / np.maximum(share, 1e-9), 0.0)
+        copies[f] = (share >= SHARE) & (m >= THRESHOLD)
+    else:
+        copies[f] = m >= THRESHOLD
     copies[("depth", f)] = np.where(copies[f], m, dnod).astype(np.float32)
 del d0
 

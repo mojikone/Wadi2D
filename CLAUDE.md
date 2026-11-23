@@ -9,7 +9,7 @@ zoom-out density and [Likely] the light squares are the reduced copies (overview
 which skip dry pixels (one wet 2 m pixel makes a 128 m block wet); counted with dry as zero then cut at the threshold
 they show the wadis only (`W108 .../runs/2D_fixed_copies`, his to judge in QGIS); the engine change is [BROAD], his go
 needed. The patchy hill threads are hill streams on 20 m squares: no drawing rule tried (threshold, pixel 0.5 m, join
-rule, volume cap, corners, cell fill) reconnects them; the cure is cells along hill streams (the Mesh rebuild). Done
+rule, volume cap, corners, cell fill) reconnects them; they drain under 1 km2, outside every corridor; [Likely] the cure is cells along hill streams (the Mesh rebuild with a lower stream threshold). Done
 the same day: "outside the terrain" wording (`d584182`), Suggest's busy bar beside its button (`e380a88`), speed and
 level styled (`4b457e4`). Usage 26 % on 2026-11-23 (week to 2026-11-28); last week's ceiling was 35 %.**
 
