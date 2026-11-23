@@ -121,4 +121,16 @@ assert [z.properties["dx"] for z in quad["zones"]] == [10.0, 20.0] and not quad[
 section.zone_table.table.item(1, 1).setText("40")
 assert [z.properties["dx"] for z in section.values(CRS)["mesh"]["zones"]] == [10.0, 40.0], "a typed size stays"
 assert section.zone_table.table.item(1, 2).text() == "40", "on the ladder of 20 m up to the coarsest"
+
+# The zones saved and restored: a typed size stays typed, the rest follow the field
+saved = section.state()
+older = {**saved, "rows": {k: v for k, v in saved["rows"].items() if k != "zone_table"}}  # a model from before W109
+for state, want in ((saved, [10.0, 40.0]), (older, [10.0, 20.0])):
+    back = MeshSection()
+    back.set_finest(20.0)
+    back.set_kind(QUADTREE)
+    back.coarse.setMaximum(1000.0)
+    back.restore(state)
+    got = [z.properties["dx"] for z in back.values(CRS)["mesh"]["zones"]]
+    assert got == want, (got, want)
 print("STREAM TABLE PASSED")
