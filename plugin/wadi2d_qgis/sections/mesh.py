@@ -51,8 +51,6 @@ from ..job_builder import (
     STRIPS_FRACTION,
     STRIPS_GORGE,
     STRIPS_OUTSIDE,
-    ZONE_DX_FIELD,
-    layer_features,
     raster_path,
 )
 from ..mesh_kinds import ALIGNED, KIND_NOTES, KIND_WORDS, QUADTREE, kind_of, switches
@@ -63,6 +61,7 @@ from .common import Section, bind, field_combo, layer_combo, number_box
 from .fold import Fold, show_row
 from .mesh_lines import LineTable
 from .stream_table import StreamTable
+from .zone_table import ZoneRow, ZoneTable
 
 GENERATOR_WORDS = {
     "rings": "Rows along each bank pair (W45)",
@@ -90,7 +89,7 @@ class MeshSection(Section):
     heading = "2. Mesh"
     start_collapsed = True
     key = "mesh"
-    state_rows = (("lines", LineRow, "_fill"), ("streams", StreamRow, "_draw"))
+    state_rows = (("lines", LineRow, "_fill"), ("streams", StreamRow, "_draw"), ("zone_table", ZoneRow, "_draw"))
     state_skip = ("kind",)
     """The kind is read from the two ticks the model holds."""
 
@@ -126,6 +125,9 @@ class MeshSection(Section):
         quad.addRow("One step coarser for wadis over, km2", self.mid_area)
         quad.addRow("Refinement zones", self.zones)
         quad.addRow("Zone cell size field, m", self.zone_dx)
+        self.zone_table = ZoneTable()  # each polygon's own size (W109)
+        quad.addRow(self.zone_table.table)
+        quad.addRow(self.zone_table.note)
         quad.addRow("Refinement lines", self.lines.layer)
         quad.addRow(self.lines.table)
         quad.addRow(self.lines.rounded)
@@ -248,6 +250,8 @@ class MeshSection(Section):
         self.corridor_generator.currentIndexChanged.connect(self._shown)
         self.local_steps.toggled.connect(self._shown)
         self.coarse.valueChanged.connect(self._sizes_changed)
+        self.zones.layerChanged.connect(self._zones_changed)
+        self.zone_dx.fieldChanged.connect(self._zones_changed)
         self._enabled_changed(False)
         self._corridors_changed(False)
         self._switches_changed()
@@ -282,7 +286,7 @@ class MeshSection(Section):
             self._shown()
 
     def _enabled_changed(self, on: bool) -> None:
-        for widget in (self.coarse, self.fine_area, self.mid_area, self.zones, self.zone_dx):
+        for widget in (self.coarse, self.fine_area, self.mid_area, self.zones, self.zone_dx, self.zone_table.table):
             widget.setEnabled(on)
         self.lines.set_enabled(on)
         if on:
@@ -331,6 +335,10 @@ class MeshSection(Section):
 
     def _sizes_changed(self, *_) -> None:
         self.lines.set_sizes(self._finest, self.coarse.value())
+        self.zone_table.set_sizes(self._finest, self.coarse.value())
+
+    def _zones_changed(self, *_) -> None:
+        self.zone_table.set_source(self.zones.currentLayer(), self.zone_dx.currentField())
 
     def apply_schema(self, schema) -> None:
         self.enabled.setChecked(bool(schema.default(MESH_ENABLED, False)))
@@ -456,8 +464,8 @@ class MeshSection(Section):
             "coarse_dx": self.coarse.value(),
             "fine_km2": self.fine_area.value(),
             "mid_km2": self.mid_area.value(),
-            "zones": layer_features(layer, crs, {ZONE_DX_FIELD: name}) if layer is not None and name else [],
-            "zones_unset": layer is not None and not name,
+            "zones": self.zone_table.features(crs) if layer is not None and (name or not self.zone_table.unset()) else [],
+            "zones_unset": self.zone_table.unset(),
             "lines": self.lines.features(crs) + refine,
         }
         return out
