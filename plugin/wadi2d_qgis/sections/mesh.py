@@ -57,10 +57,12 @@ from ..job_builder import (
 )
 from ..mesh_kinds import ALIGNED, KIND_NOTES, KIND_WORDS, QUADTREE, kind_of, switches
 from ..mesh_rows import LineRow
+from ..stream_rows import StreamRow
 from ..suggest_lines import suggest_breaklines
 from .common import Section, bind, field_combo, layer_combo, number_box
 from .fold import Fold, show_row
 from .mesh_lines import LineTable
+from .stream_table import StreamTable
 
 GENERATOR_WORDS = {
     "rings": "Rows along each bank pair (W45)",
@@ -88,7 +90,7 @@ class MeshSection(Section):
     heading = "2. Mesh"
     start_collapsed = True
     key = "mesh"
-    state_rows = (("lines", LineRow, "_fill"),)
+    state_rows = (("lines", LineRow, "_fill"), ("streams", StreamRow, "_draw"))
     state_skip = ("kind",)
     """The kind is read from the two ticks the model holds."""
 
@@ -139,6 +141,16 @@ class MeshSection(Section):
         aligned.addRow("Streams and banks (Suggest's layer)", self.corridor_layer)
         aligned.addRow(self.across_note)
         self.form.addRow(self.aligned_box)
+
+        self.streams_box = QGroupBox("Mesh lines: streams, breaklines and refinement lines of any layer")  # W109
+        streams = QFormLayout(self.streams_box)
+        streams.setRowWrapPolicy(QFormLayout.WrapLongRows)
+        self.streams = StreamTable(self.canvas)
+        streams.addRow("Line layer, its lines start as", self.streams.chooser)
+        streams.addRow(self.streams.table)
+        streams.addRow(self.streams.words)
+        streams.addRow(self.streams.note)
+        self.form.addRow(self.streams_box)
 
         self.lines_box = QGroupBox("Streams, banks and high ground: Suggest breaklines")
         lines = QFormLayout(self.lines_box)
@@ -288,6 +300,8 @@ class MeshSection(Section):
         self.kind_note.setText(KIND_NOTES[kind])
         self.quad_box.setVisible(kind == QUADTREE)
         self.aligned_box.setVisible(kind == ALIGNED)
+        self.streams_box.setVisible(kind in (ALIGNED, QUADTREE))
+        self.streams.set_kind(kind == ALIGNED, kind == QUADTREE)
         more = self.advanced.form
         rings = self.corridor_generator.currentData() == "rings"
         show_row(more, self.corridor_generator, kind == ALIGNED)
@@ -306,6 +320,7 @@ class MeshSection(Section):
         self._finest = dx
         self._sizes_changed()
         self._across()
+        self.streams.set_dx(dx)
 
     def _across(self) -> None:
         size = f"{self._finest:g} m" if self._finest else "Terrain's cell size"
@@ -394,8 +409,16 @@ class MeshSection(Section):
             out["depth_map_unset"] = path is None
         return out
 
-    def corridor_values(self) -> dict | None:
-        """What the corridors need, or None when they are off; the banks file is the chosen layer's."""
+    def extra_state(self) -> dict:
+        """The layers the Mesh lines table lists (W109); their rows go with ``state_rows``."""
+        return {"stream_layers": self.streams.layer_state()} if self.streams.layers else {}
+
+    def restore_extra(self, extra: dict, add_missing: bool = False) -> list[str]:
+        return self.streams.restore_layers(extra.get("stream_layers") or [])
+
+    def corridor_values(self, own_lines: list | None = None) -> dict | None:
+        """What the corridors need, or None when they are off; the banks file is the chosen layer's, and the lines of
+        the Mesh lines table go beside it (W109)."""
         if not self.corridors.isChecked():
             return None
         layer = self.corridor_layer.currentLayer()
@@ -410,11 +433,17 @@ class MeshSection(Section):
         }
         if self.corridor_generator.currentData() == "centres" and self.gorge_rows.value() > 0:
             out["gorge_rows"] = self.gorge_rows.value()
+        if own_lines:
+            out["lines"] = own_lines
         return out
 
     def values(self, crs) -> dict:
         out: dict = {"local_steps": self.local_steps.isChecked(), "breaklines": self.breakline_values()}
-        strips = self.corridor_values()
+        own, refine = self.streams.job_lines(crs, self._finest, self.coarse.value(), self.lines._default_rows())
+        problems = self.streams.problems()
+        if problems:
+            out["mesh_line_problems"] = problems
+        strips = self.corridor_values(own)
         if strips is not None:
             out["strips"] = strips
         if not self.enabled.isChecked():
@@ -429,7 +458,7 @@ class MeshSection(Section):
             "mid_km2": self.mid_area.value(),
             "zones": layer_features(layer, crs, {ZONE_DX_FIELD: name}) if layer is not None and name else [],
             "zones_unset": layer is not None and not name,
-            "lines": self.lines.features(crs),
+            "lines": self.lines.features(crs) + refine,
         }
         return out
 

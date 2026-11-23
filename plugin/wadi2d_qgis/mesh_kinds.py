@@ -57,6 +57,7 @@ def built_words(summary: dict) -> str:
             f"{_cells(summary['squares'], 'squares')} ({summary['replaced']:,} squares replaced). Smallest cell "
             f"{summary['smallest_m2']:,.0f} m2, a square of {summary['smallest_m']:.1f} m."
         )
+        text = " ".join([text, *aligned_line_words(summary.get("lines") or [])])
     elif kind == SQUARES:
         text = f"{summary['cells']:,} square cells of {summary['smallest_m']:g} m."
     else:
@@ -84,6 +85,28 @@ def built_words(summary: dict) -> str:
         more = len(notes) - MOST_NOTES
         text += " The mesher: " + said + (f" And {more} more of the kind." if more > 0 else "")
     return text
+
+
+def aligned_line_words(lines: list[dict]) -> list[str]:
+    """Build mesh's words per line of an aligned mesh (W109): every line of his own by name, with its cells, its
+    smallest cell and what the mesher said of it; the streams found from the ground counted together."""
+    out = []
+    for line in (row for row in lines if row.get("own")):
+        if not line.get("cells"):
+            why = " ".join(note.rstrip(".") + "." for note in line.get("notes") or []) or "no cell placed."
+            out.append(f"{line['name']}: no aligned cell. {why}")
+            continue
+        size = f"smallest cell {line['smallest_m']:g} m" if line.get("smallest_m") else "no cell"
+        asked = f"asked {line['across_m']:g} m across, {line['along_m']:g} m along"
+        said = "".join(f" {note.rstrip('.')}." for note in line.get("notes") or [])
+        out.append(f"{line['name']}: {line['cells']:,} cells, {size} ({asked}).{said}")
+    found = [row for row in lines if not row.get("own")]
+    if found:
+        empty = sum(1 for row in found if not row.get("cells"))
+        cells = sum(int(row.get("cells") or 0) for row in found)
+        text = f"{len(found):,} streams from the ground and crests: {cells:,} cells"
+        out.append(text + (f", {empty:,} of them with no cell (the mesher's words say why)." if empty else "."))
+    return out
 
 
 MOST_NOTES = 4

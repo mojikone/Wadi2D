@@ -70,7 +70,7 @@ def test_a_model_of_format_6_keeps_its_job() -> None:
         "sections": {"hydrology": {"widgets": {"cn.box": 80.0, "cn.raster": {"source": "cn.tif"}}}},
     }  # fmt: skip
     doc = model_doc.loads(json.dumps(old))
-    assert doc["version"] == model_doc.VERSION == 7
+    assert doc["version"] == model_doc.VERSION == 8
     assert doc["sections"]["hydrology"]["widgets"]["cn.box"] == 0.0  # greyed out and unused before: empty now
     alone = {**old, "sections": {"hydrology": {"widgets": {"cn.box": 80.0, "cn.raster": None}}}}
     assert model_doc.loads(json.dumps(alone))["sections"]["hydrology"]["widgets"]["cn.box"] == 80.0

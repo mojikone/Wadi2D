@@ -200,6 +200,22 @@ class Suggester:
             self.layer_ids.append(layer.id())
         if lines.isValid():
             lines.startEditing()
+        self._fill_table(thalwegs, lines)
+
+    def _fill_table(self, thalwegs, lines) -> None:
+        """Suggest fills the Mesh lines table (W109): its streams as found, each going to the run through the file as
+        before until its row is edited; its banks and crests as Not used. The last suggestion's rows go."""
+        from .stream_rows import OFF, STREAM
+
+        table = getattr(self.section, "streams", None)
+        if table is None:
+            return
+        for layer_id in [key for key, how in table.layers.items() if how.get("suggest")]:
+            table.remove_layer(layer_id)
+        for layer, kind, found in ((thalwegs, STREAM, True), (lines, OFF, False)):
+            if layer.isValid():
+                table.add_layer(layer, kind, found)
+                table.layers[layer.id()]["suggest"] = True
 
 
 def style_breaklines(layer) -> None:
