@@ -91,6 +91,24 @@ def test_an_enforced_line_keeps_its_cells_and_the_stream_gives_way(tmp_path, cap
     assert any("given up" in note for note in stream["notes"]), stream
 
 
+def test_his_drawn_line_wins_by_default_and_a_low_priority_gives_way(tmp_path, capsys) -> None:
+    """His rule of 2026-11-23: by default the line he drew takes the shared cells; the priority column decides
+    otherwise for any one line (a priority under the stream's km2 places it after the stream)."""
+    banks = aligned(tmp_path)["banks"]
+    cfg = own(tmp_path, {"name": "mine", "coordinates": ACROSS, "kind": "breakline"}, banks=banks)
+    code, event, summary = preview(tmp_path, cfg, "default", capsys)
+    assert code == 0, event
+    mine = line_of(summary, "mine")
+    assert mine["cells"] > 0 and not mine["notes"], "his line placed first, whole"
+    stream = next(row for row in summary["lines"] if not row["own"])
+    assert any("given up" in note for note in stream["notes"]), stream
+    low = own(tmp_path, {"name": "mine", "coordinates": ACROSS, "kind": "breakline", "priority": 0.0}, banks=banks)
+    code, event, summary = preview(tmp_path, low, "low", capsys)
+    assert code == 0, event
+    stream = next(row for row in summary["lines"] if not row["own"])
+    assert not any("given up" in note for note in stream["notes"]), "the stream keeps its cells"
+
+
 def test_a_job_without_lines_keeps_its_hash_and_one_with_lines_does_not(tmp_path) -> None:
     plain = valley_job(tmp_path, False, strips=aligned(tmp_path))
     data = plain.model_dump(mode="json")

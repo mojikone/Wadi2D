@@ -184,10 +184,12 @@ Not merged, not built: the brief allowed a build only if clearly bounded, and it
 
 ## For his decision
 
-- His own lines with no priority are placed before every automatic stream, so a tributary he draws takes the cells
-  where it meets the main wadi, the main giving way there. His rule of 2026-11-08 says the main stem wins every cell
-  aligned to it. My default followed HEC-RAS (a drawn breakline is enforced); the priority column lets him set a line
-  below a stream (a priority under that stream's km2). Which default he wants is his call.
+- **Decided, his word of 2026-11-23: his drawn line wins by default** ("the user needs that breakline that he has
+  drawn, so it wins"), and the user sets the priority per line in the Mesh lines table. Kept as built: a line of his
+  with no priority is placed before every automatic stream; a priority under a stream's km2 places it after that
+  stream; enforce places it before everything but the terrain's crests and walls. This replaces his 2026-11-08 "main
+  stem wins" rule for his own lines; among the automatic streams the main stem still wins. Test:
+  `tests/engine/test_strip_lines.py::test_his_drawn_line_wins_by_default_and_a_low_priority_gives_way`.
 - A model saved on this branch is format 8: the released 0.5.0 refuses it in words (a newer format).
 - A line finer than the squares with one row widens that row to meet them: the dock says so under the table; the engine
   does not, and Build mesh shows the smallest cell got beside the cell asked.
