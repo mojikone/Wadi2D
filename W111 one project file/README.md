@@ -295,6 +295,18 @@ model. So:
   stops at `StormSection.design_depth`, a widget W101 removed, so it is stale on the base too. Part B depends on part
   A's files.
 
+**Full suite at the end** (`logs/full_suite.log`, 35 min, started before the last follow-up commit; the plugin suite
+rerun after it, 789 passed, `logs/final_plugin.log`): **3,173 passed, 10 skipped, 4 failed. None of the four comes
+from W111.**
+
+- Three fail on the base commit `af8a936` too, run from its own tree: `test_hms_block2.py::test_nals`,
+  `test_block2_replication.py::test_grid_depth_equals_every_depth_hms_logged[3]` and `::test_whole_basin_replicates...`.
+  They read his live Block 2 HEC-HMS project, whose Basin 3 now logs 281 depths where the tests expect 97, so the
+  project has changed since the tests were written. [Likely]
+- `test_barriers.py::test_a_wall_sends_the_water_above_it_round_its_ends` ("WhiteboxTools filled no walled ground")
+  failed under the load of the dock checks running beside the suite. Rerun alone on the branch, its file passes 10 of
+  10. It passes on the base too.
+
 **Every W111 dock check rerun at the final code (after the advisor's review; logs replaced):**
 
 - Phase 1, `dock_portable_a.py` 14 of 14 and `dock_portable_b.py` 16 of 16. Both were updated for the index: part A
