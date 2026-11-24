@@ -1893,6 +1893,8 @@ def run_job(
                 tags = {**arf_tags(cfg), **status_tags(summary, summary.t_end, cfg)}
                 ran = cfg if summary.terrain is None else cfg.model_copy(update={"terrain": summary.terrain})
                 summary.products = make_after_run(ran, *made, folder, backend, progress, stop_files, tags)
+            if summary.status == "finished":  # kept for the maps (W112); heard or not, it ends with the run
+                (folder / "stop").unlink(missing_ok=True)
             progress.emit("done", **summary.done, products=summary.products)
         except JobError as error:
             summary.exit_code, summary.message = error.code, str(error)

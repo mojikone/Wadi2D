@@ -476,3 +476,21 @@ def test_a_stop_in_the_last_window_stops_the_maps_too(tmp_path, monkeypatch) -> 
     assert summary.products == runner.PRODUCTS_STOPPED
     assert not (tmp_path / "run" / "stop").exists(), "heard once: the next run starts clear"
     assert (tmp_path / "run" / "maps" / "max_depth.tif").exists()
+
+
+def test_a_stop_in_the_last_window_is_cleared_when_no_maps_hear_it(tmp_path, monkeypatch) -> None:
+    """W112: with the pixel maps off nothing hears the stop kept for them; it must not stop a later products or
+    window command on the folder."""
+    from wadi2d.engine.monitor import Monitor
+
+    cfg = wadi_job(tmp_path)
+    original = Monitor.finish
+
+    def pressed_now(self, t):
+        (tmp_path / "run" / "stop").touch()
+        return original(self, t)
+
+    monkeypatch.setattr(Monitor, "finish", pressed_now)
+    summary = run_job(cfg.model_copy(update={"outputs": _pixels_off(cfg)}), tmp_path / "run")
+    assert summary.status == "finished" and summary.products == runner.PRODUCTS_NONE
+    assert not (tmp_path / "run" / "stop").exists()
