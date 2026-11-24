@@ -101,7 +101,21 @@ copies against the remake to the digit on 0.5 m ground with 512-pixel windows, s
 full resolution equal with and without copies; a stop after the drawing leaves no raster), `test_step.py::
 test_a_stop_in_the_last_window_stops_the_maps_too` (failed before the `_finish` change), `tests/plugin/test_map_size.py`
 (292, the engine's rule over 192 cases), `tests/plugin/test_kill_tree.py` (2). Suites: products and render 294 passed
-(after item 2), plugin 1,064 passed, engine stop/resume/checkpoint 28 passed. **Full suite: FULL_SUITE_PLACEHOLDER**
+(after item 2), plugin 1,064 passed, engine stop/resume/checkpoint 28 passed. **Full suite** (the coordinator's verbose rerun, `logs/full_suite_rerun.log`):
+**3,454 passed, 10 skipped, 3 failed in 34 min.** The three failures are `tests/hms/test_hms_block2.py::test_nals` and
+two of `tests/hydrology/test_block2_replication.py`: they count the elements of his HMS project (now 281 in Basin 3
+where the tests expect 97; 5,356 comparisons where they expect 2,964). The peaks they compare still match HMS to the
+printed digit, and no W112 file reads HMS. His project changed, not this branch [Likely]; not run on the base to prove
+it. **A first full run hung** at test 2,491, `tests/products/test_blocks.py::test_many_blocks_are_the_whole_run_to_the_digit`
+(8-pixel windows, the copies path), at 0 CPU for 48 min, and was stopped. In the rerun, with a fault dump armed, it
+passed at the same place. It also passed alone and in 8 more runs of the many-blocks tests (`logs/hang_*.log`). The
+cause is not found. [Guessing] a lock wait between the copies' workers (LERC encoded in memory files) and the
+writers' GDAL threads, or something left by earlier tests in the same process. **Open, and it should block a merge
+until it is understood or seen not to return.**
+
+After the advisor's review, two small fixes: the stop file kept for the maps is cleared when a finished run ends,
+heard or not (test: maps off, stop pressed in the last window, no stop file left), and "Run at this pixel" answers one
+press of Run.
 
 ## Real dock
 
@@ -120,6 +134,10 @@ parse of the `done` line; fixed and run twice more, 34 of 34 each.
 
 ## Not done
 
+- **The full-suite hang above: one occurrence, cause not found.**
+- The maps stage on Block 2 took 974 s here against about 13 min (780 s) on his run, by file times. The slots' 80 s
+  (GDAL holding Python while it makes them) is part of it; the rest is not explained, and the test suites running
+  beside it for 4.5 min are not shown to account for it.
 - The remake's last-copy factor (above), his call.
 - The pixel and size are not shown beside the choice before Run is pressed; only the warning names them.
 - Host peak memory of the new copies on Block 2 not measured.
