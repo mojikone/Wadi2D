@@ -11,11 +11,11 @@ Interface: :func:`is_product`, :func:`run_folder_of`, :func:`default_dem`.
 
 from __future__ import annotations
 
-import json
 import os
 from pathlib import Path
 
 from .layer_groups import RESULTS_PREFIX
+from .portable import read_job
 from .protocol import JOB_FILE
 
 PRODUCT_FOLDERS = ("pixels", "maps", "windows", "composite")
@@ -57,7 +57,7 @@ def _job_dems(layers) -> set[str]:
     found = set()
     for folder in {run_folder_of(layer.source()) for layer in layers} - {None}:
         try:
-            dem = json.loads((folder / JOB_FILE).read_text(encoding="utf-8"))["terrain"]["dem"]
+            dem = read_job(folder / JOB_FILE)["terrain"]["dem"]
         except (OSError, ValueError, KeyError, TypeError):
             continue
         found.add(_file(dem))

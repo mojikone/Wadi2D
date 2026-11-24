@@ -56,9 +56,12 @@ from .live_layer import LiveLayer, load_maps, mark_cell, remove_marker, show_bui
 from .map_sheets import build_book, export_pdf, sheets_file
 from .mesh_kinds import built_words
 from .model_bar import ModelBar
-from .model_store import ModelLinks
+from .model_store import ModelLinks, project_folder
+from .models_bar import ModelsBar
 from .muskingum_query import MuskingumLinks
 from .network_layers import load_network
+from .package_links import PackageLinks
+from .portable import outside_words, to_portable
 from .preview import TerrainPreview, zoom_to
 from .profile_editor import ProfileEditor
 from .profile_view import ProfileDialog
@@ -230,6 +233,7 @@ class Wadi2DDock(QgsDockWidget):
         top.addWidget(self.engine_label, 1)
         top.addWidget(self.engine_button)
         self.model_bar = ModelBar()
+        self.models_bar = ModelsBar()  # every model of the project, picked at the top of the dock (W111)
         dark = look.is_dark(self.palette())  # a dark QGIS theme takes the palette's dark counterpart
         self.cards = {section.key: SectionCard(section) for section in self.sections}  # each section in a card (W99)
         body = QWidget()
@@ -279,6 +283,7 @@ class Wadi2DDock(QgsDockWidget):
         frame_column = QVBoxLayout(frame)
         frame_column.setContentsMargins(0, 0, 0, 0)
         frame_column.addLayout(top)
+        frame_column.addWidget(self.models_bar)
         frame_column.addWidget(self.pages, 1)
         frame.setStyleSheet(look.sheet(dark))  # matched by the frame's own object names: the sections keep the QGIS theme
         self.setWidget(frame)
@@ -334,6 +339,7 @@ class Wadi2DDock(QgsDockWidget):
         self.window_links = WindowLinks(self)  # a window of a finished run at the DEM's pixel (W101, his item 7)
         self.domain_links = DomainLinks(self)  # Terrain's domain from a rough outline (W101 item 5)
         self.results_links = ResultsLinks(self)  # the results page (W101 item 6)
+        self.package_links = PackageLinks(self)  # Package project, in the Model box (W111)
 
         self.load_engine()
         self.attach_if_live(settings.last_run())
@@ -625,17 +631,25 @@ class Wadi2DDock(QgsDockWidget):
         except Exception as problem:  # the check is the dock's courtesy: the engine still has the last word
             QgsMessageLog.logMessage(f"CN grid check skipped: {problem}", LOG_TAG, Qgis.Warning)
             holes = None
+        said = []
         if holes is not None:
             words, refused = holes
             if refused:
                 self._job_failed(words)
                 return
-            self.panel.say(words, "note")
+            said.append(words)
+        portable, outside = to_portable(data, out, project_folder())  # W111: a project moved with its runs opens
+        if portable != data:
+            job.write_text(json.dumps(portable, indent=2), encoding="utf-8")
+        said.append(outside_words(outside))
+        if any(said):
+            self.panel.say(" ".join(words for words in said if words), "note")
         duration = data["run"]["duration_s"]
         self.run = EngineRun(settings.engine_text(), self)
         self._follow(self.run)
         settings.set_last_run(str(out))
         self.model.write_run_copy(out)
+        self.model.register_run(out)  # the run joins its model's runs in the project index (W111)
         self.run.start(job, out, self._crs, duration)
 
     def attach_if_live(self, folder: str) -> bool:

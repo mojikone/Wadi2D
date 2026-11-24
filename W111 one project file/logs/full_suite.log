@@ -1,0 +1,167 @@
+D:\Mojtaba\Renardet\Wadi2D\.venv\Lib\site-packages\cupy\_environment.py:286: UserWarning: CUDA path could not be detected. Set CUDA_PATH environment variable if CuPy fails to load.
+  warnings.warn(
+.F...................................................................... [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  9%]
+........................................................................ [ 11%]
+........................................................................ [ 13%]
+........................................................................ [ 15%]
+........................................................................ [ 18%]
+........................................................................ [ 20%]
+........................................................................ [ 22%]
+........................................................................ [ 24%]
+...................................s..............................F..... [ 27%]
+........................................................................ [ 29%]
+...................FF................................................... [ 31%]
+........................................................................ [ 33%]
+........................................................................ [ 36%]
+.........s...s...s...s...s...s...s...s...s.............................. [ 38%]
+........................................................................ [ 40%]
+........................................................................ [ 42%]
+........................................................................ [ 45%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 54%]
+........................................................................ [ 56%]
+........................................................................ [ 58%]
+........................................................................ [ 60%]
+........................................................................ [ 63%]
+........................................................................ [ 65%]
+........................................................................ [ 67%]
+........................................................................ [ 70%]
+........................................................................ [ 72%]
+........................................................................ [ 74%]
+........................................................................ [ 76%]
+........................................................................ [ 79%]
+........................................................................ [ 81%]
+........................................................................ [ 83%]
+........................................................................ [ 85%]
+........................................................................ [ 88%]
+........................................................................ [ 90%]
+........................................................................ [ 92%]
+........................................................................ [ 94%]
+........................................................................ [ 97%]
+........................................................................ [ 99%]
+...................                                                      [100%]
+================================== FAILURES ===================================
+_____________ test_a_wall_sends_the_water_above_it_round_its_ends _____________
+
+tmp_path = WindowsPath('C:/Users/mojtaba/AppData/Local/Temp/pytest-of-mojtaba/pytest-3671/test_a_wall_sends_the_water_ab0')
+
+    def test_a_wall_sends_the_water_above_it_round_its_ends(tmp_path: Path) -> None:
+>       count, notes = counts(tmp_path, [wall()])
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\basin\test_barriers.py:51: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\basin\test_barriers.py:35: in counts
+    surface = flow_surface(z, pixel, x0, y0, crs, ground_edits(cfg, z, pixel, x0, y0, SETTINGS, notes))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+wadi2d\basin\delineate.py:266: in flow_surface
+    filled, pointer = _filled_pointer(np.where(wall, np.fmax(breached, edits.raised), breached), pixel, x0, y0, crs)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+z = array([[160.        , 160.        , 160.        , ..., 160.        ,
+        160.        , 160.        ],
+       [159....  [100.19999695, 100.19999695, 100.19999695, ..., 100.19999695,
+        100.19999695, 100.19999695]], shape=(300, 200))
+pixel = 10.0, x0 = 500000.0, y0 = 2500000.0
+crs = 'PROJCS["WGS 84 / UTM zone 40N",GEOGCS["WGS 84",DATUM["WGS_1984",SPHEROID["WGS 84",6378137,298.257223563,AUTHORITY["EP...ng",0],UNIT["metre",1,AUTHORITY["EPSG","9001"]],AXIS["Easting",EAST],AXIS["Northing",NORTH],AUTHORITY["EPSG","32640"]]'
+
+    def _filled_pointer(
+        z: np.ndarray, pixel: float, x0: float, y0: float, crs: str
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Ground with every depression filled, and its D8 pointer: the breached ground once walls stand on it (W73)."""
+        import whitebox
+    
+        tool = whitebox.WhiteboxTools()
+        tool.set_verbose_mode(False)
+        profile = {
+            "driver": "GTiff", "height": z.shape[0], "width": z.shape[1], "count": 1, "dtype": "float32",
+            "nodata": NODATA, "crs": crs or None, "transform": Affine(pixel, 0.0, x0, 0.0, -pixel, y0),
+        }  # fmt: skip
+        with tempfile.TemporaryDirectory(prefix="wadi2d_walls_") as folder:
+            tmp = Path(folder)
+            with rasterio.open(tmp / "w.tif", "w", **profile) as dst:
+                dst.write(np.nan_to_num(z, nan=NODATA).astype(np.float32), 1)
+            code = tool.fill_depressions(str(tmp / "w.tif"), str(tmp / "f.tif"), fix_flats=True)
+            if code == 0:
+                code = tool.d8_pointer(str(tmp / "f.tif"), str(tmp / "p.tif"))
+            if code != 0 or not (tmp / "p.tif").exists():
+>               raise RuntimeError(f"WhiteboxTools filled no walled ground (code {code})")
+E               RuntimeError: WhiteboxTools filled no walled ground (code 0)
+
+wadi2d\basin\delineate.py:249: RuntimeError
+__________________________________ test_nals __________________________________
+
+hms_project_dir = WindowsPath('D:/Mojtaba/Renardet/2224 WS11/Batinah/Block 2/Hydrology/HEC_HMS_Block_02')
+
+    def test_nals(hms_project_dir: Path) -> None:
+        model = load_nals(hms_project_dir / "HEC_HMS_Block_02.nals")
+        assert len(model.analyses) == 39
+        points = {"Basin 1": 40, "Basin 2": 91, "Basin 3": 97}
+>       assert all(len(analysis.points) == points[analysis.basin_model_name] for analysis in model.analyses)
+E       assert False
+E        +  where False = all(<generator object test_nals.<locals>.<genexpr> at 0x000001E4099ABA00>)
+
+D:\Mojtaba\Renardet\Wadi2D\.claude\worktrees\agent-af32b6fd19ab288fa\tests\hms\test_hms_block2.py:144: AssertionError
+______________ test_grid_depth_equals_every_depth_hms_logged[3] _______________
+
+block2 = Block2(folder=WindowsPath('D:/Mojtaba/Renardet/2224 WS11/Batinah/Block 2/Hydrology/HEC_HMS_Block_02'), hms_basin=Basin...w Depth': Measure(value='147.0323018', units='MM'), 'Outflow Average': Measure(value='179.2970158', units='M3/S')})}}))
+model = '3'
+
+    @pytest.mark.parametrize("model", list(POINTS_PER_BASIN))
+    def test_grid_depth_equals_every_depth_hms_logged(block2: Block2, model: str) -> None:
+        """The PMP depth is read off the log of each basin model's PMP analysis: 40, 91 and 97 points.
+    
+        Basin 2 and 3 have ten subbasins too small to hold a cell centre; three points of Basin 3 have nothing else above
+        them (BID-J17, BID-J19, BID-J45) and read the cell nearest the centroid of their polygons.
+        """
+        folder = block2.folder
+        raster = find_grid_file(folder / "HEC_HMS_Block_02.grid", "PMP", (folder, folder.parent))
+        depths = DepthGrid.load(raster)
+        basin = basin_from_hms(load_basin(folder / f"Basin_{model}.basin"), load_project_tables(
+            load_pdata(folder / "HEC_HMS_Block_02.pdata"), folder / "HEC_HMS_Block_02.dss"
+        ))
+        shapes = {polygon.name: polygon.shape() for polygon in subbasin_polygons(folder / f"Basin_{model}.sqlite")}
+        log = (folder / f"DA_PMP_B{model}_daa.log").read_text(encoding="utf-8", errors="replace")
+        logged: dict[str, float] = {}
+        point = ""
+        for line in log.splitlines():
+            started = re.search(r'Computing analysis point "(.+)"', line)
+            depth = re.search(r"Hypothetical storm depth for subbasin \S+: ([\d,.]+) MM", line)
+            if started:
+                point = started.group(1)
+            elif depth and point not in logged:
+                logged[point] = float(depth.group(1).replace(",", ""))
+>       assert len(logged) == POINTS_PER_BASIN[model]
+E       AssertionError: assert 281 == 97
+E        +  where 281 = len({'BID-J1': 1412.723, 'BID-J2': 1417.498, 'BID-J3': 1477.137, 'BID-J4': 1477.884, ...})
+
+D:\Mojtaba\Renardet\Wadi2D\.claude\worktrees\agent-af32b6fd19ab288fa\tests\hydrology\test_block2_replication.py:254: AssertionError
+____________ test_whole_basin_replicates_and_the_report_is_written ____________
+
+replication = Replication(comparisons=[Comparison(analysis='DA PMP B1', point='S18', hms_peak=152.5946796, peak=152.59467957902743, ...6, peak=63.674366638845854, hms_minutes=745.0, minutes=745.0, dt_minutes=5.0)], left_out={}, points_without_results={})
+
+    def test_whole_basin_replicates_and_the_report_is_written(replication: Replication) -> None:
+        REPORT.parent.mkdir(parents=True, exist_ok=True)
+        REPORT.write_text(render(replication, DAMS, ANALYSIS, PREAMBLE), encoding="utf-8", newline="\n")
+        assert len(replication.analyses) == STORMS_PER_BASIN * len(POINTS_PER_BASIN)
+>       assert len(replication.comparisons) == STORMS_PER_BASIN * sum(POINTS_PER_BASIN.values())
+E       AssertionError: assert 5356 == (13 * 228)
+E        +  where 5356 = len([Comparison(analysis='DA PMP B1', point='S18', hms_peak=152.5946796, peak=152.59467957902743, hms_minutes=745.0, minut...', point='S13', hms_peak=1688.3726366, peak=1688.3726365802586, hms_minutes=770.0, minutes=770.0, dt_minutes=5.0), ...])
+E        +    where [Comparison(analysis='DA PMP B1', point='S18', hms_peak=152.5946796, peak=152.59467957902743, hms_minutes=745.0, minut...', point='S13', hms_peak=1688.3726366, peak=1688.3726365802586, hms_minutes=770.0, minutes=770.0, dt_minutes=5.0), ...] = Replication(comparisons=[Comparison(analysis='DA PMP B1', point='S18', hms_peak=152.5946796, peak=152.59467957902743, ...6, peak=63.674366638845854, hms_minutes=745.0, minutes=745.0, dt_minutes=5.0)], left_out={}, points_without_results={}).comparisons
+E        +  and   228 = sum(dict_values([40, 91, 97]))
+E        +    where dict_values([40, 91, 97]) = <built-in method values of dict object at 0x000001E1B6E95F40>()
+E        +      where <built-in method values of dict object at 0x000001E1B6E95F40> = {'1': 40, '2': 91, '3': 97}.values
+
+D:\Mojtaba\Renardet\Wadi2D\.claude\worktrees\agent-af32b6fd19ab288fa\tests\hydrology\test_block2_replication.py:270: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/basin/test_barriers.py::test_a_wall_sends_the_water_above_it_round_its_ends
+FAILED tests/hms/test_hms_block2.py::test_nals - assert False
+FAILED tests/hydrology/test_block2_replication.py::test_grid_depth_equals_every_depth_hms_logged[3]
+FAILED tests/hydrology/test_block2_replication.py::test_whole_basin_replicates_and_the_report_is_written
+4 failed, 3173 passed, 10 skipped in 2083.18s (0:34:43)

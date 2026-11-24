@@ -24,6 +24,7 @@ from pathlib import Path
 
 import numpy as np
 
+from wadi2d.io.job_paths import read_resolved
 from wadi2d.products.study_lines import STUDY_FILE, is_study, study_runs
 from wadi2d.workbook.model import Hydrograph
 
@@ -68,7 +69,6 @@ def _dem_crs(cfg) -> str:
 def rerun_exact(run: Path, name: str, area_km2: float) -> Hydrograph:
     """The element rerun alone, lumped, with the storm at its own area: :func:`wadi2d.arf_network.exact_peaks`'s
     run, with its whole hydrograph and, at a reservoir, its pool, storage and structures (W59's columns)."""
-    from wadi2d.config.schema import RunConfig
     from wadi2d.engine.network_series import reservoir_columns
     from wadi2d.hydrology.constants import SECONDS_PER_MINUTE
     from wadi2d.hydrology.model import TimeGrid
@@ -76,7 +76,7 @@ def rerun_exact(run: Path, name: str, area_km2: float) -> Hydrograph:
     from wadi2d.run import lumped_rain_at, lumped_view
     from wadi2d.workbook.sources import from_network_columns
 
-    cfg = RunConfig.model_validate_json((run / "config.resolved.json").read_text(encoding="utf-8"))
+    cfg = read_resolved(run)
     crs = _dem_crs(cfg)
     view = lumped_view(cfg, crs)
     if view is None or name not in view.basin.elements:

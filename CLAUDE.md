@@ -30,7 +30,16 @@ dock still held his failed 17 Nov Complete upstream domain, a 0.15 km2 sliver 7.
 note only, `W111 one project file`: the `.qgz` keeps a list of models (a Models bar in the dock), runs belong to their
 model, every path relative to the project folder, a Package project action; his four decisions taken the same day (index in the `.qgz` with a readable copy beside it;
 scenarios become models; a run folder outside the project allowed and flagged; packages carry rasters, `results.h5` on a
-tick). Nothing built.**
+tick). Built the same day on his "Build now, on a branch": branch `feature/one-project-file` (off `af8a936`, not
+merged, not pushed), three phases, each in the real dock: (1) relative paths: a job's relative paths stay relative in
+`config.resolved.json`, every reader resolves them, the dock writes paths under the project folder relative in
+`job.json` and in the model documents (format 9); 63 old jobs identical in hash and text; a project moved and reopened
+in another QGIS, model, run and engine maps back; (2) the project index in the `.qgz` entry with
+`<project>.wadi2d.json` beside it, a Models bar (pick, New, Duplicate, Rename, Delete, the next run's folder and group
+said before Run), a named model's layer group its name whatever the output folder (his "Wadi2D - Hybrid2D" case), runs
+by model, scenario files added as models, W106's four models in one index (read only); (3) Package project (outside
+paths listed, Copy them in, rasters by default, `results.h5` on a tick), unzipped elsewhere and opened. Record:
+`W111 one project file/README.md`. Runs made before W111 keep absolute paths.**
 
 **2026-11-24, his layer tree request (`W113 layer tree like RAS Mapper`, design only, reviewed by Fable 5.2 on his
 word): "Wadi 2D Runs" > one group per model "type - name" in the dock's order > Results (top, newest run ticked), Event
