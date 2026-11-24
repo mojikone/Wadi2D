@@ -127,6 +127,8 @@ branch, tested through the real dock on Bidah and on a copy of W106's project wi
 
 ## For his decision
 
+**Decided 2026-11-24, his "Yes, all five": the recommended answer to each of the five below.**
+
 1. Terrains and Map Layers shared at the bottom (recommended), or repeated under each model.
 2. Plans folded into each run as "As run" (recommended), or a separate Plans group per model.
 3. Results above Geometry in each model (recommended, drawing order), or his listed order.
