@@ -1,0 +1,418 @@
+{
+ "threshold": 0.1,
+ "share": 0.25,
+ "copy_s": 2.6,
+ "base_remake_s": 3147.8,
+ "base_remake_done": [
+  "pixel_depth.tif",
+  "pixel_speed.tif",
+  "pixel_level.tif",
+  "pixel_hazard.tif"
+ ],
+ "levels": [
+  {
+   "raster": "pixel_depth.tif",
+   "level": 0,
+   "shape": [
+    46800,
+    48820
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_depth.tif",
+   "level": 1,
+   "shape": [
+    23400,
+    24410
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_depth.tif",
+   "level": 2,
+   "shape": [
+    11700,
+    12205
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_depth.tif",
+   "level": 3,
+   "shape": [
+    5850,
+    6103
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_depth.tif",
+   "level": 4,
+   "shape": [
+    2925,
+    3052
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_depth.tif",
+   "level": 5,
+   "shape": [
+    1463,
+    1526
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_depth.tif",
+   "level": 6,
+   "shape": [
+    732,
+    763
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_depth.tif",
+   "level": 7,
+   "shape": [
+    366,
+    382
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_depth.tif",
+   "level": 8,
+   "shape": [
+    183,
+    191
+   ],
+   "differ": 5589,
+   "equal": false
+  },
+  {
+   "raster": "pixel_depth.tif",
+   "level": "full",
+   "equal": true
+  },
+  {
+   "raster": "pixel_speed.tif",
+   "level": 0,
+   "shape": [
+    46800,
+    48820
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_speed.tif",
+   "level": 1,
+   "shape": [
+    23400,
+    24410
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_speed.tif",
+   "level": 2,
+   "shape": [
+    11700,
+    12205
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_speed.tif",
+   "level": 3,
+   "shape": [
+    5850,
+    6103
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_speed.tif",
+   "level": 4,
+   "shape": [
+    2925,
+    3052
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_speed.tif",
+   "level": 5,
+   "shape": [
+    1463,
+    1526
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_speed.tif",
+   "level": 6,
+   "shape": [
+    732,
+    763
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_speed.tif",
+   "level": 7,
+   "shape": [
+    366,
+    382
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_speed.tif",
+   "level": 8,
+   "shape": [
+    183,
+    191
+   ],
+   "differ": 5589,
+   "equal": false
+  },
+  {
+   "raster": "pixel_speed.tif",
+   "level": "full",
+   "equal": true
+  },
+  {
+   "raster": "pixel_level.tif",
+   "level": 0,
+   "shape": [
+    46800,
+    48820
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_level.tif",
+   "level": 1,
+   "shape": [
+    23400,
+    24410
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_level.tif",
+   "level": 2,
+   "shape": [
+    11700,
+    12205
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_level.tif",
+   "level": 3,
+   "shape": [
+    5850,
+    6103
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_level.tif",
+   "level": 4,
+   "shape": [
+    2925,
+    3052
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_level.tif",
+   "level": 5,
+   "shape": [
+    1463,
+    1526
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_level.tif",
+   "level": 6,
+   "shape": [
+    732,
+    763
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_level.tif",
+   "level": 7,
+   "shape": [
+    366,
+    382
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_level.tif",
+   "level": 8,
+   "shape": [
+    183,
+    191
+   ],
+   "differ": 5588,
+   "equal": false
+  },
+  {
+   "raster": "pixel_level.tif",
+   "level": "full",
+   "equal": true
+  },
+  {
+   "raster": "pixel_hazard.tif",
+   "level": 0,
+   "shape": [
+    46800,
+    48820
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_hazard.tif",
+   "level": 1,
+   "shape": [
+    23400,
+    24410
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_hazard.tif",
+   "level": 2,
+   "shape": [
+    11700,
+    12205
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_hazard.tif",
+   "level": 3,
+   "shape": [
+    5850,
+    6103
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_hazard.tif",
+   "level": 4,
+   "shape": [
+    2925,
+    3052
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_hazard.tif",
+   "level": 5,
+   "shape": [
+    1463,
+    1526
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_hazard.tif",
+   "level": 6,
+   "shape": [
+    732,
+    763
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_hazard.tif",
+   "level": 7,
+   "shape": [
+    366,
+    382
+   ],
+   "differ": 0,
+   "equal": true
+  },
+  {
+   "raster": "pixel_hazard.tif",
+   "level": 8,
+   "shape": [
+    183,
+    191
+   ],
+   "differ": 1440,
+   "equal": false
+  },
+  {
+   "raster": "pixel_hazard.tif",
+   "level": "full",
+   "equal": true
+  }
+ ],
+ "last_level": {
+  "factor": 512,
+  "rasterio_reads": 511,
+  "pixel_depth.tif": {
+   "ours_equal_true_factor": true,
+   "base_remake_differs_from_true_factor": 5589,
+   "pixels": 34953
+  },
+  "pixel_speed.tif": {
+   "ours_equal_true_factor": true,
+   "base_remake_differs_from_true_factor": 5589,
+   "pixels": 34953
+  },
+  "pixel_level.tif": {
+   "ours_equal_true_factor": true,
+   "base_remake_differs_from_true_factor": 5588,
+   "pixels": 34953
+  },
+  "pixel_hazard.tif": {
+   "ours_equal_true_factor": true,
+   "base_remake_differs_from_true_factor": 1440,
+   "pixels": 34953
+  }
+ }
+}

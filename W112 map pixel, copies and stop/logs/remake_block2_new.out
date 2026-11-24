@@ -1,0 +1,16 @@
+D:\Mojtaba\Renardet\Wadi2D\.venv\Lib\site-packages\cupy\_environment.py:286: UserWarning: CUDA path could not be detected. Set CUDA_PATH environment variable if CuPy fails to load.
+  warnings.warn(
+{
+ "exit": 0,
+ "total_s": 1171.9,
+ "maps_start_s": 112.5,
+ "maps_end_s": 1086.4,
+ "copies_after_maps_s": 85.4,
+ "peak_host_gb": 0.0,
+ "files_mb": {
+  "pixel_depth.tif": 2596.6,
+  "pixel_hazard.tif": 217.1,
+  "pixel_level.tif": 1954.4,
+  "pixel_speed.tif": 2057.8
+ }
+}

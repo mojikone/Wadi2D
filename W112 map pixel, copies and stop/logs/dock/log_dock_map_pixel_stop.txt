@@ -1,0 +1,51 @@
+    0.0 script loaded
+    4.2 PASS plugin from this checkout D:\Mojtaba\Renardet\Wadi2D\.claude\worktrees\agent-af1b22e41e4f21a83\plugin\wadi2d_qgis\__init__.py
+    4.8 PASS engine found Engine ready.
+    5.0 === item 1: the map pixel is a choice of three, the job keeps its numbers
+    5.0 PASS three choices in words ['Automatic (up to 2 m, by the rule)', 'Finest terrain', 'Custom (m)']
+    5.0 PASS Automatic by default, the saved value -1, no custom box ('Automatic (up to 2 m, by the rule)', -1.0)
+    5.0 PASS the choice is in sight, the old box is not 
+    5.0 PASS Finest terrain is 0 0.0
+    5.0 PASS Custom shows its box and is the metres 4.0
+    5.0 PASS Automatic is -1 and the job leaves pixel_m to the rule 
+    5.0 PASS the model saves the one number, not the choice {'pixels': True, 'map_pixel': -1.0}
+    5.0 PASS a saved 0.0 reads back as finest ('Finest terrain', 0.0)
+    5.0 PASS a saved 2.5 reads back as custom ('Custom (m)', 2.5)
+    5.0 PASS a saved -1.0 reads back as automatic ('Automatic (up to 2 m, by the rule)', -1.0)
+    5.0 PASS setting the number sets the choice 
+    5.1 PASS Finest writes pixel_m 0 into the job, as before {'pixel_m': 0.0, 'depth_floor': 0.1, 'hazard_depth_floor': 0.1, 'cell_depth_floor': 0.1}
+    5.1 === item 3: very large maps said before the run, the automatic pixel offered
+    5.1 finest on Bidah: MapSize(pixel_m=0.5, pixels=240892166.15009522, disk_bytes=192713732.9200762, width_m=9714.01026000001, height_m=6199.606540000066)
+    5.1 PASS Run did not start: the warning is shown beside it Very large maps: at 0.5 m the domain's box (9.7 x 6.2 km) is about 241 million pixels a raster, about 0.2 GB on disk for the depth, speed, level and hazard rasters, and the map stage after the run takes long in proportion. The automatic pixel, 2 m, gives about
+    5.1 PASS the warning names the pixel, the count, the size and the automatic pixel Very large maps: at 0.5 m the domain's box (9.7 x 6.2 km) is about 241 million pixels a raster, about 0.2 GB on disk for the depth, speed, level and hazard rasters, and the map stage after the run takes long in proportion. The automatic pixel, 2 m, gives about
+    5.1 PASS its buttons ('Use the automatic 2 m and run', 'Run at 0.5 m')
+    5.6 PASS the automatic pixel was taken and the run started Starting...
+    5.6 dock says: Starting...
+    7.1 dock says: a stream draining 0.74 km2 beyond the edge enters the domain at (439021, 2725700) with no inflow line or point there: its water never reaches the model; draw the domain over its catchment or give it a flow line
+    8.7 dock says: 78 more places with deep water against the domain edge: see edge_checks.gpkg
+   12.8 PASS its maps are at 2 m 2.0
+   12.8 PASS its job leaves the pixel to the rule {'depth_floor': 0.1, 'hazard_depth_floor': 0.1, 'cell_depth_floor': 0.1}
+   13.3 PASS its copies are the wet-share ones, built while drawn ([2, 4, 8, 16, 32], {'resampling': 'wet_share'})
+   13.3 PASS no scratch left 
+   13.3 === item 3b and 4: kept at 0.5 m, then Stop in the map stage
+   13.5 PASS warned again for 0.5 m 
+   13.7 PASS kept: the run started at 0.5 m Starting...
+   13.7 PASS the footer's Stop shows while the run goes 
+   13.7 dock says: Starting...
+   15.2 dock says: a stream draining 0.74 km2 beyond the edge enters the domain at (439021, 2725700) with no inflow line or point there: its water never reaches the model; draw the domain over its catchment or give it a flow line
+   16.8 dock says: 78 more places with deep water against the domain edge: see edge_checks.gpkg
+   19.4 PASS caught the map stage {}
+   19.4 map stage: maps 1/19
+   19.4 PASS Run's Stop is in the open and enabled in the map stage 
+   19.4 PASS so is the footer's 
+   19.5 PASS the stop file the engine watches is written 
+   19.5 PASS the dock says the maps stop, not the run Stopping the pixel maps: they stop within seconds and leave no half-made raster. The run itself is finished and saved.
+   19.5 dock says: Stopping the pixel maps: they stop within seconds and leave no half-made raster. The run itself is finished and saved.
+   19.8 dock says: Pixel maps stopped on request. The run itself finished and its maps are written.
+   20.9 PASS the map stage stopped within seconds 1.4 s
+   20.9 PASS the engine said so, and was not killed ([{'ev': 'done', 'status': 'finished', 'code': 0, 'partial': False, 't': 5400.0, 'duration_s': 5400.0, 'steps': 6581, 'loop_s': 1.23, 'tables_s': 0.31, 'wet_area_km2': 2.9332, 'dt_min': 0.6750442432552507, 'balance': {'rain_m3': 859620.0095569643, 'inflow_m3':
+   20.9 PASS nothing half-made left beside the maps []
+   20.9 PASS the footer's Stop is gone again 
+   20.9 left in pixels: []; took 1.4 s; said: Finished. a stream draining 3.41 km2 beyond the edge enters the domain at (437300, 2727855) with no inflow line or point there: its water never reaches the model; draw the domain over its catchment or give it a flow line. a stream draining 2.47 km2 beyond the edge enters the domain at (438821, 2725700) with no inflow line or point there: its water never reaches the model; draw the domain over its catchment or give it a flow line. a stream draining 1.01 km2 beyond the edge enters the domain at (438021, 2725700) with no inflow line or point there: its water never reaches the model; draw the domain over its catchment or give it a flow line. a stream draining 0.83 km2 beyond the edge enters the domain at (437300, 2728315) with no inflow line or point there: its water never reaches the model; draw the domain over its catchment or give it a flow line. a stream draining 0.74 km2 beyond the edge enters the domain at (439021, 2725700) with no inflow line or point there: its water never reaches the model; draw the domain over its catchment or give it a flow line. water stood 6.7 m deep against the domain edge at (431716, 2725030): an edge is a wall, so check the domain polygon there. water stood 6.6 m deep against the domain edge at (430676, 2726390): an edge is a wall, so check the domain polygon there. water stood 5.5 m deep against the domain edge at (431416, 2724990): an edge is a wall, so check the domain polygon there. water stood 5.3 m deep against the domain edge at (434196, 2727090): an edge is a wall, so check the domain polygon there. water stood 4.9 m deep against the domain edge at (431116, 2725350): an edge is a wall, so check the domain polygon there. water stood 4.3 m deep against the domain edge at (430996, 2725510): an edge is a wall, so check the domain polygon there. water stood 4.2 m deep against the domain edge at (430736, 2726110): an edge is a wall, so check the domain polygon there. water stood 4.1 m deep against the domain edge at (436636, 2722810): an edge is a wall, so check the domain polygon there. water stood 4.0 m deep against the domain edge at (434636, 2723650): an edge is a wall, so check the domain polygon there. water stood 3.9 m deep against the domain edge at (430656, 2726470): an edge is a wall, so check the domain polygon there. 78 more places with deep water against the domain edge: see edge_checks.gpkg. Pixel maps stopped on request. The run itself finished and its maps are written.
+   20.9 SUMMARY 34 passed, 0 failed 
+   20.9 DONE
