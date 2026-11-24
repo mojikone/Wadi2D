@@ -16,9 +16,9 @@ AUTO_PIXEL = "outputs.pixels.auto_pixel_m"
 AUTO_ACROSS = "outputs.pixels.auto_cell_pixels"
 LARGE_PIXELS = 2.0e9
 """A raster this many pixels or more is very large: Block 2's box at 1 m and finer; at the automatic 2 m it is 0.6 G."""
-BYTES_PER_PIXEL = 0.6
+BYTES_PER_PIXEL = 0.8
 """Bytes on disk the four rasters of record and their copies take per pixel of the box, measured on Block 2 at 0.5 m
-(W112): an estimate, for a flood that wets about an eighth of its domain's box."""
+(W112: 6.8 GB over 9.14 G pixels, 0.78): an estimate, for a flood that wets about an eighth of its domain's box."""
 BILLION = 1.0e9
 GB = 1.0e9
 
