@@ -67,3 +67,110 @@ order, each tested through the real dock: relative paths in the engine and the d
 breakage on its own, about a day); then the project index, the Models bar and the migration (two to three days); then
 Package project (about a day). Block 2's four W106 models in one project are the end-to-end check: open the `.qgz`
 on another folder or PC, all four in the dock, each run's maps loading.
+
+## Phase 1, relative paths: [PRESERVE-CHECK] (written before the edits, 2026-11-24)
+
+- **KEEP** (not touched):
+  - `job_hash`, the grid and strip cache keys, and every reading of the water.
+  - The resolution rule already in `load_job`: a relative path is relative to the job file.
+  - An old job with absolute paths: its `job.json`, `config.resolved.json` and hash, byte for byte as before.
+  - An unsaved QGIS project: the dock writes every path absolute, as today.
+  - The model document in memory, its fingerprint, every section's `state`/`restore`, and layer choices by id first.
+  - The scratch jobs of Estimate, Build mesh, Preview, Suggest, Complete upstream and Generate basin, absolute as today.
+- **CHANGE**:
+  - Engine: one list of every path slot in a job (`wadi2d/io/job_paths.py`). `resolve_paths` uses it. Three slots the
+    old list missed now resolve against the job folder: `boundaries[].flow.file`, `strips.banks` and
+    `breaklines.bank_depth_map`. Before, a relative one was read against the working folder.
+  - Engine: a path the job gives relative is written relative to the run folder in `config.resolved.json`, and an
+    absolute one stays absolute. Every reader of `config.resolved.json` goes through one function that resolves against
+    the run folder.
+  - Dock, Run only: when the QGIS project is saved, every path in `job.json` under the project folder is written
+    relative to the run folder (`./...`, `../...`). Paths outside it stay absolute and are named as not portable in a
+    note on Run.
+  - Dock, model documents (the project entry, the run copy, the scenario files): paths under the project folder are
+    written relative to the file's own folder (the `.qgz` folder for the entry) and resolved on read. Model format 9,
+    with an identity migration from 8. The entry is rewritten when the project folder changes (Save As).
+  - Plugin readers of a run's job (Open run, Import a job, the Results rows, the default DEM, the map notes) resolve
+    `./` and `../` paths against the job's folder.
+- **FILES**:
+  - Engine: `wadi2d/io/job_paths.py` (new); `wadi2d/run.py` (`load_job`, `resolve_paths`, the three writes of
+    `config.resolved.json`); the readers in `products/runner.py`, `products/result_lines.py`,
+    `products/study_lines.py`, `products/time_slider.py`, `render/run_source.py`, `workbook/study.py`,
+    `engine/observed.py` and `engine/cli.py` (`window`).
+  - Plugin: `portable.py` (new, no Qt); `dock.py` (`_launch`); `model_store.py`; `model_doc.py` (format 9);
+    `job_reader.py`, `results_links.py`, `dem_choice.py`, `map_notes.py`.
+  - As built, the FILES list differed in three ways. `engine/cli.py` (`window`) reads only the pixel settings and was
+    left alone. `wadi2d/config/schema.py` gained one private attribute on `RunConfig`, `_portable`. It is not a field:
+    no job names it, the JSON Schema and every hash are unchanged. `job_reader.py` needed no edit, because `refill` is
+    given the job already resolved by `model_store`.
+
+## Phase 1, relative paths: what was built and tested (2026-11-24)
+
+**Built.**
+
+- **Engine** (`wadi2d/io/job_paths.py`):
+  - One walk over every path slot of a job, `map_paths`: `PATH_FIELDS` plus the section tables, `boundaries[].flow.file`,
+    `strips.banks`, `breaklines.bank_depth_map`, gauge and observed files, the land rasters and `data_tables.file`. A
+    guard test reads the JSON Schema for every text field that looks like a path and fails on one the walk does not
+    cover.
+  - `load_job` makes every path absolute and remembers which the job gave relative.
+  - The three writes of `config.resolved.json` go through `write_resolved`. It writes those paths relative to the run
+    folder (`../../data/dem.tif`). A job with none writes `model_dump_json` exactly as before.
+  - The nine readers of `config.resolved.json` (three in products, Result lines, study lines, time slider, renderer, workbook,
+    observed) go through `read_resolved`, which resolves against the run folder.
+- **Dock**:
+  - `portable.py`, with no Qt. With the project saved, Run rewrites `job.json` with every path under the project folder
+    relative to the run folder, marked `./` or `../`. A path outside the folder stays absolute and is named in a note
+    ("... lie outside the project folder and stay absolute, not portable ..."). An unsaved project, or a run folder
+    outside the project folder, writes the job as before. A path under the project folder counts even before it exists
+    (the output folder before the first run).
+  - Model documents: the project's entry, the run copy and the scenario files write their paths relative to their own
+    file's folder (the entry: the `.qgz` folder) and read them back absolute. The document in memory, its fingerprint
+    and every section are unchanged.
+  - Model format 9 (identity migration from 8). The entry is rewritten when the project folder changes (Save As).
+  - Open run, Import a job, the Results rows, the default DEM and the map notes read a job's `./` and `../` paths from
+    its own folder.
+
+**Tests.**
+
+- New tests: `tests/engine/test_job_paths.py`, 7 of 7. They cover the schema guard, every slot once, the old text byte
+  for byte, the `./` and `../` marks, a path on another drive, a relative job hashing as its absolute twin, and a real
+  CPU run read back after its project was copied away and the old ground deleted. `tests/plugin/test_portable.py`, 8 of
+  8, ends with a dock-style job resolved by the real `load_job`, all 8 slots absolute.
+- Plugin suite: 778 passed (770 on the base, plus 8 new). The only edits to old tests are five `VERSION == 8` asserts
+  changed to 9 (`logs/phase1_plugin.log`).
+- Old jobs (`scripts/hash_check.py`, `logs/hash_base_af8a936.json` against `logs/hash_branch_phase1.json`): 63 jobs.
+  They are W1's 36 validation jobs, every `job.json` of W106's runs, and W79/W45/W57 jobs. 56 were hashed and 7
+  skipped for missing inputs, the same on both trees. All 63 are identical in `job_hash` and in the sha256 of the
+  `config.resolved.json` text they write.
+- Engine tests in the touched folders (`tests/engine`, `products`, `render`, `workbook`, and the section, rain, basin
+  job and outline tests): `logs/phase1_engine.log`, count below.
+- Real dock, QGIS 3.44.8, throwaway profiles (`logs/dock_portable_a.txt`, `logs/dock_portable_b.txt`):
+  - Part A, 14 of 14 (`dock_portable_a.py`). A project folder holding its own clipped 5 m Bidah DEM, domain and outlets
+    is saved as `Bidah project.qgz` and runs a 20 m Bidah job to the end. `job.json`, `config.resolved.json`, the run's
+    model copy, a scenario and the project's entry all name the DEM and the folders relative. No JSON the dock or the
+    engine wrote (the engine's DEM cache aside) names the project folder absolute.
+  - The folder was then **moved** (Move-Item, the old path gone).
+  - Part B, 16 of 16 (`dock_portable_b.py`), in a second QGIS:
+    - The moved `.qgz` opens with the model in the dock and nothing unrestored: DEM, domain and output folder are the
+      moved ones.
+    - Open run and the scenario come back whole.
+    - The pixel slider layer loads, and the engine's renderer draws the moved run from its `config.resolved.json` and
+      the moved DEM: 22,045 wet pixels of 90,000 at cell detail, and 680 at the 5 m pixel near the deepest water.
+    - A new run in the moved project finishes, its job relative too.
+
+**What changed in behaviour beyond the text of paths.** Three slots that a relative path never reached are now
+resolved against the job folder: `boundaries[].flow.file`, `strips.banks` and `breaklines.bank_depth_map`. Before, a
+relative one was read from the working folder. A job that gave one of them relative now hashes with the absolute path.
+No job the dock ever wrote did this; the dock wrote all three absolute.
+
+**For his decision.** A moved project's paths resolve to new absolute paths, so `job_hash` and the grid cache keys of
+its jobs change. After a move, a run rebuilds its tables once, and a checkpoint made before the move will not resume.
+
+**Not done in phase 1.**
+
+- Runs made before W111 (W106's among them) keep absolute paths in their files and still break when moved. Only runs
+  made from now on are portable.
+- The scratch jobs (Estimate, Build mesh, Preview, Suggest, Complete upstream, Generate basin) stay absolute. They live
+  in temp folders, or are remade on each click.
+- `basin.json`, written by `wadi2d basin`, was not checked for absolute paths of its own.

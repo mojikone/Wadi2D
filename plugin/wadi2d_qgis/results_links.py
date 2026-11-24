@@ -36,10 +36,11 @@ EXPORT_NAME = "compare_runs.xlsx"
 def run_job(run: Path) -> dict | None:
     """The run's job, ``job.json`` or the engine's ``config.resolved.json`` (W101), or None."""
     from .job_import import find_job
+    from .portable import read_job
 
     found = find_job(run)
     try:
-        return json.loads(found.read_text(encoding="utf-8")) if found is not None else None
+        return read_job(found) if found is not None else None  # its relative paths from its folder (W111)
     except (OSError, ValueError):
         return None
 

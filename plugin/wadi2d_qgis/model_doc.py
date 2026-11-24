@@ -19,9 +19,13 @@ import re
 from datetime import datetime
 from pathlib import Path
 
+from .portable import to_absolute, to_portable
+
 FORMAT = "wadi2d-model"
-VERSION = 8
-"""7 (W106): the CN value beside a CN grid is the CN of its holes.
+VERSION = 9
+"""9 (W111): a path under the project folder is written relative to the folder of the file that holds the document
+(the ``.qgz``'s for the project's copy), ``./...`` or ``../...``, and read back absolute (:mod:`portable`).
+8 (W109): the Mesh lines table. 7 (W106): the CN value beside a CN grid is the CN of its holes.
 6 (W105): Hydrology holds the last points of the lumped model (every dam by default, junctions added).
 5 (W103): Hydrology holds each subbasin's own storm area, entry and outlet and the point inflows of lumped elements.
 4 (W101, his item 7): the one depth threshold for the maps is the model's (Run). 3 (W101): Data tables and the Area reduction are sections; the Steady rain is a fixed depth and the design storm a
@@ -268,7 +272,13 @@ def _to_8(doc: dict) -> dict:
     return doc
 
 
-MIGRATIONS: dict = {1: _to_2, 2: _to_3, 3: _to_4, 4: _to_5, 5: _to_6, 6: _to_7, 7: _to_8}
+def _to_9(doc: dict) -> dict:
+    """Format 8 to 9 (W111): paths may be written relative. A document of format 8 holds every path absolute, which
+    format 9 reads as it is: nothing changes, and nothing is said."""
+    return doc
+
+
+MIGRATIONS: dict = {1: _to_2, 2: _to_3, 3: _to_4, 4: _to_5, 5: _to_6, 6: _to_7, 7: _to_8, 8: _to_9}
 """``{from_version: function(doc) -> doc}``; each takes a document one version up."""
 RASTER_PROVIDER = "gdal"
 """The provider of a raster layer in a saved layer choice; any other is read as a vector file."""
@@ -319,15 +329,27 @@ def loads(text: str) -> dict:
     return doc
 
 
-def write_doc(path: Path | str, doc: dict) -> Path:
+def portable_text(doc: dict, base: Path | str, root: Path | str | None) -> str:
+    """The document as text, its paths under ``root`` relative to ``base``, the folder of the file it goes in (W111)."""
+    return dumps(to_portable(doc, base, root)[0])
+
+
+def loads_from(text: str, base: Path | str) -> dict:
+    """:func:`loads`, its relative paths taken from ``base``, the folder of the file it came from (W111)."""
+    return to_absolute(loads(text), base)
+
+
+def write_doc(path: Path | str, doc: dict, root: Path | str | None = None) -> Path:
+    """The document into ``path``; with ``root``, the project folder, its paths under it relative to the file's folder."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(dumps(doc), encoding="utf-8")
+    path.write_text(portable_text(doc, path.parent, root), encoding="utf-8")
     return path
 
 
 def read_doc(path: Path | str) -> dict:
-    return loads(Path(path).read_text(encoding="utf-8"))
+    path = Path(path)
+    return loads_from(path.read_text(encoding="utf-8"), path.parent)
 
 
 # Scenarios: named copies of the document in the model's folder.

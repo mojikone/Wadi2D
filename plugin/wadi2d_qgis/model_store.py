@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import configparser
 import contextlib
-import json
 import traceback
 from pathlib import Path
 
@@ -27,6 +26,7 @@ from qgis.core import Qgis, QgsMessageLog, QgsProject
 from qgis.PyQt.QtCore import QObject, QTimer
 
 from . import model_doc
+from .portable import read_job
 from .widget_state import NOTE
 
 ENTRY_SCOPE = "Wadi2D"
@@ -43,6 +43,11 @@ NO_RUN = "There is no run in this folder: it holds neither a saved model nor a j
 NO_IMPORT_FOLDER = (
     "Choose the output folder in Run first: the job's lines and polygons are written there, beside the model."
 )
+
+
+def project_folder() -> str:
+    """The folder of the saved QGIS project, the root of every relative path (W111); empty when it is not saved."""
+    return QgsProject.instance().absolutePath()
 
 
 def plugin_version() -> str:
@@ -131,7 +136,7 @@ class ModelLinks(QObject):
     def start(self) -> None:
         """The engine has answered and every section holds its defaults: from now on the model is kept."""
         self._pristine = {**self.collect(), **self.dock.fresh_parts()}
-        self._last = model_doc.fingerprint(self._pristine)
+        self._last = self._mark(self._pristine)
         self.ready = True
         self.restore_from_project()
         self.list_scenarios()
@@ -143,12 +148,12 @@ class ModelLinks(QObject):
             self.dock.terrain.choose_default_dem()
             return
         try:
-            doc = model_doc.loads(text)
+            doc = model_doc.loads_from(text, project_folder())
         except ValueError as problem:
             self.bar.say(str(problem))
             return
         words = self.apply(doc)
-        self._last = model_doc.fingerprint(self.collect())
+        self._last = self._mark(self.collect())
         self.bar.say(outcome(RESTORED, words) if words else "")
 
     def keep(self) -> None:
@@ -160,10 +165,16 @@ class ModelLinks(QObject):
         except Exception:  # keeping the model must never stop the dock, nor say so every two seconds
             self._log_once("The model could not be read from the dock, so the project's copy is not kept")
             return
-        mark = model_doc.fingerprint(doc)
+        mark = self._mark(doc)
         if mark != self._last:
-            QgsProject.instance().writeEntry(ENTRY_SCOPE, ENTRY_KEY, model_doc.dumps(doc))
+            root = project_folder()
+            QgsProject.instance().writeEntry(ENTRY_SCOPE, ENTRY_KEY, model_doc.portable_text(doc, root, root))
             self._last = mark
+
+    @staticmethod
+    def _mark(doc: dict) -> str:
+        """What was written: the model, and the folder its paths are relative to, so a Save As elsewhere rewrites it."""
+        return f"{project_folder()}|{model_doc.fingerprint(doc)}"
 
     def _project_read(self, *_) -> None:
         if self.ready:
@@ -178,7 +189,7 @@ class ModelLinks(QObject):
         """A new project, or the moment before another is read: the dock goes back to its defaults."""
         if self.ready:
             self.reset()
-            self._last = model_doc.fingerprint(self.collect())
+            self._last = self._mark(self.collect())
             self.bar.say("")
 
     def _project_writing(self, *_) -> None:
@@ -189,7 +200,7 @@ class ModelLinks(QObject):
     def write_run_copy(self, run_folder: Path | str) -> None:
         """The model that made a run, into its folder. A copy that cannot be made or written stops no run."""
         try:
-            model_doc.write_doc(Path(run_folder) / model_doc.MODEL_FILE, self.collect())
+            model_doc.write_doc(Path(run_folder) / model_doc.MODEL_FILE, self.collect(), project_folder())
         except OSError:
             pass
         except Exception:
@@ -225,7 +236,7 @@ class ModelLinks(QObject):
             from .job_reader import refill
 
             try:
-                original = json.loads(job.read_text(encoding="utf-8"))
+                original = read_job(job)  # its relative paths from its own folder (W111)
                 words = refill(self, original, root)
             except (OSError, ValueError) as problem:
                 self.bar.say(f"The job of run {root.name} could not be read: {problem}")
@@ -261,7 +272,7 @@ class ModelLinks(QObject):
             self.bar.say(NO_IMPORT_FOLDER)
             return []
         try:
-            original = json.loads(Path(path).read_text(encoding="utf-8"))
+            original = read_job(path)
             words = refill(self, original, Path(path).parent, folder)
         except (OSError, ValueError) as problem:
             self.bar.say(f"The job could not be read: {problem}")
@@ -306,7 +317,7 @@ class ModelLinks(QObject):
             self.bar.say(NO_FOLDER if not folder else NO_NAME)
             return None
         try:
-            path = model_doc.write_doc(model_doc.scenario_path(folder, name), self.collect())
+            path = model_doc.write_doc(model_doc.scenario_path(folder, name), self.collect(), project_folder())
         except OSError as problem:
             self.bar.say(f"The scenario could not be written: {problem}")
             return None

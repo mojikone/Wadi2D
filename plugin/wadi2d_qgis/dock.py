@@ -56,9 +56,10 @@ from .live_layer import LiveLayer, load_maps, mark_cell, remove_marker, show_bui
 from .map_sheets import build_book, export_pdf, sheets_file
 from .mesh_kinds import built_words
 from .model_bar import ModelBar
-from .model_store import ModelLinks
+from .model_store import ModelLinks, project_folder
 from .muskingum_query import MuskingumLinks
 from .network_layers import load_network
+from .portable import outside_words, to_portable
 from .preview import TerrainPreview, zoom_to
 from .profile_editor import ProfileEditor
 from .profile_view import ProfileDialog
@@ -625,12 +626,19 @@ class Wadi2DDock(QgsDockWidget):
         except Exception as problem:  # the check is the dock's courtesy: the engine still has the last word
             QgsMessageLog.logMessage(f"CN grid check skipped: {problem}", LOG_TAG, Qgis.Warning)
             holes = None
+        said = []
         if holes is not None:
             words, refused = holes
             if refused:
                 self._job_failed(words)
                 return
-            self.panel.say(words, "note")
+            said.append(words)
+        portable, outside = to_portable(data, out, project_folder())  # W111: a project moved with its runs opens
+        if portable != data:
+            job.write_text(json.dumps(portable, indent=2), encoding="utf-8")
+        said.append(outside_words(outside))
+        if any(said):
+            self.panel.say(" ".join(words for words in said if words), "note")
         duration = data["run"]["duration_s"]
         self.run = EngineRun(settings.engine_text(), self)
         self._follow(self.run)

@@ -9,6 +9,7 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .portable import read_job
 from .protocol import CONFIG_FILE, PIXEL_DIR, PIXEL_STATS, PROGRESS_FILE
 
 MILLIONS = 1e6
@@ -77,7 +78,7 @@ def _done_event(run: Path) -> dict:
 def read_facts(run: Path | str, leave_out: str = "") -> RunFacts:
     """Everything the notes need. ``leave_out`` drops design lines with that word from the peak list."""
     folder = Path(run)
-    cfg = json.loads((folder / CONFIG_FILE).read_text(encoding="utf-8"))
+    cfg = read_job(folder / CONFIG_FILE)
     stats_file = folder / PIXEL_DIR / PIXEL_STATS
     stats = json.loads(stats_file.read_text(encoding="utf-8")) if stats_file.is_file() else {}
     subs = cfg["hydrology"]["subbasins"]
