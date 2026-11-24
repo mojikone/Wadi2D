@@ -11,8 +11,9 @@ from qgis.PyQt.QtWidgets import QComboBox, QFormLayout, QHBoxLayout, QLabel, QLi
 
 HEADING = "Model: saved with the QGIS project"
 SAVED_NOTE = (
-    "Everything in this dock is saved with the QGIS project and comes back when the project opens. A run keeps its "
-    "own copy in its folder; a scenario is a named copy in the output folder."
+    "Every model of the project is saved with the QGIS project and comes back when the project opens; the Models bar "
+    "at the top picks one. A run keeps its own copy in its folder. A scenario file of an earlier version, in the "
+    "output folder, joins the project as a model with Add as model."
 )
 RUN_TIP = (
     "A finished run's folder: the dock is refilled with the model that made it. A run from before the model was "
@@ -23,7 +24,9 @@ IMPORT_TIP = (
     "it has a control for, writes the job's lines and polygons into a GeoPackage in the output folder, and lists by "
     "section what it cannot hold yet"
 )
-SCENARIO_TIP = "A named copy of the model, kept in the scenarios folder inside the output folder"
+SCENARIO_TIP = (
+    "A scenario file in the scenarios folder of the output folder; Add as model makes it a model of the project (W111)"
+)
 NO_SCENARIOS = "No scenario saved yet"
 
 
@@ -58,15 +61,17 @@ class ModelBar(QgsCollapsibleGroupBox):
         self.save_button = QPushButton("Save as scenario")
         self.scenarios = QComboBox()
         self.scenarios.setToolTip(SCENARIO_TIP)
-        self.open_button = QPushButton("Open scenario")
+        self.open_button = QPushButton("Add as model")
         self.message = QLabel()
         self.message.setWordWrap(True)
         self.message.setTextInteractionFlags(Qt.TextSelectableByMouse)
         form.addRow(self.saved_note)
         form.addRow("Open a run", _row(self.run_folder, self.open_run_button))
         form.addRow(self.import_button)
-        form.addRow("Save", _row(self.scenario_name, self.save_button))
-        form.addRow("Open", _row(self.scenarios, self.open_button))
+        self.save_row = _row(self.scenario_name, self.save_button)  # scenarios are models now (W111): kept, not shown
+        self.save_row.setParent(self)
+        self.save_row.hide()
+        form.addRow("Scenario files", _row(self.scenarios, self.open_button))
         form.addRow(self.message)
         self.setCollapsed(True)
         self.show_scenarios([])

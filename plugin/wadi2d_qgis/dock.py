@@ -57,6 +57,7 @@ from .map_sheets import build_book, export_pdf, sheets_file
 from .mesh_kinds import built_words
 from .model_bar import ModelBar
 from .model_store import ModelLinks, project_folder
+from .models_bar import ModelsBar
 from .muskingum_query import MuskingumLinks
 from .network_layers import load_network
 from .portable import outside_words, to_portable
@@ -231,6 +232,7 @@ class Wadi2DDock(QgsDockWidget):
         top.addWidget(self.engine_label, 1)
         top.addWidget(self.engine_button)
         self.model_bar = ModelBar()
+        self.models_bar = ModelsBar()  # every model of the project, picked at the top of the dock (W111)
         dark = look.is_dark(self.palette())  # a dark QGIS theme takes the palette's dark counterpart
         self.cards = {section.key: SectionCard(section) for section in self.sections}  # each section in a card (W99)
         body = QWidget()
@@ -280,6 +282,7 @@ class Wadi2DDock(QgsDockWidget):
         frame_column = QVBoxLayout(frame)
         frame_column.setContentsMargins(0, 0, 0, 0)
         frame_column.addLayout(top)
+        frame_column.addWidget(self.models_bar)
         frame_column.addWidget(self.pages, 1)
         frame.setStyleSheet(look.sheet(dark))  # matched by the frame's own object names: the sections keep the QGIS theme
         self.setWidget(frame)
@@ -644,6 +647,7 @@ class Wadi2DDock(QgsDockWidget):
         self._follow(self.run)
         settings.set_last_run(str(out))
         self.model.write_run_copy(out)
+        self.model.register_run(out)  # the run joins its model's runs in the project index (W111)
         self.run.start(job, out, self._crs, duration)
 
     def attach_if_live(self, folder: str) -> bool:

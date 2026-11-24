@@ -27,6 +27,7 @@ up into the model's group, never deleted.
 
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 
@@ -77,14 +78,35 @@ def results_title(run: str) -> str:
     return f"{RESULTS_PREFIX}{run}"
 
 
+_NAMING: dict = {"current": None, "runs": {}}
+"""The project index's word on the groups (W111): the name of the model in the dock when it was given one, and the
+run folders of every named model. Empty, the groups are named after the output folder as before."""
+
+
+def _key(path: Path | str) -> str:
+    return os.path.normcase(os.path.normpath(str(path)))
+
+
+def set_naming(current: str | None, runs: dict[str, str]) -> None:
+    """``current``: the named model in the dock, or None; ``runs``: run folder to model name, named models only."""
+    _NAMING["current"] = current or None
+    _NAMING["runs"] = {_key(run): name for run, name in runs.items()}
+
+
 def model_name(folder: Path | str | None) -> str:
-    """The model of the Run section's output folder: its name."""
+    """The model in the dock: its name in the project index once it has one (W111), else its output folder's name."""
+    if _NAMING["current"]:
+        return _NAMING["current"]
     name = Path(folder).name if folder else ""
     return name or NO_MODEL
 
 
 def model_of_run(run: Path | str) -> str:
-    """The model a run folder belongs to: ``bidah_2`` and ``bidah_arf`` are runs of ``bidah`` when ``bidah`` is beside them."""
+    """The model a run folder belongs to: the named model that ran it (W111); else ``bidah_2`` and ``bidah_arf`` are
+    runs of ``bidah`` when ``bidah`` is beside them."""
+    owner = _NAMING["runs"].get(_key(run))
+    if owner:
+        return owner
     folder = Path(run)
     name = folder.name
     numbered = re.fullmatch(r"(.+)_\d+", name)

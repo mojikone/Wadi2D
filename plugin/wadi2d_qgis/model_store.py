@@ -8,7 +8,12 @@
   file beside it. The copies anyone can read without QGIS are the next two.
 - **In every run folder**, ``model.wadi2d.json`` beside ``job.json``, written when Run is pressed: Open a run refills
   the dock from it. A run from before W99 has only its job: :mod:`job_reader` takes what the job can tell.
-- **As scenarios**, named copies in ``scenarios/`` inside the output folder.
+- **As scenarios**, named copies in ``scenarios/`` inside the output folder; since W111 a scenario file is offered
+  as a model ("Add as model"), and the Models bar makes new models.
+
+Since W111 the entry is the **project index** (:mod:`project_index`): every model of the project with its document and
+its runs, one of them in the dock; the Models bar picks, makes, copies, renames and deletes them, and a plain-text copy
+of the index is written beside the ``.qgz`` every time the project is saved.
 
 The entry is kept up to date by a timer that compares the dock with what was last written: every widget of every
 section would otherwise need its own change signal wired, and a new widget would be forgotten. A change marks the
@@ -25,7 +30,8 @@ from pathlib import Path
 from qgis.core import Qgis, QgsMessageLog, QgsProject
 from qgis.PyQt.QtCore import QObject, QTimer
 
-from . import model_doc
+from . import model_doc, project_index
+from .layer_groups import find_model, model_name, model_title, set_naming
 from .portable import read_job
 from .widget_state import NOTE
 
@@ -40,6 +46,13 @@ ADDED = "On the way:"
 NO_FOLDER = "Choose the output folder in Run first: scenarios are kept inside it."
 NO_NAME = "Give the scenario a name."
 NO_RUN = "There is no run in this folder: it holds neither a saved model nor a job."
+PICKED = "Model {name} is in the dock."
+NEW_FOLDER = "Its runs go to {folder}."
+NO_NEW_FOLDER = "Choose its output folder in Run: the project is not saved, so it has no runs folder yet."
+DELETED = "Model {name} left the project's list; its run folders and its layer group are kept as they were."
+RENAMED = "Model {old} is now {new}; its runs and its output folder stay where they are."
+OFFER = "Scenario files of this model's folder can join the project as models: Add as model, in the Model box."
+COPY_FAILED = "The project's readable copy of its models could not be written: {problem}"
 NO_IMPORT_FOLDER = (
     "Choose the output folder in Run first: the job's lines and polygons are written there, beside the model."
 )
@@ -83,6 +96,8 @@ class ModelLinks(QObject):
         super().__init__(dock)
         self.dock = dock
         self.bar = dock.model_bar
+        self.models = dock.models_bar
+        self.index: dict | None = None
         self.ready = False
         self._applying = False
         self._last = ""
@@ -101,8 +116,15 @@ class ModelLinks(QObject):
         self.bar.import_button.clicked.connect(self._choose_job)
         self.comparison = None
         """The last comparison of an imported job with the dock's: (words, what differs by section) (W101)."""
-        self.bar.open_button.clicked.connect(lambda: self.open_scenario(self.bar.scenarios.currentData()))
+        self.bar.open_button.clicked.connect(lambda: self.add_scenario(self.bar.scenarios.currentData()))
         dock.panel.folder.fileChanged.connect(self.list_scenarios)
+        dock.panel.folder.fileChanged.connect(lambda *_: self.publish())
+        m = self.models
+        m.pick.activated.connect(lambda number: self.pick(m.pick.itemData(number)))
+        m.new_button.clicked.connect(lambda: self.new_model(m.name.text()))
+        m.duplicate_button.clicked.connect(lambda: self.duplicate(m.name.text()))
+        m.rename_button.clicked.connect(lambda: self.rename(m.name.text()))
+        m.delete_button.clicked.connect(lambda: self.delete())
 
     # The document
 
@@ -136,7 +158,6 @@ class ModelLinks(QObject):
     def start(self) -> None:
         """The engine has answered and every section holds its defaults: from now on the model is kept."""
         self._pristine = {**self.collect(), **self.dock.fresh_parts()}
-        self._last = self._mark(self._pristine)
         self.ready = True
         self.restore_from_project()
         self.list_scenarios()
@@ -146,35 +167,50 @@ class ModelLinks(QObject):
         text, found = QgsProject.instance().readEntry(ENTRY_SCOPE, ENTRY_KEY, "")
         if not found or not text:  # no saved model: the DEM of a run in the project, never a run's raster (W101)
             self.dock.terrain.choose_default_dem()
+            self.index = project_index.new_index(self.collect())
+            self._last = self._mark()
+            self.publish()
             return
         try:
-            doc = model_doc.loads_from(text, project_folder())
+            index, old = project_index.loads(text, project_folder())
         except ValueError as problem:
             self.bar.say(str(problem))
+            self.index = project_index.new_index(self.collect())
+            self.publish()
             return
-        words = self.apply(doc)
-        self._last = self._mark(self.collect())
-        self.bar.say(outcome(RESTORED, words) if words else "")
+        self.index = index
+        words = self.apply(project_index.current(index)["doc"])
+        project_index.keep_doc(self.index, self.collect())
+        self._last = self._mark()
+        self.publish()
+        said = outcome(RESTORED, words) if words else ""
+        if old and model_doc.list_scenarios(self.model_folder()):
+            said = f"{said} {OFFER}".strip()
+        self.bar.say(said)
 
-    def keep(self) -> None:
-        """Write the model into the project when it differs from what was last written there."""
-        if not self.ready or self._applying:
+    def keep(self, force: bool = False) -> None:
+        """Write the index into the project when it differs from what was last written there; ``force`` writes it
+        anyway (the project is being saved, so a format-8 entry becomes an index on disk)."""
+        if not self.ready or self._applying or self.index is None:
             return
         try:
             doc = self.collect()
         except Exception:  # keeping the model must never stop the dock, nor say so every two seconds
             self._log_once("The model could not be read from the dock, so the project's copy is not kept")
             return
-        mark = self._mark(doc)
-        if mark != self._last:
+        before = project_index.current(self.index)["name"]
+        project_index.keep_doc(self.index, doc)
+        mark = self._mark()
+        if mark != self._last or force:
             root = project_folder()
-            QgsProject.instance().writeEntry(ENTRY_SCOPE, ENTRY_KEY, model_doc.portable_text(doc, root, root))
+            QgsProject.instance().writeEntry(ENTRY_SCOPE, ENTRY_KEY, project_index.dumps(self.index, root, root))
             self._last = mark
+        if project_index.current(self.index)["name"] != before:
+            self.publish()
 
-    @staticmethod
-    def _mark(doc: dict) -> str:
-        """What was written: the model, and the folder its paths are relative to, so a Save As elsewhere rewrites it."""
-        return f"{project_folder()}|{model_doc.fingerprint(doc)}"
+    def _mark(self) -> str:
+        """What was written: the index, and the folder its paths are relative to, so a Save As elsewhere rewrites it."""
+        return f"{project_folder()}|{project_index.fingerprint(self.index) if self.index else ''}"
 
     def _project_read(self, *_) -> None:
         if self.ready:
@@ -189,11 +225,177 @@ class ModelLinks(QObject):
         """A new project, or the moment before another is read: the dock goes back to its defaults."""
         if self.ready:
             self.reset()
-            self._last = self._mark(self.collect())
+            self.index = project_index.new_index(self.collect())
+            self._last = self._mark()
+            self.publish()
             self.bar.say("")
 
     def _project_writing(self, *_) -> None:
+        self.keep(force=True)
+        self.write_copy()
+
+    def write_copy(self) -> Path | None:
+        """The index as plain text beside the ``.qgz`` (his decision 1 of 2026-11-24): the models readable, comparable
+        in git and recoverable without QGIS. A copy that cannot be written is said, and saves the project all the same."""
+        name = QgsProject.instance().fileName()
+        if not name or self.index is None:
+            return None
+        path = project_index.copy_path(name)
+        try:
+            root = project_folder()
+            path.write_text(project_index.dumps(self.index, root, root), encoding="utf-8")
+        except OSError as problem:
+            self.models.say(COPY_FAILED.format(problem=problem))
+            return None
+        return path
+
+    # The models of the project (W111)
+
+    def publish(self) -> None:
+        """The Models bar, the layer groups' names and the next run's target, from the index."""
+        if self.index is None:
+            return
+        self.models.show_models(project_index.names(self.index), self.index["current"])
+        shown = project_index.current(self.index)
+        runs = {run: m["name"] for m in self.index["models"] if m.get("named") for run in m["runs"]}
+        set_naming(shown["name"] if shown.get("named") else None, runs)
+        folder = self.model_folder()
+        if folder:
+            from .protocol import next_run_dir
+
+            target = str(next_run_dir(folder))
+        else:
+            target = ""
+        self.models.show_target(target, model_title(model_name(folder)))
+
+    def model_names(self) -> list[str]:
+        return project_index.names(self.index) if self.index else []
+
+    def current_name(self) -> str:
+        return self.index["current"] if self.index else ""
+
+    def pick(self, name: str | None) -> list[str]:
+        """The model ``name`` into the dock; the one shown is kept first. Its layer group opens."""
+        if not self.ready or self.index is None or not name or name == self.index["current"]:
+            return []
+        target = project_index.find(self.index, name)
+        if target is None:
+            return []
         self.keep()
+        self.reset()
+        words = self.apply(target["doc"], add_missing=True)
+        self.index["current"] = name
+        project_index.keep_doc(self.index, self.collect())
+        self.keep(force=True)
+        self.publish()
+        group = find_model(model_name(self.model_folder()))
+        if group is not None:
+            group.setExpanded(True)
+        self.models.say(outcome(PICKED.format(name=name), words))
+        self.list_scenarios()
+        return words
+
+    def _added(self, doc: dict, name: str, folder_words: str = "") -> str:
+        model = project_index.add(self.index, doc, name or f"Model {len(self.index['models']) + 1}")
+        self.pick(model["name"])
+        if folder_words:
+            self.models.say(f"{self.models.message.text()} {folder_words}".strip())
+        return model["name"]
+
+    def new_model(self, name: str = "") -> str | None:
+        """A model with every section at its defaults, its runs in a folder of its own under the project's runs."""
+        if not self.ready or self.index is None or self._pristine is None:
+            return None
+        self.keep()
+        wanted = project_index.unique(self.index, name or f"Model {len(self.index['models']) + 1}")
+        root = project_folder()
+        folder = str(Path(root) / "runs" / model_doc.safe_name(wanted)) if root else ""
+        doc = project_index.with_folder(self._pristine, folder)
+        return self._added(doc, wanted, NEW_FOLDER.format(folder=folder) if folder else NO_NEW_FOLDER)
+
+    def duplicate(self, name: str = "") -> str | None:
+        """A copy of the model shown, its runs in a folder of its own beside the original's."""
+        if not self.ready or self.index is None:
+            return None
+        self.keep()
+        shown = project_index.current(self.index)
+        wanted = project_index.unique(self.index, name or f"{project_index.shown_name(shown)} copy")
+        held = project_index.folder_of(shown["doc"])
+        folder = str(Path(held).with_name(model_doc.safe_name(wanted))) if held else ""
+        doc = project_index.with_folder(shown["doc"], folder)
+        return self._added(doc, wanted, NEW_FOLDER.format(folder=folder) if folder else NO_NEW_FOLDER)
+
+    def rename(self, name: str) -> str | None:
+        if not self.ready or self.index is None:
+            return None
+        old_group = model_name(self.model_folder())
+        old = self.index["current"]
+        try:
+            new = project_index.rename(self.index, old, name)
+        except ValueError as problem:
+            self.models.say(str(problem))
+            return None
+        group = find_model(old_group)
+        if group is not None:
+            from .layer_groups import KEY
+
+            group.setName(model_title(new))
+            group.setCustomProperty(KEY, new)
+            for child in group.children():  # its Inputs carry the model's key too
+                if child.customProperty(KEY) == old_group:
+                    child.setCustomProperty(KEY, new)
+        self.keep(force=True)
+        self.publish()
+        self.models.say(RENAMED.format(old=old, new=new))
+        return new
+
+    def delete(self) -> str | None:
+        """The model shown leaves the list; the first other one comes into the dock. Nothing on disk is touched."""
+        if not self.ready or self.index is None:
+            return None
+        gone = self.index["current"]
+        try:
+            project_index.remove(self.index, gone)
+        except ValueError as problem:
+            self.models.say(str(problem))
+            return None
+        self.reset()
+        words = self.apply(project_index.current(self.index)["doc"], add_missing=True)
+        project_index.keep_doc(self.index, self.collect())
+        self.keep(force=True)
+        self.publish()
+        self.models.say(f"{DELETED.format(name=gone)} {outcome(PICKED.format(name=self.index['current']), words)}")
+        return gone
+
+    def add_scenario(self, path: str | None) -> str | None:
+        """A scenario file of the model's folder joins the project as a model of its own name (his decision 2)."""
+        return self.add_document(path, Path(path).name[: -len(model_doc.SCENARIO_SUFFIX)] if path else "")
+
+    def add_document(self, path: str | Path | None, name: str = "", runs: list[str] | None = None) -> str | None:
+        """Any model document (a scenario, a run's ``model.wadi2d.json``) joins the project as a named model, with
+        ``runs`` as its runs, and comes into the dock."""
+        if not self.ready or self.index is None or not path:
+            return None
+        try:
+            doc = model_doc.read_doc(path)
+        except (OSError, ValueError) as problem:
+            self.bar.say(str(problem))
+            return None
+        self.keep()
+        model = project_index.add(self.index, doc, name or Path(path).parent.name, [str(run) for run in runs or []])
+        self.pick(model["name"])
+        return model["name"]
+
+    def register_run(self, run_folder: Path | str) -> None:
+        """A run pressed: its folder joins the runs of the model in the dock."""
+        if self.index is None:
+            return
+        project_index.add_run(self.index, self.index["current"], run_folder)
+        self.keep(force=True)
+        self.publish()
+
+    def index_runs(self) -> list[tuple[str, Path, bool]]:
+        return project_index.all_runs(self.index, project_folder()) if self.index else []
 
     # A run folder
 

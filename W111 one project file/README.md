@@ -144,7 +144,7 @@ on another folder or PC, all four in the dock, each run's maps loading.
   skipped for missing inputs, the same on both trees. All 63 are identical in `job_hash` and in the sha256 of the
   `config.resolved.json` text they write.
 - Engine tests in the touched folders (`tests/engine`, `products`, `render`, `workbook`, and the section, rain, basin
-  job and outline tests): `logs/phase1_engine.log`, count below.
+  job and outline tests): 989 passed, none failed (`logs/phase1_engine.log`, 27 min).
 - Real dock, QGIS 3.44.8, throwaway profiles (`logs/dock_portable_a.txt`, `logs/dock_portable_b.txt`):
   - Part A, 14 of 14 (`dock_portable_a.py`). A project folder holding its own clipped 5 m Bidah DEM, domain and outlets
     is saved as `Bidah project.qgz` and runs a 20 m Bidah job to the end. `job.json`, `config.resolved.json`, the run's
@@ -174,3 +174,110 @@ its jobs change. After a move, a run rebuilds its tables once, and a checkpoint 
 - The scratch jobs (Estimate, Build mesh, Preview, Suggest, Complete upstream, Generate basin) stay absolute. They live
   in temp folders, or are remade on each click.
 - `basin.json`, written by `wadi2d basin`, was not checked for absolute paths of its own.
+
+## Phase 2, the project index and the Models bar: [PRESERVE-CHECK] (before the edits, 2026-11-24)
+
+The coordinator added an item from his test of 2026-11-24. His 2D run landed in the layer group "Wadi2D - Hybrid2D",
+because the group is named after the Run section's output folder, which still read `runs\Hybrid2D` from an earlier
+model. So:
+
+- A model's layer group is named after the model's name in the index.
+- The output folder's name is the fallback only where no model has been given a name.
+- The dock says which folder and group the next run writes to, before Run is pressed.
+
+- **KEEP**:
+  - Every section, its state and restore, and the model document's format (9).
+  - The run copy `model.wadi2d.json`; Open a run; Import a job.
+  - The `save_scenario`/`open_scenario` methods, which the older dock scripts call.
+  - The layer tree's pattern inside a model's group.
+  - A project of format 8, and a new project: one model whose name, and whose layer group's name, follow its output
+    folder as before. Every existing dock check and `groups_qgis.py` see the groups they saw.
+- **CHANGE**:
+  - The `Wadi2D/model` entry holds an index: models with name, model type, output folder, runs and their whole
+    document, plus the current one. A format-8 entry becomes an index of one unnamed model. An older plugin reading the
+    index refuses it in words ("not a Wadi2D model file").
+  - On every save, a readable copy `<project>.wadi2d.json` is written beside the `.qgz`.
+  - A Models bar at the top of the dock: pick, New, Duplicate, Rename, Delete, and the next run's folder and group.
+    - Picking a model keeps the shown one and puts the picked one in the dock, then expands its layer group.
+    - New starts at the defaults, with its output folder `<project>/runs/<name>`, or none when the project is not
+      saved. Duplicate copies the shown model, with its output folder a sibling named after the copy. Both keep a
+      second model out of the first one's folder and group.
+    - From the second model on, every model's name is fixed. A named model's group is its name, whatever its folder
+      says.
+    - Rename retitles the group. Delete removes the model from the list only; files and layers stay.
+  - Run registers the run folder under its model. The Results page's Compare list shows every run of every model, as
+    `model / run`, with "not portable" for a run folder outside the project folder.
+  - Scenarios become models (decision 2):
+    - The Model box's "Save as scenario" row is hidden.
+    - "Open scenario" becomes "Add as model", which adds the chosen scenario file as a named model. Nothing is
+      converted silently.
+    - The two methods stay for the old scripts.
+- **FILES**:
+  - New: `project_index.py` (no Qt) and `models_bar.py`.
+  - Changed: `model_store.py` (the index, the bar's actions, the readable copy), `layer_groups.py` (`set_naming`,
+    `model_name`, `model_of_run`), `model_bar.py` (the scenario rows), `dock.py` (the bar's place, the run's
+    registration) and `results_links.py` (the runs by model).
+
+## Phase 2: what was built and tested (2026-11-24)
+
+**Built.**
+
+- `project_index.py`, with no Qt:
+  - It holds the index: format `wadi2d-project` 1, every model with its name, a `named` flag, its type, output folder,
+    runs and document, and the current model.
+  - The migration from a format-8 entry.
+  - The names and their rules: unique; from the second model on every name is fixed.
+  - Rename, remove (the last model stays), the runs of every model with a flag for those outside the project folder,
+    and the readable copy's path.
+  - Every path in it follows phase 1's rule, relative to the `.qgz` folder.
+- `model_store.py`:
+  - The entry is the index, rewritten when anything in it changes, and always when the project is saved. On every save
+    the readable copy `<project>.wadi2d.json` is written beside the `.qgz`.
+  - Pick, New, Duplicate, Rename, Delete and Add as model. `add_document` adds any model document, a run's
+    `model.wadi2d.json` among them.
+  - Run registers its folder under the model in the dock.
+- `models_bar.py`: the Models bar over the dock's pages, so it shows on the start page, the model and the results. It
+  holds the list, a name field and the four buttons. **Under them, the next run's folder and layer group, said before
+  Run is pressed** (the coordinator's item).
+- `layer_groups.py`: `set_naming`. A named model's layer group is its name, and so are its runs' results groups,
+  whatever the Run section's output folder says. That fixes his case: a 2D run in "Wadi2D - Hybrid2D". With no named
+  model (format 8, a new project, one model) the group follows the output folder as before.
+- `model_bar.py`: "Save as scenario" hidden, and "Open scenario" made "Add as model" (decision 2). A format-8 project
+  with scenario files in its model's folder says they can be added.
+- `results_links.py`: the Compare list shows `model / run` for every run of every model, with "(outside the project
+  folder: not portable)" for a run folder outside the project folder (decision 3).
+
+**Tests.**
+
+- `tests/plugin/test_project_index.py`, 6 of 6: the migration, the names, rename and delete, relative after a move,
+  the newer format refused, the copy's path.
+- Plugin suite: 784 passed (`logs/phase2_plugin.log`), `groups_qgis.py` on QGIS among them.
+- Real dock, `dock_models.py`, QGIS 3.44.8, 42 of 42 (`logs/dock_models.txt`):
+  - Bidah in a throwaway project folder:
+    - One model named after its folder; the bar says "Its next run: folder ...\runs\2D, layer group "Wadi2D - 2D"",
+      and the run lands there.
+    - Duplicate "2D fine" gets its own folder `runs\2D fine` and its own group. Its 10 m run lands in it, and the first
+      group holds only its own run.
+    - His case: with model "2D fine" in the dock and Run's folder set to `runs\2D`, the group stays "Wadi2D - 2D fine".
+    - Picking a model brings back its cell size and folder and expands its group.
+    - New, Rename and Delete work, and the folders are untouched.
+    - The Results page lists "2D / 2D" and "2D fine / 2D fine".
+    - On saving, the readable copy lists both models with runs `./runs/2D` and `./runs/2D fine`. Cleared and read
+      again, both models are back with the current one in the dock.
+    - A format-8 project with a scenario file: one model named after its folder, the file offered, and Add as model
+      gives two models.
+  - **W106's four Block 2 models in one project index**, from `runs/{2D,Lumped,HybridLumped,Hybrid2D}/model.wadi2d.json`,
+    read only, nothing run:
+    - Each was added as a named model with its run, and picked in turn with its type and its folder.
+    - Their runs are flagged outside the project folder.
+    - Saved, cleared and read again, all four come back.
+    - Nothing in W106 was written: the files' modification times were compared before and after.
+    - Words on the way: Lumped's document says "4b. Area reduction, grid.curve: no choice "Curve"". That is W106's
+      own document of format 7 restored on this dock; it is not new to W111.
+
+**Not done or not tested in phase 2.**
+
+- The four W106 models were not run or mapped from the index. Their output folders are W106's run folders, so a run
+  from them would write into W106, which this check must not do.
+- Delete asks for no confirmation; it removes only the list entry and says so.
+- Expanding a picked model's group does not collapse the others.

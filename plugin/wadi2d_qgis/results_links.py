@@ -10,6 +10,7 @@ pins with the project and draws. The chart a row opens is the Result lines panel
 from __future__ import annotations
 
 import json
+import os
 import tempfile
 from pathlib import Path
 
@@ -31,6 +32,7 @@ PINS = "pinned/{model}"
 RESULTS_FILE = "results.h5"
 COLOURS = ("#1a5f9a", "#c8560a", "#2e7d32", "#7b1fa2", "#b71c1c", "#00838f", "#5d4037", "#455a64")
 EXPORT_NAME = "compare_runs.xlsx"
+NOT_PORTABLE = " (outside the project folder: not portable)"
 
 
 def run_job(run: Path) -> dict | None:
@@ -96,12 +98,22 @@ class ResultsLinks(QObject):
         self.page.plot.show_view(None)
         self.page.export_button.setEnabled(False)
         self.page.runs.clear()
+        owners = {os.path.normcase(str(run)): (model, portable) for model, run, portable in self.dock.model.index_runs()}
+        offered = set()
         for folder in sibling_runs(self.run):
-            self._offer(folder, folder == self.run)
+            self._offer(folder, folder == self.run, owners.get(os.path.normcase(str(folder))))
+            offered.add(os.path.normcase(str(folder)))
+        for model, run, portable in self.dock.model.index_runs():  # every run of every model of the project (W111)
+            if os.path.normcase(str(run)) not in offered and is_run(run):
+                self._offer(run, False, (model, portable))
+                offered.add(os.path.normcase(str(run)))
         self._read(self.run, self._listed)
 
-    def _offer(self, folder: Path, checked: bool) -> None:
-        item = QListWidgetItem(folder.name)
+    def _offer(self, folder: Path, checked: bool, owner: tuple[str, bool] | None = None) -> None:
+        """A run in the list: ``model / run`` when the project index knows its model, flagged when it lies outside
+        the project folder (W111)."""
+        label = folder.name if owner is None else f"{owner[0]} / {folder.name}{'' if owner[1] else NOT_PORTABLE}"
+        item = QListWidgetItem(label)
         item.setData(Qt.UserRole, str(folder))
         item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
         item.setCheckState(Qt.Checked if checked else Qt.Unchecked)
