@@ -52,6 +52,7 @@ NO_NEW_FOLDER = "Choose its output folder in Run: the project is not saved, so i
 DELETED = "Model {name} left the project's list; its run folders and its layer group are kept as they were."
 RENAMED = "Model {old} is now {new}; its runs and its output folder stay where they are."
 OFFER = "Scenario files of this model's folder can join the project as models: Add as model, in the Model box."
+BUSY = "A run is going: switch, make or delete models when it ends, so its results land in the model that ran it."
 COPY_FAILED = "The project's readable copy of its models could not be written: {problem}"
 NO_IMPORT_FOLDER = (
     "Choose the output folder in Run first: the job's lines and polygons are written there, beside the model."
@@ -278,6 +279,9 @@ class ModelLinks(QObject):
         """The model ``name`` into the dock; the one shown is kept first. Its layer group opens."""
         if not self.ready or self.index is None or not name or name == self.index["current"]:
             return []
+        if self._busy():
+            self.models.show_models(project_index.names(self.index), self.index["current"])
+            return []
         target = project_index.find(self.index, name)
         if target is None:
             return []
@@ -304,7 +308,7 @@ class ModelLinks(QObject):
 
     def new_model(self, name: str = "") -> str | None:
         """A model with every section at its defaults, its runs in a folder of its own under the project's runs."""
-        if not self.ready or self.index is None or self._pristine is None:
+        if not self.ready or self.index is None or self._pristine is None or self._busy():
             return None
         self.keep()
         wanted = project_index.unique(self.index, name or f"Model {len(self.index['models']) + 1}")
@@ -315,7 +319,7 @@ class ModelLinks(QObject):
 
     def duplicate(self, name: str = "") -> str | None:
         """A copy of the model shown, its runs in a folder of its own beside the original's."""
-        if not self.ready or self.index is None:
+        if not self.ready or self.index is None or self._busy():
             return None
         self.keep()
         shown = project_index.current(self.index)
@@ -351,7 +355,7 @@ class ModelLinks(QObject):
 
     def delete(self) -> str | None:
         """The model shown leaves the list; the first other one comes into the dock. Nothing on disk is touched."""
-        if not self.ready or self.index is None:
+        if not self.ready or self.index is None or self._busy():
             return None
         gone = self.index["current"]
         try:
@@ -374,7 +378,7 @@ class ModelLinks(QObject):
     def add_document(self, path: str | Path | None, name: str = "", runs: list[str] | None = None) -> str | None:
         """Any model document (a scenario, a run's ``model.wadi2d.json``) joins the project as a named model, with
         ``runs`` as its runs, and comes into the dock."""
-        if not self.ready or self.index is None or not path:
+        if not self.ready or self.index is None or not path or self._busy():
             return None
         try:
             doc = model_doc.read_doc(path)
@@ -385,6 +389,13 @@ class ModelLinks(QObject):
         model = project_index.add(self.index, doc, name or Path(path).parent.name, [str(run) for run in runs or []])
         self.pick(model["name"])
         return model["name"]
+
+    def _busy(self) -> bool:
+        """A run going in the dock: the model in it stays until the run ends (its results go to its group)."""
+        if getattr(self.dock, "run", None) is not None:
+            self.models.say(BUSY)
+            return True
+        return False
 
     def register_run(self, run_folder: Path | str) -> None:
         """A run pressed: its folder joins the runs of the model in the dock."""

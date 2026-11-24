@@ -72,6 +72,22 @@ def _skipped(path: Path, root: Path, dropped: set[str], with_results: bool, out:
     return path.name == RESULTS and not with_results
 
 
+def find_runs(root: Path | str) -> list[Path]:
+    """Every run folder under the project folder (a folder holding ``progress.jsonl``), caches aside, by path: a
+    project of format 8 registers none, and its runs must be listed all the same, not zipped unseen."""
+    found = []
+    for folder, subfolders, names in os.walk(root):
+        here = Path(folder)
+        subfolders[:] = sorted(name for name in subfolders if not _a_cache(here, name))
+        if PROGRESS in names:
+            found.append(here)
+    return sorted(found)
+
+
+def size_of(files: list[Path]) -> int:
+    return sum(path.stat().st_size for path in files)
+
+
 def plan(root: Path | str, dropped: list[Path], with_results: bool, out: Path | str) -> list[Path]:
     """The files that go into the zip, by path, in a stable order."""
     base, target = Path(root), Path(out)

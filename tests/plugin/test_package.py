@@ -75,3 +75,14 @@ def test_paths_outside_are_listed_once_from_the_models_and_the_runs_jobs(tmp_pat
     assert copy == root / "external" / "cn.tif" and copy.is_file() and (root / "external" / "cn.tif.aux.xml").is_file()
     again = package.copy_in([str(away)], root)
     assert Path(again[str(away)]).name == "cn_2.tif", "a name taken by an earlier copy gets a number"
+
+
+def test_every_run_folder_under_the_project_is_found_so_none_is_zipped_unseen(tmp_path):
+    root = _project(tmp_path)
+    _touch(root / "old runs" / "first" / "progress.jsonl")
+    _touch(root / "runs" / "wadi2d_cache" / "x" / "progress.jsonl")  # a cache holds no run
+    found = package.find_runs(root)
+    assert found == sorted([root / "old runs" / "first", root / "runs" / "2D", root / "runs" / "Lumped"])
+    files = package.plan(root, [root / "old runs" / "first"], False, tmp_path / "p.zip")
+    assert not any("old runs" in str(f) for f in files)
+    assert package.size_of(files) == sum(f.stat().st_size for f in files)

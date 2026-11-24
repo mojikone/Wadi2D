@@ -46,7 +46,7 @@ def scenario(h):
     dock.model_bar.open_button.click()
     yield lambda: True
     said = dock.model_bar.message.text()
-    h.check("the scenario opens with everything restored", "Scenario first is in the dock" in said and "Could not be restored" not in said, said)
+    h.check("the scenario file joins as a model with everything restored", "Model first is in the dock" in dock.models_bar.message.text() and "Could not be restored" not in dock.models_bar.message.text(), dock.models_bar.message.text())
 
     h.log("=== 3 the engine draws the moved run's maps at the pixel (it reads config.resolved.json and the DEM)")
     panel = dock.panel

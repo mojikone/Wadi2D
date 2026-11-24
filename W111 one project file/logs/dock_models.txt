@@ -7,57 +7,58 @@
     5.4 PASS the unnamed model follows its folder ['2D']
     5.4 PASS the bar says where the next run goes Its next run: folder C:\Users\mojtaba\AppData\Local\Temp\claude\0411bb1eda7ca588\563cf3f8-070b-42eb-82ea-489205b14695\scratchpad\w111_dock\w111_models\Two models\runs\2D, layer group “Wadi2D – 2D”.
     5.5 dock says: Starting...
-    8.1 dock says: 1 pits hold 219 m3 of dead storage, see terrain_checks.gpkg. A hole of the terrain model stands like this, and deep water on a sliver of a cell can set the time step of the whole run: look at the ground there, and tick Fill pits (terrain.fill_pits) if they are not real
-    8.6 dock says: water stood 3.2 m deep against the domain edge at (432636, 2727270), in 400 m2 of edge cells and no more: cells on the outline whose ground falls outward, past a divide, hold their own rain against the wall; little water, but the outline there runs beyond the catchment
-    8.9 PASS run 1 finished 
-    8.9 PASS its results in the group Wadi2D – 2D 
-    8.9 PASS the run is the model's ['C:\\Users\\mojtaba\\AppData\\Local\\Temp\\claude\\0411bb1eda7ca588\\563cf3f8-070b-42eb-82ea-489205b14695\\scratchpad\\w111_dock\\w111_models\\Two models\\runs\\2D']
-    8.9 === 2 Duplicate: a second model with its own folder and group; his case, a folder left from another model
-    9.0 PASS two models, the copy shown (['2D', '2D fine'], '2D fine')
-    9.0 PASS the copy's runs go to a folder of its own C:\Users\mojtaba\AppData\Local\Temp\claude\0411bb1eda7ca588\563cf3f8-070b-42eb-82ea-489205b14695\scratchpad\w111_dock\w111_models\Two models\runs\2D fine
-    9.0 PASS the bar names its group Its next run: folder C:\Users\mojtaba\AppData\Local\Temp\claude\0411bb1eda7ca588\563cf3f8-070b-42eb-82ea-489205b14695\scratchpad\w111_dock\w111_models\Two models\runs\2D fine, layer group “Wadi2D – 2D fine”.
-    9.1 dock says: Starting...
-   12.6 dock says: 2 pits hold 384 m3 of dead storage, see terrain_checks.gpkg. A hole of the terrain model stands like this, and deep water on a sliver of a cell can set the time step of the whole run: look at the ground there, and tick Fill pits (terrain.fill_pits) if they are not real
-   15.2 dock says: water stood 3.2 m deep against the domain edge at (432611, 2727285), in 100 m2 of edge cells and no more: cells on the outline whose ground falls outward, past a divide, hold their own rain against the wall; little water, but the outline there runs beyond the catchment
-   15.9 PASS run 2 finished 
-   15.9 PASS its results in the group Wadi2D – 2D fine 
-   15.9 PASS the first model's group keeps only its own run ['Results – 2D', 'Inputs']
-   15.9 PASS a named model's group is its name, whatever the folder says ('2D fine', 'Its next run: folder C:\\Users\\mojtaba\\AppData\\Local\\Temp\\claude\\0411bb1eda7ca588\\563cf3f8-070b-42eb-82ea-489205b14695\\scratchpad\\w111_dock\\w111_models\\Two models\\runs\\2D_2, layer group “Wadi2D – 2D fine”.')
-   15.9 === 3 picking a model puts it in the dock and opens its group
-   16.0 PASS model 2D back: 20 m and its folder (20.0, 'C:\\Users\\mojtaba\\AppData\\Local\\Temp\\claude\\0411bb1eda7ca588\\563cf3f8-070b-42eb-82ea-489205b14695\\scratchpad\\w111_dock\\w111_models\\Two models\\runs\\2D')
-   16.0 PASS its group expanded 
-   16.0 PASS nothing lost on the way Model 2D is in the dock.
-   16.0 PASS model 2D fine back: 10 m 10.0
-   16.0 === 4 New, Rename, Delete
-   16.1 PASS New: a model at the defaults with a runs folder of its own ('Spare', 'C:\\Users\\mojtaba\\AppData\\Local\\Temp\\claude\\0411bb1eda7ca588\\563cf3f8-070b-42eb-82ea-489205b14695\\scratchpad\\w111_dock\\w111_models\\Two models\\runs\\Spare', 'Model Spare is in the dock. Its runs go to C:\\Users\\mojtaba\\AppData\\Local\\T
-   16.1 PASS Rename ['2D', '2D fine', 'Spare two']
-   16.1 PASS Delete leaves two, the first in the dock (['2D', '2D fine'], "Model Spare two left the project's list; its run folders and its layer group are kept as they were. Model 2D is in the dock.")
-   16.1 PASS its folders untouched 
-   16.1 === 5 the Results page lists the runs by model
-   16.1 PASS runs by model ['2D / 2D', '2D fine / 2D fine']
-   16.1 === 6 saved, the readable copy beside it, reopened
-   16.2 PASS project saved 
-   16.2 PASS the readable copy lists both models and their runs relative [('2D', ['./runs/2D']), ('2D fine', ['./runs/2D fine'])]
-   17.0 PASS project read again 
-   17.0 PASS both models back, the current one in the dock (['2D', '2D fine'], '2D', 20.0)
-   17.0 === 7 a project of format 8 and its scenario file: one model, the file offered as a model
-   17.1 PASS an old project saved 
-   17.3 PASS format 8: one model named after its folder ['old']
-   17.3 PASS the scenario file offered The model was restored from the QGIS project. Could not be restored: 1. Terrain, domain: layer "domain" (C:/Users/mojtaba/AppData/Local/Temp/claude/0411bb1eda7ca588/563cf3f8-070b-42eb-82ea-489205b14695/scratchpad/w111_dock/w111_models/Two models/data/domain.ge
-   17.5 PASS Add as model: two models ['old', 'wide']
-   17.5 === 8 W106's four Block 2 models in one project index (read only)
-   18.2 2D: Model 2D is in the dock. On the way: layer "GGC_2_MERGE_HDSM (0.5 m)" added to the project from D:/Mojtaba/Renardet/2224 WS11/Batinah/Block 2/Hydrology/Terrain/GGC_2_MERGE_HDSM.tif; layer "Domain aligned to the catchments, 1,398.25 km2" added to the project from D:/Mojtaba/Renardet/Wadi2D/W106 Block
-   19.0 Lumped: Model Lumped is in the dock. Could not be restored: 4b. Area reduction, grid.curve: no choice "Curve".
-   20.0 Hybrid Lumped: Model Hybrid Lumped is in the dock. On the way: layer "Basin points, HAT-J4" added to the project from D:\Mojtaba\Renardet\Wadi2D\W106 Block 2 from the dock, gaps fixed\inputs\basin_points_hat_j4.gpkg.
-   21.1 Hybrid 2D: Model Hybrid 2D is in the dock.
-   22.7 PASS the four models listed ['2D', 'Lumped', 'Hybrid Lumped', 'Hybrid 2D']
-   22.7 PASS 2D: its type and its folder ('2d', 'D:\\Mojtaba\\Renardet\\Wadi2D\\W106 Block 2 from the dock, gaps fixed\\runs\\2D')
-   24.1 PASS Lumped: its type and its folder ('lumped', 'D:\\Mojtaba\\Renardet\\Wadi2D\\W106 Block 2 from the dock, gaps fixed\\runs\\Lumped')
-   25.8 PASS Hybrid Lumped: its type and its folder ('hybrid_lumped', 'D:\\Mojtaba\\Renardet\\Wadi2D\\W106 Block 2 from the dock, gaps fixed\\runs\\HybridLumped')
-   27.8 PASS Hybrid 2D: its type and its folder ('hybrid_2d', 'D:\\Mojtaba\\Renardet\\Wadi2D\\W106 Block 2 from the dock, gaps fixed\\runs\\Hybrid2D')
-   27.8 PASS each run listed under its model, flagged outside the project [('2D', WindowsPath('D:/Mojtaba/Renardet/Wadi2D/W106 Block 2 from the dock, gaps fixed/runs/2D'), False), ('Lumped', WindowsPath('D:/Mojtaba/Renardet/Wadi2D/W106 Block 2 from the dock, gaps fixed/runs/Lumped'), False), ('Hybrid Lumped', WindowsPath('D:/Mojtaba
-   27.9 PASS four models saved 
-   30.8 PASS the four come back from the .qgz ['2D', 'Lumped', 'Hybrid Lumped', 'Hybrid 2D']
-   30.8 PASS nothing in W106 was written 
-   30.8 SUMMARY 42 passed, 0 failed 
-   30.8 DONE
+    7.5 dock says: a stream draining 0.74 km2 beyond the edge enters the domain at (439021, 2725700) with no inflow line or point there: its water never reaches the model; draw the domain over its catchment or give it a flow line
+    8.0 dock says: 1 pits hold 219 m3 of dead storage, see terrain_checks.gpkg. A hole of the terrain model stands like this, and deep water on a sliver of a cell can set the time step of the whole run: look at the ground there, and tick Fill pits (terrain.fill_pits) if they are not real
+    8.6 PASS run 1 finished 
+    8.6 PASS its results in the group Wadi2D – 2D 
+    8.6 PASS the run is the model's ['C:\\Users\\mojtaba\\AppData\\Local\\Temp\\claude\\0411bb1eda7ca588\\563cf3f8-070b-42eb-82ea-489205b14695\\scratchpad\\w111_dock\\w111_models\\Two models\\runs\\2D']
+    8.6 === 2 Duplicate: a second model with its own folder and group; his case, a folder left from another model
+    8.6 PASS two models, the copy shown (['2D', '2D fine'], '2D fine')
+    8.6 PASS the copy's runs go to a folder of its own C:\Users\mojtaba\AppData\Local\Temp\claude\0411bb1eda7ca588\563cf3f8-070b-42eb-82ea-489205b14695\scratchpad\w111_dock\w111_models\Two models\runs\2D fine
+    8.6 PASS the bar names its group Its next run: folder C:\Users\mojtaba\AppData\Local\Temp\claude\0411bb1eda7ca588\563cf3f8-070b-42eb-82ea-489205b14695\scratchpad\w111_dock\w111_models\Two models\runs\2D fine, layer group “Wadi2D – 2D fine”.
+    8.7 dock says: Starting...
+   12.3 dock says: 2 pits hold 384 m3 of dead storage, see terrain_checks.gpkg. A hole of the terrain model stands like this, and deep water on a sliver of a cell can set the time step of the whole run: look at the ground there, and tick Fill pits (terrain.fill_pits) if they are not real
+   13.8 dock says: water stood 3.2 m deep against the domain edge at (432611, 2727285), in 100 m2 of edge cells and no more: cells on the outline whose ground falls outward, past a divide, hold their own rain against the wall; little water, but the outline there runs beyond the catchment
+   14.0 PASS run 2 finished 
+   14.0 PASS its results in the group Wadi2D – 2D fine 
+   14.0 PASS the first model's group keeps only its own run ['Results – 2D', 'Inputs']
+   14.0 PASS a named model's group is its name, whatever the folder says ('2D fine', 'Its next run: folder C:\\Users\\mojtaba\\AppData\\Local\\Temp\\claude\\0411bb1eda7ca588\\563cf3f8-070b-42eb-82ea-489205b14695\\scratchpad\\w111_dock\\w111_models\\Two models\\runs\\2D_2, layer group “Wadi2D – 2D fine”.')
+   14.0 === 3 picking a model puts it in the dock and opens its group
+   14.1 PASS model 2D back: 20 m and its folder (20.0, 'C:\\Users\\mojtaba\\AppData\\Local\\Temp\\claude\\0411bb1eda7ca588\\563cf3f8-070b-42eb-82ea-489205b14695\\scratchpad\\w111_dock\\w111_models\\Two models\\runs\\2D')
+   14.1 PASS its group expanded 
+   14.1 PASS nothing lost on the way Model 2D is in the dock.
+   14.2 PASS model 2D fine back: 10 m 10.0
+   14.2 === 4 New, Rename, Delete
+   14.2 PASS New: a model at the defaults with a runs folder of its own ('Spare', 'C:\\Users\\mojtaba\\AppData\\Local\\Temp\\claude\\0411bb1eda7ca588\\563cf3f8-070b-42eb-82ea-489205b14695\\scratchpad\\w111_dock\\w111_models\\Two models\\runs\\Spare', 'Model Spare is in the dock. Its runs go to C:\\Users\\mojtaba\\AppData\\Local\\T
+   14.2 PASS Rename ['2D', '2D fine', 'Spare two']
+   14.2 PASS Delete leaves two, the first in the dock (['2D', '2D fine'], "Model Spare two left the project's list; its run folders and its layer group are kept as they were. Model 2D is in the dock.")
+   14.2 PASS its folders untouched 
+   14.2 === 5 the Results page lists the runs by model
+   14.2 PASS runs by model ['2D / 2D', '2D fine / 2D fine']
+   14.2 === 6 saved, the readable copy beside it, reopened
+   14.3 PASS project saved 
+   14.3 PASS the readable copy lists both models and their runs relative [('2D', ['./runs/2D']), ('2D fine', ['./runs/2D fine'])]
+   15.2 PASS project read again 
+   15.2 PASS both models back, the current one in the dock (['2D', '2D fine'], '2D', 20.0)
+   15.2 === 7 a project of format 8 and its scenario file: one model, the file offered as a model
+   15.3 PASS an old project saved 
+   15.5 PASS format 8: one model named after its folder ['old']
+   15.5 PASS an unnamed migrated model: its group still follows its folder Its next run: folder C:\Users\mojtaba\AppData\Local\Temp\claude\0411bb1eda7ca588\563cf3f8-070b-42eb-82ea-489205b14695\scratchpad\w111_dock\w111_models\Two models\runs\old, layer group “Wadi2D – old”.
+   15.5 PASS the scenario file offered The model was restored from the QGIS project. Could not be restored: 1. Terrain, domain: layer "domain" (C:/Users/mojtaba/AppData/Local/Temp/claude/0411bb1eda7ca588/563cf3f8-070b-42eb-82ea-489205b14695/scratchpad/w111_dock/w111_models/Two models/data/domain.ge
+   15.6 PASS Add as model: two models ['old', 'wide']
+   15.6 === 8 W106's four Block 2 models in one project index (read only)
+   16.4 2D: Model 2D is in the dock. On the way: layer "GGC_2_MERGE_HDSM (0.5 m)" added to the project from D:/Mojtaba/Renardet/2224 WS11/Batinah/Block 2/Hydrology/Terrain/GGC_2_MERGE_HDSM.tif; layer "Domain aligned to the catchments, 1,398.25 km2" added to the project from D:/Mojtaba/Renardet/Wadi2D/W106 Block
+   17.2 Lumped: Model Lumped is in the dock. Could not be restored: 4b. Area reduction, grid.curve: no choice "Curve".
+   18.2 Hybrid Lumped: Model Hybrid Lumped is in the dock. On the way: layer "Basin points, HAT-J4" added to the project from D:\Mojtaba\Renardet\Wadi2D\W106 Block 2 from the dock, gaps fixed\inputs\basin_points_hat_j4.gpkg.
+   19.2 Hybrid 2D: Model Hybrid 2D is in the dock.
+   20.8 PASS the four models listed ['2D', 'Lumped', 'Hybrid Lumped', 'Hybrid 2D']
+   20.8 PASS 2D: its type and its folder ('2d', 'D:\\Mojtaba\\Renardet\\Wadi2D\\W106 Block 2 from the dock, gaps fixed\\runs\\2D')
+   22.0 PASS Lumped: its type and its folder ('lumped', 'D:\\Mojtaba\\Renardet\\Wadi2D\\W106 Block 2 from the dock, gaps fixed\\runs\\Lumped')
+   23.4 PASS Hybrid Lumped: its type and its folder ('hybrid_lumped', 'D:\\Mojtaba\\Renardet\\Wadi2D\\W106 Block 2 from the dock, gaps fixed\\runs\\HybridLumped')
+   24.9 PASS Hybrid 2D: its type and its folder ('hybrid_2d', 'D:\\Mojtaba\\Renardet\\Wadi2D\\W106 Block 2 from the dock, gaps fixed\\runs\\Hybrid2D')
+   24.9 PASS each run listed under its model, flagged outside the project [('2D', WindowsPath('D:/Mojtaba/Renardet/Wadi2D/W106 Block 2 from the dock, gaps fixed/runs/2D'), False), ('Lumped', WindowsPath('D:/Mojtaba/Renardet/Wadi2D/W106 Block 2 from the dock, gaps fixed/runs/Lumped'), False), ('Hybrid Lumped', WindowsPath('D:/Mojtaba
+   25.0 PASS four models saved 
+   27.7 PASS the four come back from the .qgz ['2D', 'Lumped', 'Hybrid Lumped', 'Hybrid 2D']
+   27.7 PASS nothing in W106 was written 
+   27.7 SUMMARY 43 passed, 0 failed 
+   27.7 DONE

@@ -100,6 +100,7 @@ def scenario(h):
     dock.model.keep()
     entry, _found = project.readEntry(ENTRY_SCOPE, ENTRY_KEY, "")
     doc = json.loads(entry)
+    doc = doc["models"][0]["doc"] if "models" in doc else doc  # the project index since phase 2
     h.check("the project's copy relative to the .qgz", doc["sections"]["terrain"]["widgets"]["dem"]["source"] == "./data/dem.tif", doc["sections"]["terrain"]["widgets"]["dem"]["source"])
     h.check("the project's copy names the output folder relative", doc["sections"]["run"]["widgets"]["folder"] == "./runs/bidah", doc["sections"]["run"]["widgets"]["folder"])
     h.check("project saved again", project.write(str(qgz)))

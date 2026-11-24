@@ -240,8 +240,14 @@ model. So:
   holds the list, a name field and the four buttons. **Under them, the next run's folder and layer group, said before
   Run is pressed** (the coordinator's item).
 - `layer_groups.py`: `set_naming`. A named model's layer group is its name, and so are its runs' results groups,
-  whatever the Run section's output folder says. That fixes his case: a 2D run in "Wadi2D - Hybrid2D". With no named
-  model (format 8, a new project, one model) the group follows the output folder as before.
+  whatever the Run section's output folder says. With no named model (format 8, a new project, one model) the group
+  follows the output folder as before. **This fixes his case only once his models are named.** His W106 project
+  opens as one unnamed model, whose group still follows Run's folder ("Wadi2D - Hybrid2D" while it reads
+  `runs\Hybrid2D`), until he renames it or makes a second model. The bar names that group before Run either way. For
+  his decision: name the migrated model at once, after its folder, so it no longer drifts.
+- `model_store.py`, after the advisor's review: while a run is going, Pick, New, Duplicate, Delete and Add as model are
+  refused in words, so a run's results land in the model that ran it. Generate basin, Suggest and the other engine
+  actions are not guarded; switching during one of them is untested.
 - `model_bar.py`: "Save as scenario" hidden, and "Open scenario" made "Add as model" (decision 2). A format-8 project
   with scenario files in its model's folder says they can be added.
 - `results_links.py`: the Compare list shows `model / run` for every run of every model, with "(outside the project
@@ -271,7 +277,11 @@ model. So:
     - Each was added as a named model with its run, and picked in turn with its type and its folder.
     - Their runs are flagged outside the project folder.
     - Saved, cleared and read again, all four come back.
-    - Nothing in W106 was written: the files' modification times were compared before and after.
+    - Nothing in W106 was written by this check. The script compared the top-level files of the four run folders
+      before and after. Afterwards every file under the whole W106 folder was listed by its write time, read only: in
+      and after the check's window (04:48:11 to 04:48:42) the only files written were under `runs\Hybrid2D_5` (its
+      `progress.jsonl` and pixel rasters, 04:56 to 04:57). That is his own run, folder made at 04:21, before the
+      check, in his open QGIS. No `-wal`, `-shm` or `.aux.xml` file under W106 bears a time in the window.
     - Words on the way: Lumped's document says "4b. Area reduction, grid.curve: no choice "Curve"". That is W106's
       own document of format 7 restored on this dock; it is not new to W111.
 
@@ -284,6 +294,21 @@ model. So:
 - W99's two save-and-reopen dock scripts (`dock_model_saved_a.py`/`_b.py`) could not be used as a regression. Part A
   stops at `StormSection.design_depth`, a widget W101 removed, so it is stale on the base too. Part B depends on part
   A's files.
+
+**Every W111 dock check rerun at the final code (after the advisor's review; logs replaced):**
+
+- Phase 1, `dock_portable_a.py` 14 of 14 and `dock_portable_b.py` 16 of 16. Both were updated for the index: part A
+  reads the model from the index, and in part B the scenario file now joins as a model.
+- `dock_models.py`, 43 of 43, now also checking that a migrated unnamed model's group follows its folder.
+- `dock_models_moved.py`, 14 of 14 (`logs/dock_models_moved.txt`), new:
+  - `Two models` was moved (the old path gone) and opened in a second QGIS. Both models are back, with both runs at the
+    moved place and inside the project. "2D fine" comes up with its moved folder and DEM, and the engine draws its
+    run: 12,979 wet pixels.
+  - A dock filled before the project is saved holds absolute paths. Saved, its entry and readable copy say
+    `./data/dem.tif`.
+  - After Save As into a subfolder, both name the DEM absolute (now outside the new folder) and agree. The entry
+    follows the project folder on Save As.
+- `dock_package_a.py` 18 of 18 and `dock_package_b.py` 11 of 11.
 
 ## Phase 3, Package project: [PRESERVE-CHECK], what was built and tested (2026-11-24)
 
@@ -303,6 +328,9 @@ model. So:
   - Left out: `results.h5` unless ticked, checkpoints, `wadi2d_cache`, a run folder's own `cache`, runs not chosen, and
     the zip itself.
 - **FILES**: new `package.py` (no Qt) and `package_links.py`; `model_bar.py` (the box) and `dock.py` (its links).
+- After the advisor's review: every run folder under the project folder that no model lists (a migrated project lists
+  none) is shown as "<path> (not in a model)" and is left out unless ticked, so a run nobody chose does not go in
+  unseen. Package says the number of files and the size before it zips.
 
 **Tests.**
 

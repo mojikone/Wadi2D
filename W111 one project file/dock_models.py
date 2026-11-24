@@ -179,6 +179,7 @@ def scenario(h):
     project.read(str(old_qgz))
     yield lambda: True
     h.check("format 8: one model named after its folder", names() == ["old"], names())
+    h.check("an unnamed migrated model: its group still follows its folder", "Wadi2D – old" in bar.target.text(), bar.target.text())
     h.check("the scenario file offered", "Add as model" in dock.model_bar.message.text(), dock.model_bar.message.text())
     dock.model_bar.open_button.click()
     yield lambda: True

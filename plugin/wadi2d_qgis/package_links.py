@@ -37,13 +37,14 @@ WITHOUT = "Package without them"
 NOT_SAVED = "Save the project first: the package takes the .qgz as it is on disk."
 UNSAVED = "The project holds changes not saved: save it first, as the package takes the .qgz as it is on disk."
 OUTSIDE = (
-    "{count} outside the project folder would not travel in the zip: {shown}. Copy them in to put copies "
+    "{count} outside the project folder and would not travel in the zip: {shown}. Copy them in to put copies "
     "in the project's external folder and point the project at them, or package without them."
 )
 COPIED = (
     "{count} copied into {folder}; the project's layers and the dock now name the copies. Runs made before keep the "
     "old paths in their own files. Save the project, then package it."
 )
+PLANNED = "Packaging {files} files, {size:.1f} MB..."
 DONE = "Packaged {files} files, {size:.1f} MB, into {zip}."
 STOPPED = "The packaging was stopped; no zip was left."
 RESULTS_TIP = "A run's results.h5 holds every saved map and series: the large part (11 GB on Block 2's 2D run)"
@@ -97,6 +98,7 @@ class PackageLinks(QObject):
         self.confirmed: list[str] | None = None
         self.task: QgsTask | None = None
         self.result: dict | None = None
+        self.planned = (0, 0)
         self._done = [0, 0]
         self._timer = QTimer(self)
         self._timer.setInterval(300)
@@ -111,17 +113,30 @@ class PackageLinks(QObject):
             self.dock.model_bar.setCollapsed(False)
 
     def list_runs(self) -> None:
+        """The runs of every model, ticked when inside the project folder; then every other run folder found under the
+        project folder, "not in a model" and not ticked: a run nobody chose does not go in unseen."""
         held = {self.box.runs.item(i).data(Qt.UserRole): self.box.runs.item(i).checkState() for i in range(self.box.runs.count())}
         self.box.runs.clear()
+        root = project_folder()
+        known = set()
         for model, run, portable in self.dock.model.index_runs():
             if not (run / PROGRESS_FILE).is_file():
                 continue
-            item = QListWidgetItem(f"{model} / {run.name}" + ("" if portable else " (outside the project folder)"))
-            item.setData(Qt.UserRole, str(run))
-            item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
-            item.setCheckState(held.get(str(run), Qt.Checked if portable else Qt.Unchecked))
-            self.box.runs.addItem(item)
-        root = project_folder()
+            self._item(f"{model} / {run.name}" + ("" if portable else " (outside the project folder)"), run, held, portable)
+            known.add(_file(str(run)))
+        for run in package.find_runs(root) if root else []:
+            if _file(str(run)) not in known:
+                self._item(f"{Path(run).relative_to(root).as_posix()} (not in a model)", run, held, False)
+        self._default_target(root)
+
+    def _item(self, label: str, run: Path, held: dict, ticked: bool) -> None:
+        item = QListWidgetItem(label)
+        item.setData(Qt.UserRole, str(run))
+        item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
+        item.setCheckState(held.get(str(run), Qt.Checked if ticked else Qt.Unchecked))
+        self.box.runs.addItem(item)
+
+    def _default_target(self, root: str) -> None:
         if root and not self.box.target.filePath():
             name = Path(QgsProject.instance().fileName()).stem or Path(root).name
             self.box.target.setFilePath(str(Path(root).parent / f"{name}.zip"))
@@ -162,6 +177,8 @@ class PackageLinks(QObject):
         if package.under(target, root) and not Path(target).suffix:
             self.say("The zip is a file, not a folder.")
             return
+        files = package.plan(root, dropped, self.box.with_results.isChecked(), target)
+        self.planned = (len(files), package.size_of(files))
         self._start(root, dropped, self.box.with_results.isChecked(), target)
 
     def _start(self, root: str, dropped: list[Path], with_results: bool, target: str) -> None:
@@ -180,7 +197,7 @@ class PackageLinks(QObject):
 
         self.task = QgsTask.fromFunction(PACKAGE, work)
         self.box.package_button.setEnabled(False)
-        self.say("Packaging...")
+        self.say(PLANNED.format(files=self.planned[0], size=self.planned[1] / 1e6))
         QgsApplication.taskManager().addTask(self.task)
         self._timer.start()
 
@@ -188,7 +205,7 @@ class PackageLinks(QObject):
         if self.result is None:
             done, total = self._done
             if total:
-                self.say(f"Packaging: {done} of {total} files...")
+                self.say(f"Packaging: {done} of {total} files, {self.planned[1] / 1e6:.1f} MB in all...")
             if self.task is not None and self.task.status() in (QgsTask.Terminated,):
                 self._finish()
             return
