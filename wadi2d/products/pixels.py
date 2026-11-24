@@ -237,11 +237,11 @@ class PixelMaxima:
         self.watched = self.xp.asarray(np.asarray(cells, np.int64))
         self.record: list = []
 
-    def _keep_record(self, corners, speeds, level, d) -> None:
+    def _keep_record(self, corners, speeds, level, d, h) -> None:
         if getattr(self, "watched", None) is None or self.watched.size == 0:
             return
         xp, at = self.xp, self.watched
-        held = xp.stack([*(c[at] for c in corners), *(c[at] for c in speeds), level[at], d[at]])
+        held = xp.stack([*(c[at] for c in corners), *(c[at] for c in speeds), level[at], d[at], h[at]])
         self.record.append(to_host(held))
 
     def _add(self, d, h, s, moment: bool, level, given) -> None:
@@ -250,15 +250,15 @@ class PixelMaxima:
         else:
             self._add_continuous(d, h, s, moment, level, given)
 
-    def _joins(self, level, d, wet) -> tuple[list, list]:
-        """The corner groups of the continuous surface (:func:`face_joins`, every path round a corner) and each
-        corner's lowest face its cells do not share (:func:`corner_sills`)."""
+    def _joins(self, level, h, wet) -> tuple[list, list]:
+        """The corner groups of the continuous surface (:func:`face_joins`, every path round a corner, on the cells'
+        mean depths ``h``) and each corner's lowest face its cells do not share (:func:`corner_sills`)."""
         near, rule = self.near, self.rule
         if self.flat:
             lx = ly = self.xp.zeros_like(wet)
         else:
-            lx = face_joins(near, level, d, wet, self.sill_x, 1, rule.link_margin, rule.link_ratio)
-            ly = face_joins(near, level, d, wet, self.sill_y, 0, rule.link_margin, rule.link_ratio)
+            lx = face_joins(near, level, h, wet, self.sill_x, 1, rule.link_margin, rule.link_ratio)
+            ly = face_joins(near, level, h, wet, self.sill_y, 0, rule.link_margin, rule.link_ratio)
         return corner_components(near, lx, ly), corner_sills(near, lx, ly, self.sill_x, self.sill_y)
 
     def _add_continuous(self, d, h, s, moment: bool, level, given) -> None:
@@ -272,7 +272,7 @@ class PixelMaxima:
         xp, rule, near = self.xp, self.rule, self.near
         wet = d > 0.0
         level = self.zmin + d if level is None else level
-        groups, sills = self._joins(level, d, wet)
+        groups, sills = self._joins(level, h, wet)
         s = s * (d > rule.depth_floor)
         weight = wet.astype(xp.float32)  # a dry cell's level, its lowest ground, is no water surface
         levels = weighted_corner_means(near, level, weight, groups)
@@ -296,7 +296,7 @@ class PixelMaxima:
             self.offset = offset
             moves = weighted_corner_means(near, offset, weight, groups)
             corners = capped_moves(levels, moves, sills, xp)
-        self._keep_record(corners, speeds, level, d)
+        self._keep_record(corners, speeds, level, d, h)
         for batch in self.batches:
             on = xp.nonzero(drawn[batch.first : batch.last])[0]
             if on.size == 0:

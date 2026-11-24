@@ -99,25 +99,30 @@ def face_links(near, level, depth, wet, sill, axis: int, margin: float, ratio: f
     return wet & other_wet & (submerged | (reaches & alike))
 
 
-def face_joins(near, level, depth, wet, sill, axis: int, margin: float, ratio: float):
+def face_joins(near, level, mean_depth, wet, sill, axis: int, margin: float, ratio: float):
     """Whether the cells either side of the west (axis 1) or north (axis 0) face of each cell share their corners
     on the continuous surface (W100): water passes the face, a wet cell's level standing above its ground (crest lines
     and walls included, so the surface is never carried over high ground), and the two are one body of water there.
 
     One body: both levels stand above the face (a pool, a submerged bank); or the water steps down the face between
-    depths alike (``ratio``), one flow down a slope steeper than the cells; or it spills into a dry cell, which then
+    mean depths alike (``ratio``), one flow down a slope steeper than the cells; or it spills into a dry cell, which then
     takes the water to where its ground rises through it. A step from water of another depth is a brink, a film
     over a bank into a channel or a pool over a crest, and both keep their own surface there: tried with the two
     joined and the levels weighted by depth (RAS Mapper's depth-weighted faces), the film's cell took the channel's
     level at its brink, plunged, and its fill lifted its other neighbour's surface by 17 cm on a flat bank top.
-    :func:`face_links` is W9's test, without the dry cell."""
+    :func:`face_links` is W9's test, without the dry cell.
+
+    Alike is judged on the mean depth, the water a cell holds, and not on its level over its lowest pixel (W110): a bank
+    cell holding a 4 mm film over a 1 m pit stood 1.05 m over its lowest pixel against a channel's 1.64 m, so its level
+    4.3 m above the channel's joined the channel's corners, and the fill tilted the channel cell 2.2 m across its width
+    with 0.7 m steps at its edges (Block 2, the W106 2D run)."""
     xp = near.xp
     dj, di = (0, -1) if axis == 1 else (-1, 0)
     face = sill + margin
-    other_level, other_depth, other_wet = near.at(level, dj, di), near.at(depth, dj, di), near.at(wet, dj, di)
+    other_level, other_mean, other_wet = near.at(level, dj, di), near.at(mean_depth, dj, di), near.at(wet, dj, di)
     passes = (wet & (level > face)) | (other_wet & (other_level > face))
     submerged = wet & other_wet & (xp.minimum(level, other_level) > face)
-    alike = xp.minimum(depth, other_depth) >= ratio * xp.maximum(depth, other_depth)
+    alike = xp.minimum(mean_depth, other_mean) >= ratio * xp.maximum(mean_depth, other_mean)
     return passes & (submerged | alike | ~wet | ~other_wet)
 
 

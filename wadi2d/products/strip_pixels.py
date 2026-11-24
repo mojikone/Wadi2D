@@ -393,10 +393,10 @@ class BlockStripMaxima(StripMaxima):
         a = self.xp.asarray
         self.join = (a(cell), a(inc_u), a(inc_v), a(ground), a(square), a(corner_u), a(corner_v))
 
-    def _meet_squares(self, label, total, node_speed, level, d):
+    def _meet_squares(self, label, total, node_speed, level, d, h):
         """At a node of a join face whose two sides the squares' rule joins (W100), the squares' own surface and
         speed there, for every cell sharing that node with the strip cell; so the strip and the squares meet in one
-        value. Also which cells water from the squares spills into."""
+        value. Also which cells water from the squares spills into. Alike on mean depths, as the squares (W110)."""
         if self.join is None or self.join_map is None:
             return total, node_speed, None
         from wadi2d.strips.pixels import _scatter_min
@@ -406,10 +406,11 @@ class BlockStripMaxima(StripMaxima):
         rec = xp.asarray(self.join_map)
         face = ground + rule.link_margin
         mine, theirs, my_level, their_level = d[cell], rec[9][square], level[cell], rec[8][square]
+        my_water, their_water = h[cell], rec[10][square]
         wet_a, wet_b = mine > 0.0, theirs > 0.0
         over = (wet_a & (my_level > face)) | (wet_b & (their_level > face))
         submerged = wet_a & wet_b & (xp.minimum(my_level, their_level) > face)
-        alike = xp.minimum(mine, theirs) >= rule.link_ratio * xp.maximum(mine, theirs)
+        alike = xp.minimum(my_water, their_water) >= rule.link_ratio * xp.maximum(my_water, their_water)
         passes = over & (submerged | alike | ~wet_a | ~wet_b)  # the squares' face_joins
         if not bool(passes.any()):
             return total, node_speed, None
@@ -506,7 +507,7 @@ class BlockStripMaxima(StripMaxima):
         face = self.sill + rule.link_margin
         passes = (wet[L] & (level[L] > face)) | (wet[Rs] & (level[Rs] > face))
         submerged = wet[L] & wet[Rs] & (xp.minimum(level[L], level[Rs]) > face)
-        alike = xp.minimum(d[L], d[Rs]) >= rule.link_ratio * xp.maximum(d[L], d[Rs])
+        alike = xp.minimum(h[L], h[Rs]) >= rule.link_ratio * xp.maximum(h[L], h[Rs])  # on the water held (W110)
         joined = inner & passes & (submerged | alike | ~wet[L] | ~wet[Rs])
         label = self._labels(joined)
         s = s * (d > rule.depth_floor)
@@ -525,7 +526,7 @@ class BlockStripMaxima(StripMaxima):
         drawn = wet.copy()
         drawn[L[joined]] = True
         drawn[Rs[joined]] = True
-        total, node_speed, met = self._meet_squares(label, total, node_speed, level, d)
+        total, node_speed, met = self._meet_squares(label, total, node_speed, level, d, h)
         if met is not None:
             drawn |= met
         pixel_depth = self._at_pixels(total)

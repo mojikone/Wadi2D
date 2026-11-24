@@ -130,6 +130,27 @@ def test_a_crest_line_is_not_crossed() -> None:
     assert dry[:, 2:].max() == 0.0  # a dry cell beyond the crest takes nothing
 
 
+def test_a_film_over_a_pit_on_the_bank_does_not_tilt_the_channel() -> None:
+    """W110, his screenshot of Block 2: a bank cell holding a 5 cm film, with one pixel a 1 m pit, stands 1.05 m over its
+    lowest pixel against the channel's 1.6 m, alike by that measure, so its level 2.45 m above the channel's joined the
+    channel's corners and the fill tilted the channel cell across its width. Stepping flow is judged on the water the
+    cells hold, the mean depth: the channel's surface stays flat, the bank draws its own film."""
+    ground = np.full((3, 4, K, K), 104.0)
+    ground[:, :2] = 100.0  # the channel, two columns of cells
+    ground[:, 2:, K // 2, K // 2] = 103.0  # one pixel of each bank cell a pit 1 m deep
+    level = np.array([[101.6, 101.6, 104.05, 104.05]] * 3)
+    film = (1.05 + (K * K - 1) * 0.05) / (K * K)
+    mean = np.array([[1.6, 1.6, film, film]] * 3)
+    sill_x = np.full((3, 4), 100.0, np.float32)
+    sill_x[:, 2:] = 103.5  # the bank's edge, under the film's level and over the channel's
+    sill_y = np.where(np.arange(4) < 2, 100.0, 104.0)[None, :].repeat(3, axis=0).astype(np.float32)
+    for surface in ("continuous", "corners"):
+        depth = draw(ground, level, mean, Pixels(surface=surface), sill_x=sill_x, sill_y=sill_y)
+        channel = depth[:, :2]
+        assert channel.max() - channel.min() < 0.02, surface  # flat across and along
+        assert channel.mean() == pytest.approx(1.6, abs=0.02), surface
+
+
 def test_water_spilling_into_a_dry_cell_ends_on_its_ground() -> None:
     """A wet cell whose water passes the face into a dry neighbour: the dry cell takes pixels too, and the water ends
     where the ground rises through the surface, not at the cell edge."""

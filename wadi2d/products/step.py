@@ -382,7 +382,7 @@ class Lattice:
 
     def _meet(self, maxima, part):
         """Hand the block's strip its join faces with the squares the last squares' block kept the surface of
-        (W100); the squares' record, (maps + 1, 10, squares), or None."""
+        (W100); the squares' record, (maps + 1, 11, squares), or None."""
         join, held = self.join, self.join_record
         if join is None or held is None:
             return None
