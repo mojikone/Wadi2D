@@ -44,7 +44,9 @@ paths listed, Copy them in, rasters by default, `results.h5` on a tick), unzippe
 **2026-11-24, his layer tree request (`W113 layer tree like RAS Mapper`, design only, reviewed by Fable 5.2 on his
 word): "Wadi 2D Runs" > one group per model "type - name" in the dock's order > Results (top, newest run ticked), Event
 conditions, Geometry; shared Map Layers and Terrains at the bottom; a table gives every layer kind one place; five
-decisions taken the same day (all five recommended). Building it waits for his go and for W111's merge. Also running: the map pixel, copies-while-drawn,
+decisions taken the same day (all five recommended). On his "Merge, then build": W111 merged into
+`feature/fast-products` (`b94bcf1`, not pushed; plugin tests 789 of 789 on the merge); W113's build queued behind the W112
+worker (one worker at a time). Also running: the map pixel, copies-while-drawn,
 size-warning and Stop fixes (`W112`, branch `fix/map-pixel-copies-stop`, from his side chat).**
 
 **WHERE IT STOPPED, 2026-11-17 (usage ceiling 35 % reached; no worker running): `v0.5.0` released; W107 (Complete upstream only adds, Trim separate) merged on `feature/fast-products`, not pushed or released, full suite not run on it. Waiting on his go: the Mesh section rebuild (mesh lines table per line like HEC-RAS breaklines, his own line layers, refinement regions, progress bars beside every long action, coarse mountain cells with the aligned streams = W82 plus a longer step for coarse cells), the "outside the terrain" wording, Suggest's busy feedback beside its button. Design and his words in `W94 dock redesign/README.md` (its last paragraphs).**
