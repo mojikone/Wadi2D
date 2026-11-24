@@ -13,6 +13,13 @@ rule, volume cap, corners, cell fill) reconnects them; they drain under 1 km2, o
 the same day: "outside the terrain" wording (`d584182`), Suggest's busy bar beside its button (`e380a88`), speed and
 level styled (`4b457e4`). **His go the same day ("your pick", ceiling 50 % for the week to 2026-11-28): the engine writes the copies by the wet-share rule (`2c7bc93`, `9a9e644` after my first version corrupted the reduced levels of W106's rasters, repaired: full resolution identical, every level reads); `wadi2d copies RUN` for finished runs; W106's three 2D runs remade. The Mesh section rebuild merged (`W109 mesh section`, `7846e49`, not pushed): progress bars beside six long actions, the Mesh lines table (`strips.lines`), refinement polygons; tests on the merge pass (plugin, products, render, strips, domain, breaklines). Hill streams under 1 km2 do not draw joined on aligned cells either (pieces 408 squares, 447 to 480 aligned): the patchy hill threads stay; a thread finer than the cell is drawn patchy by any rule tried. His word the same day: his drawn lines win by default, the priority per line his to set (as built, now a test); open for him: a job import drops `strips.lines`; coarse hills with aligned streams design only; push and release.**
 
+**2026-11-24, his screenshot of the W106 2D depth at 1:3,562 (`W110 steps in his screenshot`, diagnosis only, no
+code changed; 0.6.0 paused for his plugin test, W106's dock paths moved to the main folder on his word): two of his
+seven circles are real banks (ground up 5 to 12 m within 10 m at the corridor edge); three are drawing steps on the
+aligned cells and their join to the squares (0.4 to 0.7 m between cells, up to 2.2 m tilt across the channel in one
+cell, water drawn 1 m deep on banks); two are the known hill threads. Cause not isolated; next test the peak frame
+alone on that window.**
+
 **WHERE IT STOPPED, 2026-11-17 (usage ceiling 35 % reached; no worker running): `v0.5.0` released; W107 (Complete upstream only adds, Trim separate) merged on `feature/fast-products`, not pushed or released, full suite not run on it. Waiting on his go: the Mesh section rebuild (mesh lines table per line like HEC-RAS breaklines, his own line layers, refinement regions, progress bars beside every long action, coarse mountain cells with the aligned streams = W82 plus a longer step for coarse cells), the "outside the terrain" wording, Suggest's busy feedback beside its button. Design and his words in `W94 dock redesign/README.md` (its last paragraphs).**
 
 ## His rules of record (read before anything below; each overrides any older note in this file)
