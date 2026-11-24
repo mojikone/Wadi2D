@@ -73,6 +73,10 @@ class ModelBar(QgsCollapsibleGroupBox):
         self.save_row.hide()
         form.addRow("Scenario files", _row(self.scenarios, self.open_button))
         form.addRow(self.message)
+        from .package_links import PackageBox
+
+        self.package = PackageBox()  # the project in one zip for someone else (W111 phase 3)
+        form.addRow(self.package)
         self.setCollapsed(True)
         self.show_scenarios([])
 

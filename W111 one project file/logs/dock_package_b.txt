@@ -1,0 +1,17 @@
+    0.0 script loaded
+    4.0 PASS the original project and the outside input are gone 
+    4.0 PASS plugin from this checkout D:\Mojtaba\Renardet\Wadi2D\.claude\worktrees\agent-af32b6fd19ab288fa\plugin\wadi2d_qgis\__init__.py
+    4.9 PASS engine found Engine ready.
+    6.0 PASS the unzipped project opens 
+    6.0 PASS its model is in the dock, nothing unrestored 
+    6.0 PASS its model listed ['2D']
+    6.0 PASS the DEM is the unzipped one C:/Users/mojtaba/AppData/Local/Temp/claude/0411bb1eda7ca588/563cf3f8-070b-42eb-82ea-489205b14695/scratchpad/w111_dock/w111_unzipped/Packed project/data/dem.tif
+    6.0 PASS the copied input is the unzipped one C:/Users/mojtaba/AppData/Local/Temp/claude/0411bb1eda7ca588/563cf3f8-070b-42eb-82ea-489205b14695/scratchpad/w111_dock/w111_unzipped/Packed project/external/outlets.geojson
+    6.0 PASS its run registered at the unzipped place ['C:\\Users\\mojtaba\\AppData\\Local\\Temp\\claude\\0411bb1eda7ca588\\563cf3f8-070b-42eb-82ea-489205b14695\\scratchpad\\w111_dock\\w111_unzipped\\Packed project\\runs\\2D']
+    6.0 dock says: Starting the drawing process for this run...
+    7.2 dock says: The tables of this run are not in its cache: building them again, which takes as long as it did before the run.
+    8.5 PASS the pixel slider layer of the unzipped run 
+    8.6 renderer: {'ok': True, 'width': 300, 'height': 300, 'frame': 1, 't_s': 904.0, 'detail': 'cells', 'pixel_m': 20.0, 'pending': 0, 'backend': 'gpu', 'note': '', 'ms': 1.69, 'bytes': 360000}, 26396 wet pixels
+    8.6 PASS the engine draws the unzipped run ('cells', 26396)
+    8.6 SUMMARY 11 passed, 0 failed 
+    8.6 DONE

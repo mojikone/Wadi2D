@@ -1,4 +1,4 @@
-# W111 one project file (design note, live; nothing built)
+# W111 one project file (built on `feature/one-project-file`, 2026-11-24; design note first, the three phases after it)
 
 His request of 2026-11-24: one file that, when opened, brings back every model run in a project, as a HEC-RAS `.prj`
 or a QGIS `.qgz` does, so that a user, or someone trying the plugin, opens one project and the dock is filled.
@@ -281,3 +281,50 @@ model. So:
   from them would write into W106, which this check must not do.
 - Delete asks for no confirmation; it removes only the list entry and says so.
 - Expanding a picked model's group does not collapse the others.
+- W99's two save-and-reopen dock scripts (`dock_model_saved_a.py`/`_b.py`) could not be used as a regression. Part A
+  stops at `StormSection.design_depth`, a widget W101 removed, so it is stale on the base too. Part B depends on part
+  A's files.
+
+## Phase 3, Package project: [PRESERVE-CHECK], what was built and tested (2026-11-24)
+
+- **KEEP**: everything of phases 1 and 2. Package only adds a box and reads; Copy them in is the one action that
+  changes the project, and only on the user's click.
+- **CHANGE**: a "Package project" box in the Model section. It lists the runs of every model (checked, but a run
+  outside the project folder unchecked), has a results.h5 tick (off) and the zip's path, defaulting to
+  `<project's parent>/<project>.zip`, outside the folder.
+  - Package refuses a project that is not saved, or that has changes not saved, because the zip takes the `.qgz` as it
+    is on disk.
+  - It lists the paths the models and the chosen runs' jobs name outside the project folder, then offers Copy them in
+    or "Package without them".
+  - Copy them in copies each path into `<project>/external/` with its side files (`.aux.xml`, a shapefile's parts).
+    It then points the project's layers and the dock's file fields at the copies.
+  - The zip is made in a QGIS background task into `<zip>.part`, renamed when done, so a stop leaves nothing.
+  - In the zip: the `.qgz`, the readable copy, the inputs and model documents, and the chosen runs with their rasters.
+  - Left out: `results.h5` unless ticked, checkpoints, `wadi2d_cache`, a run folder's own `cache`, runs not chosen, and
+    the zip itself.
+- **FILES**: new `package.py` (no Qt) and `package_links.py`; `model_bar.py` (the box) and `dock.py` (its links).
+
+**Tests.**
+
+- `tests/plugin/test_package.py`, 4 of 4: the contents, the tick, a stop leaving no zip, and the outside paths listed
+  once and copied in with their side files. A taken name gets a number.
+- Plugin suite: 788 passed (`logs/phase3_plugin.log`).
+- Real dock, QGIS 3.44.8:
+  - `dock_package_a.py`, 18 of 18 (`logs/dock_package_a.txt`):
+    - A Bidah project whose outlets layer lies outside its folder.
+    - Package refuses changes not saved, then names the outside outlets file. Copy them in puts it in `external/`, the
+      layer names the copy, and the readable copy says `./external/outlets.geojson`.
+    - The zips: 17.1 MB with results.h5, 14.5 MB without. Both hold the rasters, and neither holds a cache or a
+      checkpoint.
+  - The zip was unzipped elsewhere, and the original project folder and the outside folder were moved away.
+  - `dock_package_b.py`, 11 of 11 (`logs/dock_package_b.txt`), in a second QGIS:
+    - The unzipped `.qgz` opens with its model, its DEM, the copied outlets and its run, all at the unzipped place.
+    - The engine draws the unzipped run on the pixel slider: 26,396 wet pixels.
+
+**Not done, or for his decision.**
+
+- Copy them in does not rewrite the files of runs made before it. Their `job.json` and `config.resolved.json` keep the
+  outside path, and a remake of such a run's products on another PC would not find that input. The run's own maps and
+  slider read only its folder and the DEM.
+- Not tested: a project the size of Block 2 (a zip of tens of GB, with `results.h5` many times that), a stop pressed
+  during packaging (there is no Stop button: QGIS's task bar cancels the task), and a path on a network share.

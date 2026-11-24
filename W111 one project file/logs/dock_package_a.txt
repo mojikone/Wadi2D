@@ -1,0 +1,31 @@
+    0.0 script loaded
+    4.4 PASS project saved 
+    4.5 PASS plugin from this checkout D:\Mojtaba\Renardet\Wadi2D\.claude\worktrees\agent-af32b6fd19ab288fa\plugin\wadi2d_qgis\__init__.py
+    5.5 PASS engine found Engine ready.
+    5.8 dock says: Starting...
+    8.9 dock says: 1 pits hold 219 m3 of dead storage, see terrain_checks.gpkg. A hole of the terrain model stands like this, and deep water on a sliver of a cell can set the time step of the whole run: look at the ground there, and tick Fill pits (terrain.fill_pits) if they are not real
+    9.9 dock says: water stood 3.2 m deep against the domain edge at (432636, 2727270), in 400 m2 of edge cells and no more: cells on the outline whose ground falls outward, past a divide, hold their own rain against the wall; little water, but the outline there runs beyond the catchment
+   11.6 PASS the run finished 
+   11.6 PASS the job names its DEM relative ../../data/dem.tif
+   11.6 === 1 Package refuses a project with changes not saved, then lists the path outside
+   11.6 PASS a project with changes not saved is refused The project holds changes not saved: save it first, as the package takes the .qgz as it is on disk.
+   11.7 PASS project saved 
+   11.7 package box: 1 paths lie outside the project folder and would not travel in the zip: C:\Users\mojtaba\AppData\Local\Temp\claude\0411bb1eda7ca588\563cf3f8-070b-42eb-82ea-489205b14695\scratchpad\w111_dock\w111_package\outside the project\outlets.geojson. Copy them in to put copies in the project's external folder and point the project at them, or package without them.
+   11.7 PASS the path outside the project is listed first 1 paths lie outside the project folder and would not travel in the zip: C:\Users\mojtaba\AppData\Local\Temp\claude\0411bb1eda7ca588\563cf3f8-070b-42eb-82ea-489205b14695\scratchpad\w111_dock\w111_package\outside the project\outlets.geojson. Copy them in to put 
+   11.7 PASS the button offers to package without them 
+   11.7 PASS the run is listed to go in ['2D / 2D']
+   11.7 === 2 Copy them in: a copy in external/, the layer pointed at it
+   11.8 PASS copied into external {'C:\\Users\\mojtaba\\AppData\\Local\\Temp\\claude\\0411bb1eda7ca588\\563cf3f8-070b-42eb-82ea-489205b14695\\scratchpad\\w111_dock\\w111_package\\outside the project\\outlets.geojson': 'C:\\Users\\mojtaba\\AppData\\Local\\Temp\\claude\\0411bb1eda7ca588\\563cf3f
+   11.8 PASS the outlets layer names the copy C:/Users/mojtaba/AppData/Local/Temp/claude/0411bb1eda7ca588/563cf3f8-070b-42eb-82ea-489205b14695/scratchpad/w111_dock/w111_package/Packed project/external/outlets.geojson
+   11.8 PASS project saved 
+   11.8 PASS the readable copy names the copy relative ./external/outlets.geojson
+   11.8 === 3 the zip, with results.h5 on the tick
+   11.9 dock says: Finished. a stream draining 3.41 km2 beyond the edge enters the domain at (437300, 2727855) with no inflow line or point there: its water never reaches the model; draw the domain over its catchment or give it a flow line. a stream draining 2.48 km2 beyond the edge enters the domain at (438821, 27257
+   12.4 package box: Packaged 32 files, 17.4 MB, into C:\Users\mojtaba\AppData\Local\Temp\claude\0411bb1eda7ca588\563cf3f8-070b-42eb-82ea-489205b14695\scratchpad\w111_dock\w111_package\with results.zip.
+   12.4 PASS the zip holds the project, its readable copy, its inputs and the copied input ['Packed project/Packed project.qgz', 'Packed project/Packed project.wadi2d.json', 'Packed project/data/dem.tif', 'Packed project/data/domain.geojson', 'Packed project/external/outlets.geojson', 'Packed project/runs/2D/cell_grid.gpkg', 'Packed project/runs/2D/
+   12.4 PASS and the run with its rasters and results.h5 
+   12.4 PASS never the caches or a checkpoint 
+   12.9 PASS by default no results.h5, the rasters in 
+   12.9 sizes: with results 17.1 MB, rasters only 14.5 MB
+   12.9 SUMMARY 18 passed, 0 failed 
+   12.9 DONE

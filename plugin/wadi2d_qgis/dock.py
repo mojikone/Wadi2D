@@ -60,6 +60,7 @@ from .model_store import ModelLinks, project_folder
 from .models_bar import ModelsBar
 from .muskingum_query import MuskingumLinks
 from .network_layers import load_network
+from .package_links import PackageLinks
 from .portable import outside_words, to_portable
 from .preview import TerrainPreview, zoom_to
 from .profile_editor import ProfileEditor
@@ -338,6 +339,7 @@ class Wadi2DDock(QgsDockWidget):
         self.window_links = WindowLinks(self)  # a window of a finished run at the DEM's pixel (W101, his item 7)
         self.domain_links = DomainLinks(self)  # Terrain's domain from a rough outline (W101 item 5)
         self.results_links = ResultsLinks(self)  # the results page (W101 item 6)
+        self.package_links = PackageLinks(self)  # Package project, in the Model box (W111)
 
         self.load_engine()
         self.attach_if_live(settings.last_run())
