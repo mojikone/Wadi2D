@@ -22,7 +22,9 @@ cell, water drawn 1 m deep on banks); two are the known hill threads. Cause isol
 nodes; the test on mean depth draws the channel flat with no step. Built on his go on branch `fix/join-mean-depth`
 (`de57dc2`), merged into `feature/fast-products` on his word (fast-forward, not pushed): squares, aligned cells and
 their join, the slider through `PixelMaxima`; new test, products/render/strips 373 of 373, map tests 50 of 50; his window
-redrawn by it equals the test at his spots. W106's three 2D runs' maps remade on his word (old ones kept as `pixels_before_W110`). Open: the full suite, the 0.6.0 release.**
+redrawn by it equals the test at his spots. W106's three 2D runs' maps remade on his word (old ones kept as `pixels_before_W110`). Open: the full suite, the 0.6.0 release. **After his test (his word, 2026-11-24): the engine's "the domain holds no
+active cell" to name the cause (the domain's area and width against the cell size); his W106 2D run was refused because the
+dock still held his failed 17 Nov Complete upstream domain, a 0.15 km2 sliver 7.5 m wide.**
 
 **WHERE IT STOPPED, 2026-11-17 (usage ceiling 35 % reached; no worker running): `v0.5.0` released; W107 (Complete upstream only adds, Trim separate) merged on `feature/fast-products`, not pushed or released, full suite not run on it. Waiting on his go: the Mesh section rebuild (mesh lines table per line like HEC-RAS breaklines, his own line layers, refinement regions, progress bars beside every long action, coarse mountain cells with the aligned streams = W82 plus a longer step for coarse cells), the "outside the terrain" wording, Suggest's busy feedback beside its button. Design and his words in `W94 dock redesign/README.md` (its last paragraphs).**
 
