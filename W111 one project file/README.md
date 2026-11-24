@@ -53,6 +53,8 @@ the project folder.**
 
 ## For his decision
 
+**Decided 2026-11-24, his "Yes, all four": the recommended answer to each of the four below.**
+
 1. Index in the `.qgz` with a readable copy beside it (recommended), or a separate project file the `.qgz` points to.
 2. Scenarios become models, one concept (recommended), or both kept.
 3. A run folder outside the project folder: allowed and flagged not portable (recommended), or refused.
