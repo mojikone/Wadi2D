@@ -278,6 +278,7 @@ class RunSection(Section):
         found = map_size.size_of(values, self.map_pixel.value(), coarsest, across)
         if found is None or not map_size.too_large(found) or self._size_kept == self.map_pixel.value():
             self.size_box.hide()
+            self._size_kept = None  # one press of "Run at": the next run at that pixel is warned of again
             return True
         automatic = map_size.size_of(values, AUTOMATIC_M, coarsest, across)
         self.size_note.setText(map_size.warning_words(found, automatic))
