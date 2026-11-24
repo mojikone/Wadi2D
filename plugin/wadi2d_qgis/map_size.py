@@ -103,8 +103,9 @@ def metres(value: float) -> str:
 
 def _amount(size: MapSize) -> str:
     gb = size.disk_bytes / GB
-    disk = f"{gb:.0f} GB" if gb >= 10 else f"{gb:.1f} GB"
-    return f"about {size.pixels / BILLION:.1f} billion pixels a raster, about {disk} on disk"
+    disk = f"{gb:.0f} GB" if gb >= 10 else f"{gb:.1f} GB" if gb >= 0.1 else f"{size.disk_bytes / 1e6:.0f} MB"
+    count = f"{size.pixels / BILLION:.1f} billion" if size.pixels >= BILLION else f"{size.pixels / 1e6:.0f} million"
+    return f"about {count} pixels a raster, about {disk} on disk"
 
 
 def warning_words(size: MapSize, automatic: MapSize | None) -> str:

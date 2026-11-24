@@ -46,7 +46,7 @@ def test_his_block_2_run_is_very_large_and_the_automatic_pixel_is_not() -> None:
     assert map_size.too_large(map_size.size_of(block2(), 1.0)), "1 m on Block 2: 2.3 G pixels"
     words = map_size.warning_words(finest, automatic)
     assert "0.5 m" in words and "9.1 billion" in words and "48.8 x 46.8 km" in words
-    assert "The automatic pixel, 2 m, gives about 0.6 billion" in words
+    assert "The automatic pixel, 2 m, gives about 571 million pixels a raster, about 0.5 GB" in words
 
 
 def test_the_box_comes_from_the_domain_polygons() -> None:
