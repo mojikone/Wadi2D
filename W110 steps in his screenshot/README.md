@@ -66,5 +66,22 @@ and their caps, `cell_fill` and the old W9 test (`face_links`), the solver.
   by over 0.1 m, small patches where squares meet the aligned cells, mostly less water drawn: the same rule at that
   join, which the test had not patched. Water drawn in the window 115.1 thousand m3 against the record's 117.2.
 
-Not done: the W106 runs' maps remade (it would change what he sees in QGIS during his test), the map volume against
-the run's over a whole run, spot 7's channel 0.24 m above the record, the full suite.
+## Merged and W106 remade (his "Merge and remake", same day)
+
+`fix/join-mean-depth` fast-forwarded into `feature/fast-products` (not pushed). The maps of record of W106's three 2D
+runs remade with it (`scripts/remake_w106.py`: `wadi2d products`' own `remake`, the runs' worker-folder paths
+rewritten in memory, the run files untouched); the previous maps kept beside them as `pixels_before_W110`. The first
+try failed on 2D and Hybrid Lumped because QGIS held their rasters open (Windows refuses the replace; the old maps
+stayed whole); he closed the window and they were remade. His screenshot's extent before and after:
+`his_screenshot_before_after.png`.
+
+| Run | Water drawn (peak map), Mm3 | Over 0.1 m, km2 | Moved over 0.5 m, km2 | H1 / H6, km2 |
+|---|---|---|---|---|
+| 2D | 340.54 to 334.29 (-1.84 %) | 283.5 to 268.1 | 8.36 | 75.95 to 69.29 / 43.68 to 43.65 |
+| Hybrid Lumped | 131.06 to 129.79 (-0.97 %) | 183.3 to 178.7 | 0.60 | 56.49 to 53.63 / 12.86 to 12.85 |
+| Hybrid 2D | 254.37 to 253.06 (-0.52 %) | 211.9 to 207.2 | 0.63 | 57.41 to 54.45 / 32.94 to 32.94 |
+
+The water taken off is thin water once painted on banks and hill sides beside deeper cells; H6 does not move.
+
+Not done: where the 8.4 km2 of the 2D run that moved over 0.5 m lie (not looked at one by one), spot 7's channel
+0.24 m above the old map, the full suite, the release.
