@@ -19,7 +19,10 @@ seven circles are real banks (ground up 5 to 12 m within 10 m at the corridor ed
 aligned cells and their join to the squares (0.4 to 0.7 m between cells, up to 2.2 m tilt across the channel in one
 cell, water drawn 1 m deep on banks); two are the known hill threads. Cause isolated the same day on his go: the join test calls a channel cell and a bank cell holding a
 4 mm film "alike" by their depth over the LOWEST pixel (a 1 m pit), so the film's level 4 m higher enters the channel's
-nodes; the test on mean depth draws the channel flat with no step (window test only, engine not changed, his go needed).**
+nodes; the test on mean depth draws the channel flat with no step. Built on his go on branch `fix/join-mean-depth`
+(worktree `.claude/worktrees/w110-join`, `de57dc2`), NOT merged and not in his QGIS: squares, aligned cells and
+their join, the slider through `PixelMaxima`; new test, products/render/strips 373 of 373, map tests 50 of 50; his window
+redrawn by it equals the test at his spots. Open: merge, remaking W106's maps, the full suite, the 0.6.0 release.**
 
 **WHERE IT STOPPED, 2026-11-17 (usage ceiling 35 % reached; no worker running): `v0.5.0` released; W107 (Complete upstream only adds, Trim separate) merged on `feature/fast-products`, not pushed or released, full suite not run on it. Waiting on his go: the Mesh section rebuild (mesh lines table per line like HEC-RAS breaklines, his own line layers, refinement regions, progress bars beside every long action, coarse mountain cells with the aligned streams = W82 plus a longer step for coarse cells), the "outside the terrain" wording, Suggest's busy feedback beside its button. Design and his words in `W94 dock redesign/README.md` (its last paragraphs).**
 
