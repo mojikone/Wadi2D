@@ -17,8 +17,9 @@ level styled (`4b457e4`). **His go the same day ("your pick", ceiling 50 % for t
 code changed; 0.6.0 paused for his plugin test, W106's dock paths moved to the main folder on his word): two of his
 seven circles are real banks (ground up 5 to 12 m within 10 m at the corridor edge); three are drawing steps on the
 aligned cells and their join to the squares (0.4 to 0.7 m between cells, up to 2.2 m tilt across the channel in one
-cell, water drawn 1 m deep on banks); two are the known hill threads. Cause not isolated; next test the peak frame
-alone on that window.**
+cell, water drawn 1 m deep on banks); two are the known hill threads. Cause isolated the same day on his go: the join test calls a channel cell and a bank cell holding a
+4 mm film "alike" by their depth over the LOWEST pixel (a 1 m pit), so the film's level 4 m higher enters the channel's
+nodes; the test on mean depth draws the channel flat with no step (window test only, engine not changed, his go needed).**
 
 **WHERE IT STOPPED, 2026-11-17 (usage ceiling 35 % reached; no worker running): `v0.5.0` released; W107 (Complete upstream only adds, Trim separate) merged on `feature/fast-products`, not pushed or released, full suite not run on it. Waiting on his go: the Mesh section rebuild (mesh lines table per line like HEC-RAS breaklines, his own line layers, refinement regions, progress bars beside every long action, coarse mountain cells with the aligned streams = W82 plus a longer step for coarse cells), the "outside the terrain" wording, Suggest's busy feedback beside its button. Design and his words in `W94 dock redesign/README.md` (its last paragraphs).**
 

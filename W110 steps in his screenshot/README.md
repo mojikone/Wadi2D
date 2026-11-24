@@ -22,4 +22,31 @@ whether a single frame already holds the step or the maximum over 192 frames bui
 per-cell fill moves, its cap at unjoined faces, or the strip-to-square join (`wadi2d/products/strip_pixels.py`,
 `_add_continuous`, `_meet_squares`) makes it. Next test: draw the peak frame alone on this window.
 
-No code changed. The rasters of record are as the run wrote them.
+## The cause, isolated (same day, on his go)
+
+Window 432,280 to 432,960 E, 2,715,270 to 2,716,040 N drawn again with `wadi2d window` at the record's 2 m pixel,
+the engine patched in memory only (`scripts/`; the run's settings carry the worker-folder paths, rewritten in memory,
+the run's files untouched). Lines across spots 2, 5 and 7 in `lines_five_drawings.txt`, maps in `five_drawings.png`.
+
+1. **Not the pseudo-frame of each cell's own peak** [Certain]: the saved frames alone draw the same steps (spot 2
+   0.66 m, 2 m of tilt across one cell, spot 7's dip); the peaks add about 5 cm.
+2. **Not the per-cell fill move alone** [Certain]: with plain node means (`surface: corners`) the steps shrink but stay
+   (spot 2 0.24 to 0.5 m, spot 7 0.5 m).
+3. **The join test** [Certain on this window]: two cells whose levels do not both stand over their shared face are
+   still joined as "one flow stepping down a slope" when their depths are alike (`link_ratio` 0.5), and the depth is
+   the cell's level over its LOWEST pixel. At spot 2 the channel cell 107718 (level 277.25 m, 1.64 m over its lowest
+   pixel, mean 1.03 m) is joined to the bank triangle 431902 (level 281.58 m, 1.05 m over a pit, mean depth 0.004 m):
+   1.05 is over half of 1.64, so the 4 mm film's level enters the channel cell's nodes, lifts its bank side and the
+   fill drops the rest: 2.2 m of tilt, 0.7 m steps. The squares use the same test with the same depth
+   (`surface.face_joins`, `pixels.py` `_joins`), the aligned cells too (`strip_pixels.py` `_add_continuous`).
+4. **The test on mean depth removes them** (`before_after_mean_depth_join.png`): spot 2 level flat across the channel
+   (277.26 to 277.29 m, was 276.23 to 278.25) and smooth along it (277.95 to 276.90, no step); spot 5 no longer
+   draped on the bank (266.5 to 266.9 m, the 267.5 m bank pixel dry); spot 7 flat at 257.9 m, no dip. Water drawn in
+   the window 117.2 to 114.9 thousand m3 (-2.0 %), area over 0.1 m 10.23 to 9.42 ha (-8 %), the difference being water
+   painted on banks. Spot 7's channel reads 0.24 m higher than the record (257.91 against 257.67 m), not explained yet.
+
+Not done: the change in the engine (a [BROAD] change to the maps of record, his go needed), the strip-to-square join
+(`_meet_squares`, still on the lowest-pixel depth, not patched in this test), the whole run remade and its map volume
+against the run's, the time slider's rule, the tests.
+
+No code changed in the repository. The rasters of record are as the run wrote them.
