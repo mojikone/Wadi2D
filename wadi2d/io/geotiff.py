@@ -145,37 +145,71 @@ class BandWriter:
     A flood on a 0.5 m raster wets a twentieth of its bounding box: written whole, Block 2's band is 17 GB in memory
     and its empty blocks are most of the file (W50). Through a temporary name, as :func:`write_band`; leaving the
     ``with`` on an error removes it. ``overviews`` as :func:`write_band`, built once every window is written.
+
+    ``copies``, a :class:`wadi2d.products.overviews.RecordCopies`, makes the slots of the reduced copies empty when the
+    file is opened and writes the copies it worked out while the windows were drawn into them when it is sealed (W112).
+    :meth:`seal` and :meth:`commit` let several rasters be sealed side by side and named together; leaving the ``with``
+    does both when nobody did.
     """
 
-    def __init__(self, path: str | Path, profile: dict, dtype, nodata: float, tags=None, overviews: str | None = None) -> None:
+    def __init__(
+        self, path: str | Path, profile: dict, dtype, nodata: float, tags=None, overviews: str | None = None, copies=None
+    ) -> None:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.tmp = self.path.with_name(f"{self.path.stem}.tmp{self.path.suffix}")
         self.tags = tags
         self.overviews = overviews
+        self.copies = copies
+        self.sealed = self.committed = False
         self.dst = rasterio.open(self.tmp, "w", dtype=np.dtype(dtype).name, nodata=nodata, **profile)
+        if copies is not None:
+            try:
+                copies.make_slots(self.dst)
+            except BaseException:
+                self._drop()
+                raise
 
     def write(self, tile: np.ndarray, row: int, col: int) -> None:
         self.dst.write(tile, 1, window=Window(col, row, tile.shape[1], tile.shape[0]))
+
+    def seal(self) -> None:
+        """Tags and reduced copies, the file closed: whole under its temporary name."""
+        if self.tags:
+            self.dst.update_tags(**self.tags)
+        if self.overviews is not None:
+            _build_overviews(self.dst, self.overviews)
+        self.dst.close()
+        if self.copies is not None:
+            self.copies.write_into(self.path.name, self.tmp)
+        self.sealed = True
+
+    def commit(self) -> None:
+        """The sealed file under its real name."""
+        self.tmp.replace(self.path)
+        self.committed = True
+
+    def _drop(self) -> None:
+        if not self.dst.closed:
+            self.dst.close()
+        self.tmp.unlink(missing_ok=True)
 
     def __enter__(self) -> BandWriter:
         return self
 
     def __exit__(self, kind, *_exc: object) -> None:
-        if kind is None and self.tags:
-            self.dst.update_tags(**self.tags)
+        if self.committed:
+            return
+        if kind is not None:
+            self._drop()
+            return
         try:
-            if kind is None and self.overviews is not None:
-                _build_overviews(self.dst, self.overviews)
+            if not self.sealed:
+                self.seal()
+            self.commit()
         except BaseException:
-            self.dst.close()
-            self.tmp.unlink(missing_ok=True)
+            self._drop()
             raise
-        self.dst.close()
-        if kind is None:
-            self.tmp.replace(self.path)
-        else:
-            self.tmp.unlink(missing_ok=True)
 
 
 class LiveRaster:
