@@ -19,6 +19,7 @@ import h5py
 import numpy as np
 
 from wadi2d.config.schema import Pixels, RunConfig
+from wadi2d.io.job_paths import read_resolved
 from wadi2d.products.cell_grid import CELL_GRID_FILE, CELL_GRID_LAYER
 from wadi2d.products.frames import frame_names, read_frames
 from wadi2d.products.hazard import classify, hazard_floor
@@ -182,7 +183,7 @@ def write_frames(run: Path) -> Path:
     results = run / "results.h5"
     if path.is_file() and path.stat().st_mtime >= results.stat().st_mtime:
         return path
-    cfg = RunConfig.model_validate_json((run / "config.resolved.json").read_text(encoding="utf-8"))
+    cfg = read_resolved(run)
     names = frame_names(results)
     if len(names) < 2:
         raise ValueError(f"This run saved {len(names)} map(s), and a time slider needs two. Save maps more often, or run longer.")

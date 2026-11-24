@@ -25,6 +25,7 @@ import numpy as np
 from wadi2d.config.gauges import COMPARE_ELEMENT, COMPARE_LINE, COMPARE_POINT, DEPTH, FLOW, Observed
 from wadi2d.config.schema import RunConfig
 from wadi2d.engine.agreement import FORMULAS, agreement
+from wadi2d.io.job_paths import read_resolved
 from wadi2d.io.results import safe_name
 from wadi2d.io.series import FLOW as WANT_FLOW
 from wadi2d.io.series import INSTANT, PERIOD_MEAN, SECONDS_PER_MINUTE, read_record
@@ -185,7 +186,7 @@ def compare_run(run: str | Path, observed: list[Observed] | None = None) -> dict
     One record that cannot be compared is reported with its reason and the others go on.
     """
     folder = Path(run)
-    cfg = RunConfig.model_validate_json((folder / CONFIG).read_text(encoding="utf-8"))
+    cfg = read_resolved(folder)
     items = cfg.outputs.observed if observed is None else observed
     done, failed = [], []
     for item in items:

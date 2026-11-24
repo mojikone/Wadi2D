@@ -32,6 +32,7 @@ from wadi2d.config.schema import RunConfig
 from wadi2d.engine.design_lines import DESIGN_KIND
 from wadi2d.engine.network_series import NETWORK_KIND
 from wadi2d.grid.tiles import TileGrid
+from wadi2d.io.job_paths import read_resolved
 from wadi2d.products.face_flow import (
     FLOW_ESTIMATE,
     FLOW_FACES,
@@ -223,7 +224,7 @@ def _rounded(values: np.ndarray, digits: int) -> list:
 
 
 def _read_config(run: Path) -> RunConfig:
-    return RunConfig.model_validate_json((run / "config.resolved.json").read_text(encoding="utf-8"))
+    return read_resolved(run)
 
 
 def _line_cells(samples: Samples, mask: np.ndarray, x0: float, y0: float, dx: float, tiles: np.ndarray) -> LineCells:

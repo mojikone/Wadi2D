@@ -25,7 +25,7 @@ from scipy import ndimage
 
 from wadi2d.breach import build_breaches
 from wadi2d.config.constants import M2_PER_KM2, G
-from wadi2d.config.rain import PART_GRID, PART_LUMPED, absolute_store
+from wadi2d.config.rain import PART_GRID, PART_LUMPED
 from wadi2d.config.schema import (
     DEPTH_GRID_STORM,
     ENTRY_POINT,
@@ -56,7 +56,6 @@ from wadi2d.engine.gauge_job import (
     missing_station_files,
     report_gauges,
     report_observed,
-    resolve_station_paths,
 )
 from wadi2d.engine.handback import HandBackLink, line_labels, sink_lines
 from wadi2d.engine.inflow_lines import flow_lines, line_injections, momentum_kick, momentum_lines, open_lines
@@ -92,9 +91,12 @@ from wadi2d.io.cache import (
 )
 from wadi2d.io.checkpoint import checkpoint_job, load_checkpoint, save_checkpoint
 from wadi2d.io.identity import file_identity
+from wadi2d.io.job_paths import PATH_FIELDS as JOB_PATH_FIELDS
+from wadi2d.io.job_paths import job_from_text, write_resolved
+from wadi2d.io.job_paths import resolve_paths as resolve_job_paths
 from wadi2d.io.progress import Progress
 from wadi2d.io.results import Results, safe_name, write_series_csv
-from wadi2d.land import land_paths, roughness_identity, with_curve_overrides, with_land_paths
+from wadi2d.land import land_paths, roughness_identity, with_curve_overrides
 from wadi2d.products.cell_grid import write_cell_grid
 from wadi2d.products.runner import PRODUCTS_NONE, make_after_run
 from wadi2d.solver.model import Model
@@ -149,22 +151,7 @@ class BackendUnavailable(JobError):
     code = EXIT_BACKEND
 
 
-PATH_FIELDS = (
-    ("grid", "domain"),
-    ("grid", "cache_dir"),
-    ("terrain", "dem"),
-    ("terrain", "manning_raster"),
-    ("terrain", "cn_raster"),
-    ("storm", "depth_grid"),
-    ("storm", "rain_file"),
-    ("hydrology", "hms_basin"),
-    ("hydrology", "hms_project"),
-    ("hydrology", "hms_sqlite"),
-    ("hydrology", "basin_json"),
-    ("hydrology", "polygons"),
-    ("transmission", "area"),
-    ("arf", "accumulation"),
-)
+PATH_FIELDS = JOB_PATH_FIELDS
 """Every path in a job; relative paths are relative to the job file."""
 OPTIONAL_INPUT = {("grid", "cache_dir")}
 NOT_WATER = (
@@ -200,35 +187,18 @@ def load_job(path: str | Path) -> RunConfig:
     if not source.is_file():
         raise InputMissing(f"job file not found: {source}")
     try:
-        cfg = RunConfig.model_validate(absolute_store(json.loads(source.read_text(encoding="utf-8")), source.parent))
+        return job_from_text(source.read_text(encoding="utf-8"), source.parent)
     except (ValidationError, json.JSONDecodeError) as error:
         raise InvalidJob(str(error)) from error
-    return resolve_paths(cfg, source.parent)
 
 
 def resolve_paths(cfg: RunConfig, base: Path) -> RunConfig:
-    """The same job with every path absolute."""
-    updates: dict[str, dict] = {}
-    for part, name in PATH_FIELDS:
-        value = getattr(getattr(cfg, part), name)
-        if value is not None and not Path(value).is_absolute():
-            updates.setdefault(part, {})[name] = str((base / value).resolve())
-    if any(_table(o) for o in cfg.terrain.objects):
-        updates.setdefault("terrain", {})["objects"] = [_absolute_table(o, base) for o in cfg.terrain.objects]
-    cfg = cfg.model_copy(update={p: getattr(cfg, p).model_copy(update=u) for p, u in updates.items()})
-    return with_land_paths(resolve_station_paths(cfg, base), base)
+    """The same job with every path absolute (:mod:`wadi2d.io.job_paths`, W111)."""
+    return resolve_job_paths(cfg, base)
 
 
 def _table(obj: TerrainObject) -> str | None:
     return obj.section.table if obj.section is not None else None
-
-
-def _absolute_table(obj: TerrainObject, base: Path) -> TerrainObject:
-    table = _table(obj)
-    if table is None or Path(table).is_absolute():
-        return obj
-    section = obj.section.model_copy(update={"table": str((base / table).resolve())})
-    return obj.model_copy(update={"section": section})
 
 
 def check_inputs(cfg: RunConfig) -> None:
@@ -1425,7 +1395,7 @@ def _lumped(cfg: RunConfig, out: Path, crs: str, progress, summary: RunSummary, 
     """A lumped-only run into ``out`` (:mod:`wadi2d.engine.lumped_run`); None: there are no tables for a step after it."""
     from wadi2d.engine.lumped_run import run_lumped
 
-    (out / "config.resolved.json").write_text(cfg.model_dump_json(indent=2), encoding="utf-8")
+    write_resolved(cfg, out)
     try:
         run_lumped(cfg, out, crs, progress, summary, left, why)
     except ValueError as error:
@@ -1476,7 +1446,7 @@ def _run(cfg, out: Path, backend, tables, resume, progress, summary: RunSummary,
     continuing = _check_resume(cfg, checkpoint, resume, progress)
     if continuing and cfg.breaches:
         raise InvalidJob("a run with a breach cannot be resumed in this version: start it again")
-    (out / "config.resolved.json").write_text(cfg.model_dump_json(indent=2), encoding="utf-8")
+    write_resolved(cfg, out)
     t0 = time.monotonic()
     storm, polygons, flows, network, lumped = _preflight(cfg, crs)
     if generated is not None:
@@ -1590,7 +1560,7 @@ def _run(cfg, out: Path, backend, tables, resume, progress, summary: RunSummary,
     plain = cfg
     cfg, tables, _pits = resolve_pits(cfg, tables, crs, out, progress, rebuild)
     if cfg is not plain:  # the pit fills are terrain objects of the job as it runs: the saved job and the maps take them
-        (out / "config.resolved.json").write_text(cfg.model_dump_json(indent=2), encoding="utf-8")
+        write_resolved(cfg, out)
     summary.terrain = cfg.terrain
     summary.tables_s = time.monotonic() - t0
     grid = tables.grid

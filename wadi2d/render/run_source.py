@@ -16,6 +16,7 @@ import h5py
 import numpy as np
 
 from wadi2d.config.schema import RunConfig
+from wadi2d.io.job_paths import read_resolved
 from wadi2d.products.frames import frame_names
 from wadi2d.products.time_slider import frame_seconds
 
@@ -111,7 +112,7 @@ class RunSource:
 
 
 def _config(run: Path) -> RunConfig:
-    return RunConfig.model_validate_json((run / "config.resolved.json").read_text(encoding="utf-8"))
+    return read_resolved(run)
 
 
 def _cached_tables(cfg: RunConfig, cache: Path):

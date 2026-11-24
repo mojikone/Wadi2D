@@ -23,6 +23,7 @@ from rasterio.windows import Window
 from wadi2d.arf import interpolate_peak, log_area_weights, run_name
 from wadi2d.config.constants import M2_PER_KM2
 from wadi2d.config.schema import RunConfig
+from wadi2d.io.job_paths import read_resolved
 from wadi2d.products.result_lines import (
     DIGITS_FLOW,
     DIGITS_LEVEL,
@@ -61,7 +62,7 @@ def study_runs(folder: Path) -> tuple[np.ndarray, list[Path]]:
 
 
 def _config(run: Path) -> RunConfig:
-    return RunConfig.model_validate_json((run / "config.resolved.json").read_text(encoding="utf-8"))
+    return read_resolved(run)
 
 
 def _same_line(a: list, b: list) -> bool:

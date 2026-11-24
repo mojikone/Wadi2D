@@ -13,6 +13,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from wadi2d.config.schema import RunConfig
+from wadi2d.io.job_paths import read_resolved
 from wadi2d.io.progress import Progress
 from wadi2d.products.frames import frame_names
 from wadi2d.products.step import (
@@ -88,7 +89,7 @@ def remake(run: Path, backend: str | None = None, echo: bool = False) -> int:
         try:
             if not config.is_file() or not (run / "results.h5").is_file():
                 raise InvalidJob(f"{run} holds no finished run")
-            cfg = RunConfig.model_validate_json(config.read_text(encoding="utf-8"))
+            cfg = read_resolved(config.parent)
             asked = cfg.outputs.pixels.model_copy(update={"enabled": True})  # asking for them outranks the job
             cfg = cfg.model_copy(update={"outputs": cfg.outputs.model_copy(update={"pixels": asked})})
             cache = Path(cfg.grid.cache_dir) if cfg.grid.cache_dir else run / "cache"
@@ -138,7 +139,7 @@ def export_window(
                 raise InvalidJob(f"{run} holds no finished run")
             if xmax <= xmin or ymax <= ymin:
                 raise InvalidJob("a window runs from its west and south edges to its east and north ones")
-            cfg = RunConfig.model_validate_json(config.read_text(encoding="utf-8"))
+            cfg = read_resolved(config.parent)
             update = {"enabled": True, "pixel_m": pixel_m, **({"surface": surface} if surface else {})}
             asked = cfg.outputs.pixels.model_copy(update=update)
             asked = type(asked).model_validate(asked.model_dump())  # the settings checked as a job's would be
@@ -173,7 +174,7 @@ def _draw(run: Path, backend: str | None, progress: Progress) -> None:
     config, folder = run / "config.resolved.json", run / PIXEL_DIR
     if not config.is_file() or not all((folder / name).is_file() for name in (HAZARD_FILE, DEPTH_FILE)):
         raise InvalidJob(f"{run} holds no pixel rasters to draw: wadi2d products makes them")
-    cfg = RunConfig.model_validate_json(config.read_text(encoding="utf-8"))
+    cfg = read_resolved(config.parent)
     stop = run / "stop"
     watch = Watch(progress.emit, stop.exists, STAGES_DRAWING)
     watch.tick("smooth", 0, 1)

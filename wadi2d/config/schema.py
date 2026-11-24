@@ -10,7 +10,7 @@ from __future__ import annotations
 import itertools
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 
 from wadi2d.config.gauges import GaugeRain, Observed
 from wadi2d.config.land import CurveOverride, ModelType, Roughness
@@ -2039,6 +2039,9 @@ class RunConfig(_Part):
         description="Named rain patterns and area-reduction curves the storm refers to; filled into the storm when the "
         "job is read, so the run and its record hold the numbers (W95)",
     )
+    _portable: frozenset[str] = PrivateAttr(default_factory=frozenset)
+    """The paths, made absolute, that the job file gave relative: ``config.resolved.json`` writes them relative to the
+    run folder again (W111, :mod:`wadi2d.io.job_paths`). Not a field: no job names it and no hash reads it."""
 
     @model_validator(mode="before")
     @classmethod
