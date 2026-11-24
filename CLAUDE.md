@@ -26,6 +26,10 @@ redrawn by it equals the test at his spots. W106's three 2D runs' maps remade on
 active cell" to name the cause (the domain's area and width against the cell size); his W106 2D run was refused because the
 dock still held his failed 17 Nov Complete upstream domain, a 0.15 km2 sliver 7.5 m wide.**
 
+**2026-11-24, his request: one project file that opens every model run in a project (HEC-RAS `.prj` style). Design
+note only, `W111 one project file`: the `.qgz` keeps a list of models (a Models bar in the dock), runs belong to their
+model, every path relative to the project folder, a Package project action; four decisions his. Nothing built.**
+
 **WHERE IT STOPPED, 2026-11-17 (usage ceiling 35 % reached; no worker running): `v0.5.0` released; W107 (Complete upstream only adds, Trim separate) merged on `feature/fast-products`, not pushed or released, full suite not run on it. Waiting on his go: the Mesh section rebuild (mesh lines table per line like HEC-RAS breaklines, his own line layers, refinement regions, progress bars beside every long action, coarse mountain cells with the aligned streams = W82 plus a longer step for coarse cells), the "outside the terrain" wording, Suggest's busy feedback beside its button. Design and his words in `W94 dock redesign/README.md` (its last paragraphs).**
 
 ## His rules of record (read before anything below; each overrides any older note in this file)
