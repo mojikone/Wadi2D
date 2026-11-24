@@ -41,6 +41,18 @@ THRESHOLD_TIP = (
     "Water shallower than this is left out of every map: pixel depth, speed, level and hazard, the cell maps, the time "
     "slider, and the depth layers QGIS draws. One value for the files and the screen"
 )
+AUTO, FINEST, CUSTOM = "automatic", "finest", "custom"
+MAP_PIXEL_CHOICES = (("Automatic (up to 2 m, by the rule)", AUTO), ("Finest terrain", FINEST), ("Custom (m)", CUSTOM))
+"""His word of 2026-11-24 (W112): a plain choice where the box read 0.00 and he could not tell it meant the terrain's
+own pixel, 0.5 m on Block 2: 9.1 G pixels a raster. The job keeps its values: -1 (no pixel_m) automatic, 0 finest."""
+AUTOMATIC_M, FINEST_M = -1.0, 0.0
+CUSTOM_M = 2.0
+"""The custom pixel offered first: the automatic rule's coarsest."""
+MAP_PIXEL_TIP = (
+    "The pixel of the depth, speed, level and hazard rasters of record. Automatic: the coarsest pixel up to 2 m that "
+    "divides the cell and gives it 8 pixels across (2 m on 20 m cells over a 0.5 m terrain). Finest terrain: the "
+    "terrain's own pixel, 16 times the pixels of 2 m at 0.5 m. Custom: a multiple of the terrain's pixel"
+)
 WINDOW_WORDS = "Map a window at the terrain's finest resolution"
 """His item 7 (W101): named for the terrain's own pixel, which differs between projects; the tooltip gives it."""
 COLOURS = {"info": "#444444", "note": "#a06000", "good": "#1a7a30", "bad": "#b00020"}
@@ -50,9 +62,10 @@ BACKGROUNDS = (("Hillshade of the DEM", "hillshade"), ("Satellite (needs interne
 class RunSection(Section):
     heading = "8. Run"
     key = "run"
-    state_skip = ("duration", "maps", "backend")
+    state_skip = ("duration", "maps", "backend", "map_pixel_choice", "map_pixel_custom")
     """The Simulation section's widgets, which older dock checks reach from here. The depth threshold is the model's
-    since W101 (it writes the maps' floors); before, the display cutoff was a QGIS setting alone."""
+    since W101 (it writes the maps' floors); before, the display cutoff was a QGIS setting alone. The map pixel is saved
+    as the one number it always was (``map_pixel``); the choice and the custom box only show it (W112)."""
 
     def build(self) -> None:
         self.folder = QgsFileWidget()
@@ -66,12 +79,26 @@ class RunSection(Section):
         self._smooth_default = False
         self.pixels.toggled.connect(self._pixels_toggled)
         self._has_maps = True
+        self.map_pixel_choice = QComboBox()  # W112: what the value means, in words
+        for label, kind in MAP_PIXEL_CHOICES:
+            self.map_pixel_choice.addItem(label, kind)
+        self.map_pixel_custom = QDoubleSpinBox()
+        self.map_pixel_custom.setDecimals(2)
+        self.map_pixel_custom.setRange(0.01, 1000.0)
+        self.map_pixel_custom.setValue(CUSTOM_M)
+        self.map_pixel_custom.setSuffix(" m")
+        self.map_pixel_custom.setToolTip("A multiple of the terrain's pixel; the engine refuses one that is not")
         self.map_pixel = QDoubleSpinBox()  # his item 7 (W101): the pixel of the maps of record, empty the rule
         self.map_pixel.setDecimals(2)
         self.map_pixel.setRange(-1.0, 1000.0)  # -1 is Automatic; 0 is the DEM's own pixel, as the engine reads it
         self.map_pixel.setSpecialValueText("Automatic")
-        self.map_pixel.setValue(-1.0)
+        self.map_pixel.setValue(AUTOMATIC_M)
         self.map_pixel.setSuffix(" m")
+        self.map_pixel.hide()  # the saved value: the choice above shows it and sets it (W112)
+        self.map_pixel_choice.currentIndexChanged.connect(self._map_pixel_chosen)
+        self.map_pixel_custom.valueChanged.connect(self._map_pixel_chosen)
+        self.map_pixel.valueChanged.connect(self._map_pixel_shown)
+        self._map_pixel_shown(self.map_pixel.value())
         self.dv_raster = QCheckBox("Depth x speed raster")
         self.dv_raster.setChecked(False)
         self.limiter = QCheckBox("Name the cell that sets the time step")
@@ -144,7 +171,12 @@ class RunSection(Section):
             row.addWidget(button)
         self.form.addRow("Output folder", self.folder)
         self.form.addRow(self.pixels)
-        self.form.addRow("Map pixel", self.map_pixel)
+        pixel_row = QWidget()
+        pixel_line = QHBoxLayout(pixel_row)
+        pixel_line.setContentsMargins(0, 0, 0, 0)
+        for widget in (self.map_pixel_choice, self.map_pixel_custom, self.map_pixel):
+            pixel_line.addWidget(widget)
+        self.form.addRow("Map pixel", pixel_row)
         self.form.addRow(self.dv_raster)
         self.form.addRow("Depth threshold for the maps", self.cutoff)
         self.form.addRow(self.smooth)
@@ -181,6 +213,7 @@ class RunSection(Section):
         self._smooth_default = bool(schema.default(SMOOTH_ON, False))
         self.smooth.setChecked(self._smooth_default)
         self.map_pixel.setToolTip(f"{schema.tip(PIXEL_M)}. Automatic leaves it to that rule; 0 is the DEM's own pixel")
+        self.map_pixel_choice.setToolTip(MAP_PIXEL_TIP)
         self.dv_raster.setToolTip(schema.tip(DV_RASTER))
         self.dv_raster.setChecked(bool(schema.default(DV_RASTER, False)))
         self._has_maps = schema.has(PIXEL_M) and schema.has(DV_RASTER)  # an engine before W100 would refuse them
@@ -189,8 +222,29 @@ class RunSection(Section):
     def _pixels_toggled(self, on: bool) -> None:
         """The polygons and the picture are drawn from the pixel maps: none without them; nor a pixel or a raster."""
         self.smooth.setEnabled(on and self.pixels.isEnabled())
-        for widget in (self.map_pixel, self.dv_raster):
+        for widget in (self.map_pixel, self.map_pixel_choice, self.map_pixel_custom, self.dv_raster):
             widget.setEnabled(on and self.pixels.isEnabled() and self._has_maps)
+
+    # The map pixel (W112): one saved number, -1 automatic, 0 the terrain's finest, else metres; shown as a choice.
+
+    def _map_pixel_chosen(self, *_args) -> None:
+        kind = self.map_pixel_choice.currentData()
+        self.map_pixel_custom.setVisible(kind == CUSTOM)
+        value = {AUTO: AUTOMATIC_M, FINEST: FINEST_M}.get(kind, self.map_pixel_custom.value())
+        if self.map_pixel.value() != value:
+            self.map_pixel.setValue(value)
+
+    def _map_pixel_shown(self, value: float) -> None:
+        """The saved number, set by a restore, an imported job or a script, shown as the choice that means it."""
+        kind = AUTO if value < 0.0 else FINEST if value == 0.0 else CUSTOM
+        for widget in (self.map_pixel_choice, self.map_pixel_custom):
+            widget.blockSignals(True)
+        self.map_pixel_choice.setCurrentIndex(self.map_pixel_choice.findData(kind))
+        if kind == CUSTOM:
+            self.map_pixel_custom.setValue(value)
+        for widget in (self.map_pixel_choice, self.map_pixel_custom):
+            widget.blockSignals(False)
+        self.map_pixel_custom.setVisible(kind == CUSTOM)
 
     def _cutoff_changed(self, value: float) -> None:
         """The layers drawn in QGIS take the threshold the files are written with; a model from before it keeps the
@@ -231,7 +285,7 @@ class RunSection(Section):
         self.on_running(running)
         self.pixels.setEnabled(not running)
         self.smooth.setEnabled(not running and self.pixels.isChecked())
-        for widget in (self.map_pixel, self.dv_raster):
+        for widget in (self.map_pixel, self.map_pixel_choice, self.map_pixel_custom, self.dv_raster):
             widget.setEnabled(not running and self.pixels.isChecked() and self._has_maps)
         self.limiter.setEnabled(not running and self._has_limiter)
         if running:
