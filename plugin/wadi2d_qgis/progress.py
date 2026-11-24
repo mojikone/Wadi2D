@@ -186,6 +186,19 @@ class RunState:
         return " ".join(words)
 
 
+STOP_RUN_WORDS = "Stopping: the engine finishes the step and writes its maps."
+STOP_MAPS_WORDS = (
+    "Stopping the pixel maps: they stop within seconds and leave no half-made raster. The run itself is finished "
+    "and saved."
+)
+"""W112: a Stop in the map stage, once deaf for the 50 minutes of the reduced copies on Block 2 at 0.5 m."""
+
+
+def stop_words(state) -> str:
+    """What the dock says when Stop is pressed: the run's stop, or the pixel maps' once the run has finished."""
+    return STOP_MAPS_WORDS if getattr(state, "product_stage", None) is not None else STOP_RUN_WORDS
+
+
 def _product_status(stage: str, done: int, of: int) -> str:
     words = PRODUCT_STAGES.get(stage, "Pixel maps")
     if stage == "maps" and of:

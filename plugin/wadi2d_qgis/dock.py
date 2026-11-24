@@ -62,7 +62,7 @@ from .network_layers import load_network
 from .preview import TerrainPreview, zoom_to
 from .profile_editor import ProfileEditor
 from .profile_view import ProfileDialog
-from .progress import run_is_live
+from .progress import run_is_live, stop_words
 from .protocol import (
     BASIN_DIR,
     CACHE_DIR,
@@ -213,7 +213,7 @@ class Wadi2DDock(QgsDockWidget):
             self.simulation.duration, self.simulation.maps, self.simulation.backend,
         )  # fmt: skip
         self.panel.chosen_backend = self.simulation.chosen_backend
-        self.panel.on_running = self.simulation.set_running
+        self.panel.on_running = self._running
         self.study = StudySection()
         self.study_run: StudyRun | None = None
         self._study_dir: Path | None = None
@@ -748,10 +748,15 @@ class Wadi2DDock(QgsDockWidget):
         else:
             box.say(f"{box.summary.text()} The layers of basin.gpkg could not be loaded.")
 
+    def _running(self, running: bool) -> None:
+        """A run starts or ends: the Simulation section's choices are held, the footer's Stop shows (W112)."""
+        self.simulation.set_running(running)
+        self.footer.set_running(running)
+
     def stop_run(self) -> None:
         if self.run is not None:
             self.panel.stop_button.setEnabled(False)
-            self.panel.say("Stopping: the engine finishes the step and writes its maps.")
+            self.panel.say(stop_words(self.run.state))
             self.run.stop()
         elif self.drawing is not None:
             self.panel.stop_button.setEnabled(False)

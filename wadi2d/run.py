@@ -1831,7 +1831,8 @@ def _pool_records(cfg, out, progress) -> None:
 def _finish(cfg, tables, model, monitor, results, out, crs, progress, summary, t1, design=()) -> None:
     st = model.stepper
     monitor.finish(st.t)
-    monitor.stop_file.unlink(missing_ok=True)
+    if summary.status != "finished":  # a Stop pressed in the last window is the maps' to hear (W112)
+        monitor.stop_file.unlink(missing_ok=True)
     for part in monitor.parts:
         part.finish(st.t, monitor.balance)
         part.write(results, out)
