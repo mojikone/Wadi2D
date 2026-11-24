@@ -3,7 +3,7 @@ matplotlib.use("Agg"); import matplotlib.pyplot as plt
 from rasterio.windows import from_bounds
 S = sys.argv[1]
 dem = r"D:\Mojtaba\Renardet\2224 WS11\Batinah\Block 2\Hydrology\Terrain\GGC_2_MERGE_HDSM.tif"
-src = {"record": "W106 Block 2 from the dock, gaps fixed/runs/2D/pixels/", "frames only": S + "/w110_frames/", "peaks only": S + "/w110_peak/", "no moves": S + "/w110_corners/", "alike on mean": S + "/w110_alike_mean/"}
+src = {"record": "D:/Mojtaba/Renardet/Wadi2D/W106 Block 2 from the dock, gaps fixed/runs/2D/pixels/", "frames only": S + "/w110_frames/", "peaks only": S + "/w110_peak/", "no moves": S + "/w110_corners/", "alike on mean": S + "/w110_alike_mean/", "branch": S + "/w110_branch/"}
 lines = {"spot 2 along y=2715992": (432300, 2715992, 432360, 2715992, 16),
          "spot 2 across x=432335": (432335, 2715980, 432335, 2716004, 13),
          "spot 5 along y=2715556": (432571, 2715556, 432595, 2715556, 7),
@@ -19,7 +19,7 @@ for name, (x0, y0, x1, y1, n) in lines.items():
         lev = np.where(dep > -1, g + dep, np.nan)
         print(f"  {k:12s}" + " ".join(f"{v:7.2f}" for v in lev))
 b = (432280, 2715270, 432960, 2716040)
-fig, axes = plt.subplots(1, 5, figsize=(40, 9))
+fig, axes = plt.subplots(1, 6, figsize=(48, 9))
 for ax, (k, f) in zip(axes, src.items()):
     with rasterio.open(f + "pixel_depth.tif") as s:
         a = s.read(1, window=from_bounds(*b, s.transform), masked=True)

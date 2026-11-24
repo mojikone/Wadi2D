@@ -49,4 +49,22 @@ Not done: the change in the engine (a [BROAD] change to the maps of record, his 
 (`_meet_squares`, still on the lowest-pixel depth, not patched in this test), the whole run remade and its map volume
 against the run's, the time slider's rule, the tests.
 
-No code changed in the repository. The rasters of record are as the run wrote them.
+## Built on his go (branch `fix/join-mean-depth`, not merged)
+
+His "Yes, build it" of 2026-11-24. The "alike" part of the join test on the continuous surface reads the mean depth:
+`surface.face_joins` (squares, and through `PixelMaxima` the time slider's `PixelFrame`), `strip_pixels`
+`_add_continuous` (aligned cells) and `_meet_squares` (aligned cells against squares, the squares' join record
+carrying the mean depth as an eleventh row). Not touched: the "submerged" join, spills into dry cells, the fill moves
+and their caps, `cell_fill` and the old W9 test (`face_links`), the solver.
+
+- New test `test_a_film_over_a_pit_on_the_bank_does_not_tilt_the_channel`: failed on the old code (the channel drawn
+  1.31 to 2.60 m where it is 1.6 m), passes.
+- Tests: products, render, strips 373 of 373; the other map-drawing tests (left-out catchments, earthworks, map
+  controls, MacDonald) 50 of 50. Full suite not run.
+- His window drawn by the branch's own engine (`scripts/branch_window.py`): spots 2, 5 and 7 equal the patched test to
+  the centimetre (`lines_six_drawings.txt`, `six_drawings.png`); 232 of 23,663 wet pixels (1 %) differ from the test
+  by over 0.1 m, small patches where squares meet the aligned cells, mostly less water drawn: the same rule at that
+  join, which the test had not patched. Water drawn in the window 115.1 thousand m3 against the record's 117.2.
+
+Not done: the W106 runs' maps remade (it would change what he sees in QGIS during his test), the map volume against
+the run's over a whole run, spot 7's channel 0.24 m above the record, the full suite.
