@@ -600,7 +600,7 @@ class Wadi2DDock(QgsDockWidget):
 
     def start_run(self) -> None:
         values = self._checked_values()
-        if values is None:
+        if values is None or not self.panel.size_ok(values):  # W112: very large maps are said first, beside Run
             return
         self._clear_last_run()
         chosen = Path(values["output"])

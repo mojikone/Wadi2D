@@ -16,10 +16,11 @@ from qgis.PyQt.QtWidgets import (
     QLineEdit,
     QProgressBar,
     QPushButton,
+    QVBoxLayout,
     QWidget,
 )
 
-from .. import section_status, settings, style
+from .. import map_size, section_status, settings, style
 from ..job_builder import (
     DV_RASTER,
     PIXEL_M,
@@ -28,6 +29,7 @@ from ..job_builder import (
     SMOOTH_TIP,
     STEP_LIMITER,
 )
+from ..map_size import AUTO_ACROSS, AUTO_PIXEL
 from .common import Section
 
 THRESHOLD_M = 0.1
@@ -95,6 +97,22 @@ class RunSection(Section):
         self.map_pixel.setValue(AUTOMATIC_M)
         self.map_pixel.setSuffix(" m")
         self.map_pixel.hide()  # the saved value: the choice above shows it and sets it (W112)
+        self.size_note = self._text_label()  # W112: very large rasters, said before the run
+        self.size_auto_button = QPushButton("Use the automatic pixel and run")
+        self.size_keep_button = QPushButton("Run at this pixel")
+        self.size_box = QWidget()
+        size_rows = QVBoxLayout(self.size_box)
+        size_rows.setContentsMargins(0, 0, 0, 0)
+        size_buttons = QHBoxLayout()
+        size_buttons.addWidget(self.size_auto_button)
+        size_buttons.addWidget(self.size_keep_button)
+        size_rows.addWidget(self.size_note)
+        size_rows.addLayout(size_buttons)
+        self.size_box.hide()
+        self.size_auto_button.clicked.connect(self._size_take_automatic)
+        self.size_keep_button.clicked.connect(self._size_keep)
+        self._size_kept: float | None = None
+        """The pixel he chose to keep after the warning, for the next press of Run alone."""
         self.map_pixel_choice.currentIndexChanged.connect(self._map_pixel_chosen)
         self.map_pixel_custom.valueChanged.connect(self._map_pixel_chosen)
         self.map_pixel.valueChanged.connect(self._map_pixel_shown)
@@ -182,6 +200,7 @@ class RunSection(Section):
         self.form.addRow(self.smooth)
         self.form.addRow(self.limiter)
         self.form.addRow(buttons)
+        self.form.addRow(self.size_box)
         self.form.addRow(self.estimate_label)
         self.form.addRow(self.bar)
         self.form.addRow(self.status)
@@ -214,6 +233,7 @@ class RunSection(Section):
         self.smooth.setChecked(self._smooth_default)
         self.map_pixel.setToolTip(f"{schema.tip(PIXEL_M)}. Automatic leaves it to that rule; 0 is the DEM's own pixel")
         self.map_pixel_choice.setToolTip(MAP_PIXEL_TIP)
+        self._auto_rule = (schema.default(AUTO_PIXEL, 2.0), schema.default(AUTO_ACROSS, 8))
         self.dv_raster.setToolTip(schema.tip(DV_RASTER))
         self.dv_raster.setChecked(bool(schema.default(DV_RASTER, False)))
         self._has_maps = schema.has(PIXEL_M) and schema.has(DV_RASTER)  # an engine before W100 would refuse them
@@ -245,6 +265,40 @@ class RunSection(Section):
         for widget in (self.map_pixel_choice, self.map_pixel_custom):
             widget.blockSignals(False)
         self.map_pixel_custom.setVisible(kind == CUSTOM)
+        self.size_box.hide()  # a warning about another pixel no longer holds
+
+    # Very large rasters, said before the run (W112): the dock asks ``size_ok`` when Run is pressed.
+
+    def size_ok(self, values: dict) -> bool:
+        """Whether the run may start: True unless its map pixel makes very large rasters and he has not said to keep
+        it; then the warning and its two answers are shown beside Run and False comes back."""
+        if not values.get("pixels", True):
+            return True
+        coarsest, across = getattr(self, "_auto_rule", (2.0, 8))
+        found = map_size.size_of(values, self.map_pixel.value(), coarsest, across)
+        if found is None or not map_size.too_large(found) or self._size_kept == self.map_pixel.value():
+            self.size_box.hide()
+            return True
+        automatic = map_size.size_of(values, AUTOMATIC_M, coarsest, across)
+        self.size_note.setText(map_size.warning_words(found, automatic))
+        self.size_note.setStyleSheet(f"color: {COLOURS['note']};")
+        self.size_keep_button.setText(f"Run at {map_size.metres(found.pixel_m)}")
+        coarser = automatic is not None and automatic.pixel_m > found.pixel_m
+        self.size_auto_button.setVisible(coarser)  # offered only where it makes the maps smaller
+        if coarser:
+            self.size_auto_button.setText(f"Use the automatic {map_size.metres(automatic.pixel_m)} and run")
+        self.size_box.show()
+        return False
+
+    def _size_take_automatic(self) -> None:
+        self.size_box.hide()
+        self.map_pixel.setValue(AUTOMATIC_M)
+        self.run_button.click()
+
+    def _size_keep(self) -> None:
+        self.size_box.hide()
+        self._size_kept = self.map_pixel.value()
+        self.run_button.click()
 
     def _cutoff_changed(self, value: float) -> None:
         """The layers drawn in QGIS take the threshold the files are written with; a model from before it keeps the
