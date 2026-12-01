@@ -46,7 +46,7 @@ def tell(label, text: str, tone: str | None = None) -> None:
         label.setTextFormat(Qt.RichText)
         label.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.LinksAccessibleByMouse)
         label.linkActivated.connect(lambda _link: open_log())
-    shown = html.escape(line) + (f' <a href="{DETAILS}">Details</a>' if more else "")
+    shown = html.escape(line, quote=False) + (f' <a href="{DETAILS}">Details</a>' if more else "")
     label.setText(shown)
     if more:
         label.setToolTip("The whole message is in View > Panels > Log Messages, tab Wadi2D")
