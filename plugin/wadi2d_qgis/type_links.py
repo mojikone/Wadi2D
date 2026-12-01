@@ -47,6 +47,7 @@ class TypeLinks(QObject):
         self.kind = kind if kind in TYPES else None
         self.page = PAGE_MODEL
         self.refresh()
+        self.dock.model.fill_default_folder()  # runs/<type>/<model> while the folder is still a default (2026-12-01)
 
     def back(self) -> None:
         self.page = PAGE_START

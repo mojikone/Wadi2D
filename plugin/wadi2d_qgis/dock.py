@@ -328,7 +328,6 @@ class Wadi2DDock(QgsDockWidget):
         self.study.lines_button.clicked.connect(self.study_lines)
         self.study.context = self._study_context
         self.panel.folder.fileChanged.connect(self._folder_chosen)
-        self.panel.folder.setFilePath(settings.last_folder())
         self.preview = TerrainPreview(iface.mapCanvas(), self)
         self.preview.finished.connect(self._previewed)
         self.structures.preview_button.clicked.connect(self.preview_terrain)
@@ -336,6 +335,7 @@ class Wadi2DDock(QgsDockWidget):
         self.editor: ProfileEditor | None = None
         self.structures.edit_requested.connect(self.edit_profile)
         self.model = ModelLinks(self)  # the model saved with the project, in each run folder, as scenarios (W99)
+        self.panel.folder.fileChanged.connect(lambda text: None if text else self.model.fill_default_folder())
         self.types = TypeLinks(self)  # the model type: the start page, the sections shown, the type in the job (W99)
         self.status_links = StatusLinks(self)  # each section's status on its card, the strip and the footer (W99)
         self.window_links = WindowLinks(self)  # a window of a finished run at the DEM's pixel (W101, his item 7)

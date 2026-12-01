@@ -189,7 +189,7 @@ def set_rain_job(dock, ground, folder, dx=20.0, rain=60.0, hours=1.0, sim_hours=
     t, h = dock.terrain, dock.hydrology
     h.folder.setFilePath("")
     t.dem.setLayer(ground.dem)
-    t.dx.setValue(dx)
+    dock.mesh.dx.setValue(dx)  # the cell size is the Mesh section's since 2026-12-01
     t.domain.setLayer(ground.domain)
     h.rain.setValue(rain)
     h.hours.setValue(hours)
@@ -249,7 +249,8 @@ def tick():
                 w.close()
         dock_now = current[0]
         if dock_now is not None:
-            text = dock_now.panel.message.text()
+            held = dock_now.panel.message.property("wadi2d_full_text")  # the whole message (2026-12-01)
+            text = str(held) if held is not None else dock_now.panel.message.text()
             if text != said[0]:
                 said[0] = text
                 log(f"dock says: {text[:300]}")

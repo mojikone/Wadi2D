@@ -30,7 +30,7 @@ from pathlib import Path
 from qgis.core import Qgis, QgsMessageLog, QgsProject
 from qgis.PyQt.QtCore import QObject, QTimer
 
-from . import model_doc, project_index
+from . import model_doc, project_index, run_folders
 from .layer_groups import find_model, model_name, model_title, set_naming
 from .portable import read_job
 from .widget_state import NOTE
@@ -168,6 +168,7 @@ class ModelLinks(QObject):
         text, found = QgsProject.instance().readEntry(ENTRY_SCOPE, ENTRY_KEY, "")
         if not found or not text:  # no saved model: the DEM of a run in the project, never a run's raster (W101)
             self.dock.terrain.choose_default_dem()
+            self.fill_default_folder()  # beside the project, never another project's folder (2026-12-01)
             self.index = project_index.new_index(self.collect())
             self._last = self._mark()
             self.publish()
@@ -222,6 +223,20 @@ class ModelLinks(QObject):
         if self.ready and self._pristine is not None:
             self.apply(self._pristine)
 
+    def fill_default_folder(self) -> None:
+        """His layout (2026-12-01): an empty output folder, or one still at a default, becomes this project's
+        ``runs/<type>/<model>``; a folder he chose is left as it is (:mod:`run_folders`)."""
+        root = project_folder()
+        if not root:
+            return
+        current = self.dock.panel.folder.filePath()
+        shown = project_index.current(self.index) if self.index else None
+        name = project_index.shown_name(shown) if shown else project_index.FIRST
+        types = getattr(self.dock, "types", None)  # made after this, and a folder may change before it is
+        wanted = run_folders.follows(current, root, types.kind if types else None, name)
+        if wanted != current:
+            self.dock.panel.folder.setFilePath(wanted)
+
     def _project_cleared(self) -> None:
         """A new project, or the moment before another is read: the dock goes back to its defaults."""
         if self.ready:
@@ -232,6 +247,7 @@ class ModelLinks(QObject):
             self.bar.say("")
 
     def _project_writing(self, *_) -> None:
+        self.fill_default_folder()  # a project saved for the first time now has a folder for its runs
         self.keep(force=True)
         self.write_copy()
 
@@ -312,8 +328,7 @@ class ModelLinks(QObject):
             return None
         self.keep()
         wanted = project_index.unique(self.index, name or f"Model {len(self.index['models']) + 1}")
-        root = project_folder()
-        folder = str(Path(root) / "runs" / model_doc.safe_name(wanted)) if root else ""
+        folder = run_folders.default_folder(project_folder(), None, wanted)  # runs/<model> until a type is chosen
         doc = project_index.with_folder(self._pristine, folder)
         return self._added(doc, wanted, NEW_FOLDER.format(folder=folder) if folder else NO_NEW_FOLDER)
 
@@ -325,7 +340,9 @@ class ModelLinks(QObject):
         shown = project_index.current(self.index)
         wanted = project_index.unique(self.index, name or f"{project_index.shown_name(shown)} copy")
         held = project_index.folder_of(shown["doc"])
-        folder = str(Path(held).with_name(model_doc.safe_name(wanted))) if held else ""
+        folder = run_folders.default_folder(project_folder(), shown["doc"].get("model_type"), wanted)
+        if not folder and held:  # an unsaved project: beside the original's, as before
+            folder = str(Path(held).with_name(model_doc.safe_name(wanted)))
         doc = project_index.with_folder(shown["doc"], folder)
         return self._added(doc, wanted, NEW_FOLDER.format(folder=folder) if folder else NO_NEW_FOLDER)
 
