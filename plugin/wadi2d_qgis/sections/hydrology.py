@@ -81,6 +81,8 @@ REACH_N_TIP = (
     "an empty row takes the value above. An HMS project's reaches keep their own n."
 )
 CN_FILL_EMPTY = "None where the grid has none"
+CN_FILL_LABEL = "CN where the grid has none"
+"""The name of the box under a CN grid (his word of 2026-12-01: he could not find where to give it)."""
 CN_TIP = (
     "One CN everywhere, or, beside a CN grid, the CN of the grid's holes: the cells and the parts of subbasins it gives "
     "no value. Empty beside a grid: a hole on a rained cell stops the run before it starts, with the count of cells."
@@ -215,7 +217,7 @@ class HydrologySection(Section):
         self.loss = LossRow()
         self.form.addRow(self.loss)
 
-        self.cn = ValueOrRaster(1, "Same value everywhere", CN_FILL_EMPTY)  # W106: the value stays open beside a grid
+        self.cn = ValueOrRaster(1, "Same value everywhere", CN_FILL_EMPTY, CN_FILL_LABEL)  # W106: the value stays open beside a grid
         self.cn.set_alone_text("No losses")
         self.cn.box.setToolTip(CN_TIP)
         self.form.addRow("Curve number", self.cn)

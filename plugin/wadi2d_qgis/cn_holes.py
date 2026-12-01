@@ -93,10 +93,10 @@ def check_job(job: dict) -> tuple[str, bool] | None:
 def holes_words(holes: int, dx: float, refuse: bool) -> str:
     """The dock's words on ``holes`` cells of ``dx`` m without a CN where rain falls on the grid."""
     area = holes * dx * dx / 1.0e6
-    said = (
-        f"The CN grid gives no value on {holes:,} cells of {dx:g} m where rain falls on the grid ({area:,.2f} km2): "
-        "they would run off with no losses, and the engine refuses that. Give a CN where the grid has none "
-        "(Hydrology, Curve number), or extend the grid."
+    said = (  # what to do first: the dock shows the first sentence only (2026-12-01)
+        f"The CN grid leaves {area:,.2f} km2 of rained ground without a CN: type one in Hydrology, Curve number, in "
+        f"the box \"CN where the grid has none\", or extend the grid. That is {holes:,} cells of {dx:g} m; with no "
+        "CN they would run off with no losses, and the engine refuses that."
     )
     return said if refuse else said.replace("the engine refuses that", "the engine refuses that if they are rained on")
 

@@ -58,6 +58,10 @@ def test_words_and_what_needs_no_count() -> None:
     said = cn_holes.holes_words(14561, 20.0, True)
     assert "14,561 cells of 20 m" in said and "5.82 km2" in said and "Curve number" in said
     assert "if they are rained on" in cn_holes.holes_words(10, 20.0, False)
+    from wadi2d_qgis.brief import first_line
+
+    line, more = first_line(said)  # his word of 2026-12-01: what to do, in the one line the dock shows
+    assert "CN where the grid has none" in line and "Hydrology, Curve number" in line and more, line
     grid = {"grid": {"dx": 20.0, "domain": "d.geojson"}, "terrain": {"cn_raster": "cn.tif"}, "hydrology": {}, "run": {}}
     assert cn_holes.check_job({**grid, "hydrology": {"curve_number": 88.0}}) is None  # a value fills the holes
     assert cn_holes.check_job({**grid, "run": {"lumped_only": True}}) is None  # no rain on a grid

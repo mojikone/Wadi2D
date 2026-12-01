@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from qgis.core import QgsMapLayerProxyModel
 from qgis.gui import QgsCollapsibleGroupBox, QgsFieldComboBox, QgsMapLayerComboBox
-from qgis.PyQt.QtWidgets import QDoubleSpinBox, QFormLayout, QVBoxLayout, QWidget
+from qgis.PyQt.QtWidgets import QDoubleSpinBox, QFormLayout, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from ..job_builder import SchemaView, raster_path
 from ..section_status import OPTIONAL, Status
@@ -148,7 +148,7 @@ class ValueOrRaster(QWidget):
     engine reads a CN beside a CN grid (W106); the words are its empty text beside a raster, and choosing a raster
     empties the box, so a value is never carried over from before the raster without being typed again."""
 
-    def __init__(self, decimals: int, empty: str, fills: str | None = None) -> None:
+    def __init__(self, decimals: int, empty: str, fills: str | None = None, fills_label: str = "") -> None:
         super().__init__()
         self.box = number_box(decimals)
         self.raster = layer_combo(QgsMapLayerProxyModel.RasterLayer, empty)
@@ -156,8 +156,19 @@ class ValueOrRaster(QWidget):
         self._alone_text = ""
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(self.box)
-        layout.addWidget(self.raster)
+        self.fills_label = QLabel(fills_label)  # beside a grid the box is the grid's holes, said in words (2026-12-01)
+        self.fills_label.hide()
+        if fills is None:
+            layout.addWidget(self.box)
+            layout.addWidget(self.raster)
+        else:  # the grid first, the box under it with its own name: he did not find it as an unnamed box above
+            layout.addWidget(self.raster)
+            row = QWidget()
+            line = QHBoxLayout(row)
+            line.setContentsMargins(0, 0, 0, 0)
+            line.addWidget(self.fills_label)
+            line.addWidget(self.box, 1)
+            layout.addWidget(row)
         if fills is None:
             self.raster.layerChanged.connect(lambda layer: self.box.setEnabled(layer is None))
         else:
@@ -170,6 +181,7 @@ class ValueOrRaster(QWidget):
 
     def _raster_changed(self, layer) -> None:
         self.box.setSpecialValueText(self.fills if layer is not None else self._alone_text)
+        self.fills_label.setVisible(layer is not None and bool(self.fills_label.text()))
         if layer is not None:
             self.box.setValue(self.box.minimum())
 
