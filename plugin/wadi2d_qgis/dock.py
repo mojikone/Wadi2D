@@ -44,6 +44,7 @@ from .job_builder import (
     build_job,
     hms_import_args,
     merge_hms,
+    mesh_values,
     merge_notes,
     notes,
     problems,
@@ -551,8 +552,13 @@ class Wadi2DDock(QgsDockWidget):
 
     def preview_mesh(self) -> None:
         say = lambda text, _tone="": self.mesh.summary.setText(text)  # noqa: E731 - the Mesh section speaks for itself
-        values = self._checked_values(say)
-        if values is None:
+        try:  # the mesh's own check: rain, run times and the like shape no cell (his word, 2026-12-01)
+            values, found = mesh_values(self._collect())
+        except LayerError as error:
+            say(str(error))
+            return
+        if found:
+            say(" ".join(found))
             return
         self.mesh.preview_busy.begin()  # the bar beside the button, the stage and its percentage (W109)
         self.mesh.summary.setText("Building the mesh: reading the ground and the streams...")

@@ -529,3 +529,10 @@ def test_the_delineation_ticks_reach_the_generation_job_only(tmp_path: Path) -> 
     assert by_kind == {"crest_line": True, "wall": False, "spillway": False, "burn_line": True}
     run = build_job({**values, "basin": {**basin, "json": str(tmp_path / "basin.json")}}, tmp_path / "out")
     assert all("delineate" not in o for o in run["terrain"]["objects"])
+
+
+def test_a_mesh_job_with_the_storm_unfinished_is_a_valid_job(tmp_path: Path) -> None:
+    """Build mesh's stand-in rain (2026-12-01) must be a job the engine reads."""
+    meshed, found = job_builder.mesh_values(full_values(tmp_path, rain_mm_h=0.0, rain_hours=0.0, storm=None))
+    assert found == []
+    config.RunConfig.model_validate(build_job(meshed, tmp_path / "out"))

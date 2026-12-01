@@ -478,6 +478,27 @@ def _mesh_problems(values: dict) -> list[str]:
     return found
 
 
+MESH_STAND_IN_RAIN = (1.0, 1.0)
+"""The rain (mm/h, hours) a mesh's job carries when the Storm section is not finished: the cells never read it."""
+
+
+def mesh_values(values: dict) -> tuple[dict, list[str]]:
+    """Build mesh's own check (his word of 2026-12-01: a mesh does not need rain): the values its job is written from
+    and what stops it. The cells come from the terrain, the domain, the boundaries, the structures, the hydrology that
+    leaves catchments out and the Mesh section; the rain and its reduction, the gauges, the run's times, the dam start
+    levels, the breaches, the initial water and the curve-number edits shape no cell, so when they are not finished
+    they are set aside for the mesh's job, and only what is left can stop it. Run keeps :func:`problems` whole."""
+    out = {**values, "output": values.get("output") or "mesh"}
+    if _rain_problems(out) or _reduction_problems(out) or _gauge_problems(out):
+        rain, hours = MESH_STAND_IN_RAIN
+        out.update(storm=None, rain_mm_h=rain, rain_hours=hours, reduction=None, gauges=None)
+    if simulation_problems(out):
+        out.update(start="", step_bounds=None)
+        out.pop("numerics", None)
+    out.update(dam_rows=[], dam_levels=None, breach_rows=[], initial_water=[], initial_points=[], cn_override=None)
+    return out, problems(out)
+
+
 def preview_problems(values: dict) -> list[str]:
     """What stops a terrain preview: it needs no rain, no boundary and no output folder."""
     if not values.get("dem"):

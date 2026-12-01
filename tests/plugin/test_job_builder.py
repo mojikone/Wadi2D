@@ -387,3 +387,27 @@ def test_corridors_reach_the_job_from_the_suggest_file_and_are_refused_without_i
     mesh = {"coarse_dx": 40.0, "fine_km2": 5.0, "mid_km2": 1.0, "zones": [], "lines": []}
     both = problems(values(tmp_path, strips=strips, mesh=mesh))
     assert any("uniform grid" in text for text in both), both
+
+
+def test_build_mesh_needs_no_rain_and_run_still_does(tmp_path: Path) -> None:
+    """His word of 2026-12-01: Build mesh stopped on the Storm section ("Set the depth and how many hours the rain
+    lasts"); a mesh shapes no cell from rain, run times or dam start levels, so its own check sets them aside, and Run
+    keeps the whole check."""
+    from wadi2d_qgis.job_builder import mesh_values
+
+    unfinished = values(tmp_path, rain_mm_h=0.0, rain_hours=0.0, start="not a date", output="")
+    assert problems(unfinished)  # Run refuses it as before
+    meshed, found = mesh_values(unfinished)
+    assert found == []
+    job = build_job(meshed, tmp_path / "out")
+    assert job["grid"]["dx"] == 20.0
+    assert unfinished["rain_mm_h"] == 0.0  # the dock's own values are not touched
+
+
+def test_build_mesh_still_stops_on_what_shapes_the_cells(tmp_path: Path) -> None:
+    from wadi2d_qgis.job_builder import mesh_values
+
+    _, found = mesh_values(values(tmp_path, rain_mm_h=0.0, mesh_line_problems=["Wadi 1: the cell across is coarser"]))
+    assert found == ["Wadi 1: the cell across is coarser"]
+    _, found = mesh_values(values(tmp_path, dem=""))
+    assert found == ["Choose a DEM layer backed by a file."]
