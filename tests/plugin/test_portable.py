@@ -97,7 +97,7 @@ def test_a_document_is_written_relative_and_read_back_absolute_after_a_move(proj
     doc = model_doc.new_doc({"terrain": {"widgets": {"dem": dem}}, "run": {"widgets": {"folder": str(project / "runs")}}})
     copy = model_doc.write_doc(project / "runs" / "r1" / model_doc.MODEL_FILE, doc, project)
     text = json.loads(copy.read_text(encoding="utf-8"))
-    assert text["version"] == model_doc.VERSION == 9
+    assert text["version"] == model_doc.VERSION == 10
     assert text["sections"]["terrain"]["widgets"]["dem"]["source"] == "../../data/dem.tif"
     assert text["sections"]["run"]["widgets"]["folder"] == "../"
     moved = tmp_path / "moved" / "Project one"

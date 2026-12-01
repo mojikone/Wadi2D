@@ -75,7 +75,7 @@ def terrain(
     dem: str | None,
     has_file: bool,
     geographic: bool,
-    dx: float,
+    dx: float | None,
     domain: str | None,
     manning: float,
     manning_raster: str | None,
@@ -91,15 +91,17 @@ def terrain(
     rough = land_rows.rough_words(roughness, manning, manning_raster)
     return Status(
         READY,
-        join(f"DEM {dem}", f"cell {dx:g} m", f"domain {domain}" if domain else "current map extent", rough),
+        join(f"DEM {dem}", f"cell {dx:g} m" if dx else "", f"domain {domain}" if domain else "current map extent", rough),
     )
 
 
 def mesh(
-    enabled: bool, coarse: float, lines: int, corridors: bool, corridor_layer: str | None, centres: bool = False
+    enabled: bool, coarse: float, lines: int, corridors: bool, corridor_layer: str | None, centres: bool = False,
+    dx: float | None = None,
 ) -> Status:
+    cell = f"cell {dx:g} m" if dx else ""  # the cell size is this section's since 2026-12-01
     if corridors and centres and corridor_layer and not enabled:  # the aligned centre mesh (W101)
-        return Status(READY, f"The aligned centre mesh along the streams of {corridor_layer}")
+        return Status(READY, join(cell, f"the aligned centre mesh along the streams of {corridor_layer}"))
     if enabled and corridors:
         return Status(
             MISSING, "Corridors run on the uniform grid: untick the mesh refinement or the corridors."
@@ -107,12 +109,12 @@ def mesh(
     if corridors and not corridor_layer:
         return Status(MISSING, "Choose the Suggested breaklines layer for the corridors, or untick them.")
     if corridors:
-        return Status(READY, f"Corridors of aligned cells along {corridor_layer}")
+        return Status(READY, join(cell, f"corridors of aligned cells along {corridor_layer}"))
     if enabled:
         return Status(
-            READY, join(f"Refined: coarsest cell {coarse:g} m", f"{lines} refinement lines" if lines else "")
+            READY, join(cell, f"Refined: coarsest cell {coarse:g} m", f"{lines} refinement lines" if lines else "")
         )
-    return Status(OPTIONAL, "One cell size everywhere, the one of Terrain")
+    return Status(OPTIONAL, f"One cell size everywhere: {dx:g} m" if dx else "One cell size everywhere")
 
 
 def _losses(cn: float | None, cn_raster: str | None, loss: float | None) -> str:

@@ -480,7 +480,7 @@ def smoke() -> None:
     pump(lambda: dock.schema is not None, what="the engine schema")
     check(dock.engine_label.text() == "Engine ready.", "schema read through the process wrapper")
 
-    check(dock.terrain.dx.value() == 20.0, "cell size starts at 20")
+    check(dock.mesh.dx.value() == 20.0, "cell size starts at 20")
     check(
         abs(dock.terrain.manning.value() - dock.schema.default("terrain.manning")) < 1e-9,
         "Manning from schema",
@@ -956,7 +956,7 @@ def real_engine() -> None:
     plugin.toggle_action.setChecked(True)
     dock = plugin.dock
     pump(lambda: dock.schema is not None, 60.0, "the real schema")
-    check(dock.terrain.dx.value() == 20.0, "real: the dock takes its defaults from wadi2d schema")
+    check(dock.mesh.dx.value() == 20.0, "real: the dock takes its defaults from wadi2d schema")
     dock.terrain.dem.setLayer(dem)  # W101: the dock no longer chooses the first raster for the user
     dock.panel.cutoff.setValue(0.05)  # W101: a 20 mm sheet peaks at 6.5 cm, under the maps' threshold of 0.1 m
     dock.hydrology.rain.setValue(100.0)

@@ -22,7 +22,7 @@ from pathlib import Path
 from .portable import to_absolute, to_portable
 
 FORMAT = "wadi2d-model"
-VERSION = 9
+VERSION = 10
 """9 (W111): a path under the project folder is written relative to the folder of the file that holds the document
 (the ``.qgz``'s for the project's copy), ``./...`` or ``../...``, and read back absolute (:mod:`portable`).
 8 (W109): the Mesh lines table. 7 (W106): the CN value beside a CN grid is the CN of its holes.
@@ -278,7 +278,16 @@ def _to_9(doc: dict) -> dict:
     return doc
 
 
-MIGRATIONS: dict = {1: _to_2, 2: _to_3, 3: _to_4, 4: _to_5, 5: _to_6, 6: _to_7, 7: _to_8, 8: _to_9}
+def _to_10(doc: dict) -> dict:
+    """Format 9 to 10 (his word of 2026-12-01): the cell size moves from Terrain to Mesh, its value as it was, so the
+    job is the job it was; nothing is said."""
+    terrain = _widgets(doc, "terrain")
+    if "dx" in terrain:
+        _widgets(doc, "mesh")["dx"] = terrain.pop("dx")
+    return doc
+
+
+MIGRATIONS: dict = {1: _to_2, 2: _to_3, 3: _to_4, 4: _to_5, 5: _to_6, 6: _to_7, 7: _to_8, 8: _to_9, 9: _to_10}
 """``{from_version: function(doc) -> doc}``; each takes a document one version up."""
 RASTER_PROVIDER = "gdal"
 """The provider of a raster layer in a saved layer choice; any other is read as a vector file."""

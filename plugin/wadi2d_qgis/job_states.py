@@ -296,6 +296,12 @@ def _structures(job: dict, inputs_dir: Path, gpkg=None, inline: dict | None = No
     return {"widgets": widgets, "rows": {"start_water": dams}}
 
 
+def _with_dx(state: dict, dx) -> dict:
+    if dx is not None:
+        state.setdefault("widgets", {})["dx"] = dx
+    return state
+
+
 def _mesh(job: dict, inputs_dir: Path) -> dict:
     widgets: dict = {}
     mesh, strips, breaks = job.get("mesh") or {}, job.get("strips") or {}, job.get("breaklines") or {}
@@ -453,7 +459,6 @@ def job_states(job: dict, run_folder: Path | str, gpkg: Path | str | None = None
     inline = inline_layers(job) if gpkg is not None else {}
     grid, terrain, outputs = (job.get(key) or {} for key in ("grid", "terrain", "outputs"))
     ground = {"dem": layer(terrain.get("dem"), raster=True), "fill_pits": bool(terrain.get("fill_pits"))}
-    _put(ground, "dx", grid.get("dx"))
     _put(ground, "domain", layer(grid.get("domain")))
     _put(ground, "manning.box", terrain.get("manning"))
     _put(ground, "manning.raster", layer(terrain.get("manning_raster"), raster=True))
@@ -500,7 +505,7 @@ def job_states(job: dict, run_folder: Path | str, gpkg: Path | str | None = None
         reduction["by_element"] = True
     return {
         "terrain": {"widgets": ground},
-        "mesh": _mesh(job, inputs_dir),
+        "mesh": _with_dx(_mesh(job, inputs_dir), grid.get("dx")),  # the cell size is Mesh's since 2026-12-01
         "hydrology": _hydrology(job, inputs_dir),
         "tables": {"widgets": {}, "extra": {"store": store}},
         "storm": storm_state,

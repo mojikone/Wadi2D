@@ -20,7 +20,7 @@ from qgis.PyQt.QtWidgets import (
 from .. import section_status
 from ..action_bar import ActionBar
 from ..dem_choice import default_dem
-from ..job_builder import DX, FILL_PITS, MANNING, PREFERRED_DX, layer_features, map_extent, raster_path
+from ..job_builder import FILL_PITS, MANNING, layer_features, map_extent, raster_path
 from ..land_rows import GRID, LAND, LAND_COLUMNS, ONE, ROUGH_WORDS, SPLIT
 from ..model_types import LUMPED
 from .class_table import ClassTable
@@ -48,7 +48,6 @@ class TerrainSection(Section):
 
     def build(self) -> None:
         self.dem = layer_combo(QgsMapLayerProxyModel.RasterLayer, "Choose the DEM")  # W101: never a run's raster
-        self.dx = number_box(2)
         self.domain = layer_combo(QgsMapLayerProxyModel.PolygonLayer, "Current map extent")
         self.manning_form = QComboBox()  # W101 item 2: Manning in its four forms (W96's terrain.roughness)
         for key, words in ROUGH_WORDS.items():
@@ -62,7 +61,6 @@ class TerrainSection(Section):
         self.rough_classes = ClassTable(*LAND_COLUMNS)
         self.rough_classes.setToolTip("Manning n of each class of the land-use raster; a class found and not listed stops the run")
         self.form.addRow("DEM", self.dem)
-        self.form.addRow("Cell size, m", self.dx)
         self.form.addRow("Domain", self.domain)
         self.outline_box = QGroupBox("Domain from an outline")  # W101 item 5: wadi2d domain (W97)
         outline = QFormLayout(self.outline_box)
@@ -151,11 +149,9 @@ class TerrainSection(Section):
         }  # fmt: skip
 
     def _dem_changed(self, layer) -> None:
-        if layer is not None:
-            self.dx.setSingleStep(layer.rasterUnitsPerPixelX())
+        """The cell size, now the Mesh section's (his word of 2026-12-01), steps by the DEM pixel: the dock links it."""
 
     def apply_schema(self, schema) -> None:
-        bind(self.dx, schema, DX, default=PREFERRED_DX)
         bind(self.manning.box, schema, MANNING)
         self.fill_pits.setChecked(bool(schema.default(FILL_PITS, False)))
         self.fill_pits.setToolTip(schema.tip(FILL_PITS))
@@ -167,8 +163,7 @@ class TerrainSection(Section):
         generated in Hydrology still reads Manning for its reaches (W101 README, found 1)."""
         lumped = kind == LUMPED
         self._lumped = lumped
-        for widget in (self.dx, self.fill_pits):
-            self._row(widget, not lumped)
+        self._row(self.fill_pits, not lumped)  # the cell size went to Mesh, which a Lumped model does not show
         # W106 (gap 5 of W104): a Lumped model's basin is generated inside Terrain's domain, so it keeps the box too
         self.outline_box.setVisible(True)
         self._manning_shown()
@@ -182,7 +177,7 @@ class TerrainSection(Section):
             layer.name() if layer is not None else None,
             layer is not None and raster_path(layer) is not None,
             layer is not None and layer.crs().isGeographic(),
-            self.dx.value(),
+            None,  # the cell size is the Mesh section's to say
             domain.name() if domain is not None else None,
             self.manning.value(),
             raster.name() if raster is not None else None,
@@ -197,7 +192,6 @@ class TerrainSection(Section):
             "crs": crs.authid(),
             "geographic": crs.isGeographic(),
             "pixel": layer.rasterUnitsPerPixelX(),
-            "dx": self.dx.value(),
             "manning": self.manning.value(),
             "manning_raster": self.manning.path() if self.manning_form.currentData() in (ONE, GRID) else None,
             "roughness": self.roughness(),

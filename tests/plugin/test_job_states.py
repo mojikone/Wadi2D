@@ -26,7 +26,8 @@ def test_a_plain_job_comes_back_as_section_states(tmp_path: Path) -> None:
     job = build_job(values(), tmp_path)
     states = job_states.job_states(job, tmp_path)
     terrain = states["terrain"]["widgets"]
-    assert terrain["dx"] == 30.0 and terrain["manning.box"] == 0.045 and terrain["fill_pits"] is False
+    assert terrain["manning.box"] == 0.045 and terrain["fill_pits"] is False and "dx" not in terrain
+    assert states["mesh"]["widgets"]["dx"] == 30.0, "the cell size is the Mesh section's (2026-12-01)"
     assert terrain["dem"]["provider"] == "gdal" and terrain["dem"]["source"].endswith("dem.tif")
     assert Path(terrain["domain"]["source"]) == tmp_path.resolve() / "inputs" / "domain.geojson"
     storm = states["storm"]["widgets"]

@@ -28,6 +28,8 @@ from qgis.PyQt.QtWidgets import (
 from .. import section_status
 from ..action_bar import ActionBar
 from ..job_builder import (
+    DX,
+    PREFERRED_DX,
     BREAK_CAP,
     BREAK_CREST,
     BREAK_DEPTH,
@@ -97,6 +99,8 @@ class MeshSection(Section):
         self._syncing = False
         self._finest = 0.0
         self._defaults: dict = {}
+        self.dx = number_box(2)  # moved from Terrain (his word of 2026-12-01): the squares' cell, finest of any mesh
+        self.form.addRow("Cell size, m", self.dx)
         self.kind = QComboBox()
         for key, words in KIND_WORDS.items():
             self.kind.addItem(words, key)
@@ -341,6 +345,7 @@ class MeshSection(Section):
         self.zone_table.set_source(self.zones.currentLayer(), self.zone_dx.currentField())
 
     def apply_schema(self, schema) -> None:
+        bind(self.dx, schema, DX, default=PREFERRED_DX)
         self.enabled.setChecked(bool(schema.default(MESH_ENABLED, False)))
         self.enabled.setToolTip(schema.tip(MESH_ENABLED))
         self.local_steps.setChecked(bool(schema.default(LOCAL_STEPS, False)))
@@ -382,6 +387,7 @@ class MeshSection(Section):
         return section_status.mesh(
             self.enabled.isChecked(), self.coarse.value(), len(self.lines.rows), self.corridors.isChecked(),
             banks.name() if banks is not None else None, self.corridor_generator.currentData() == "centres",
+            dx=self.dx.value(),
         )  # fmt: skip
 
     def _changed(self, key: str, value) -> bool:
@@ -446,7 +452,7 @@ class MeshSection(Section):
         return out
 
     def values(self, crs) -> dict:
-        out: dict = {"local_steps": self.local_steps.isChecked(), "breaklines": self.breakline_values()}
+        out: dict = {"dx": self.dx.value(), "local_steps": self.local_steps.isChecked(), "breaklines": self.breakline_values()}
         own, refine = self.streams.job_lines(crs, self._finest, self.coarse.value(), self.lines._default_rows())
         problems = self.streams.problems()
         if problems:

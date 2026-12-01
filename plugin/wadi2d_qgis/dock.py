@@ -307,7 +307,7 @@ class Wadi2DDock(QgsDockWidget):
         self.muskingum_links = MuskingumLinks(self)  # the reach table's Propose K and X (W89)
         self.panel.estimate_button.clicked.connect(self.estimate)
         self.mesh.preview_button.clicked.connect(self.preview_mesh)
-        self.terrain.dx.valueChanged.connect(self._finest_changed)
+        self.mesh.dx.valueChanged.connect(self._finest_changed)
         self.terrain.dem.layerChanged.connect(self._finest_changed)
         self.panel.run_button.clicked.connect(self.start_run)
         self.panel.stop_button.clicked.connect(self.stop_run)
@@ -405,7 +405,9 @@ class Wadi2DDock(QgsDockWidget):
         """The mesh's finest cell is the Terrain section's, snapped as the job will snap it."""
         dem = self.terrain.dem_layer()
         pixel = dem.rasterUnitsPerPixelX() if dem is not None else 0.0
-        self.mesh.set_finest(snap_dx(self.terrain.dx.value(), pixel))
+        if pixel:
+            self.mesh.dx.setSingleStep(pixel)  # the cell size steps by the DEM pixel, as it did under Terrain
+        self.mesh.set_finest(snap_dx(self.mesh.dx.value(), pixel))
         self.panel.window_button.setToolTip(tip_text(pixel or None))
 
     def _set_ready(self, ready: bool) -> None:

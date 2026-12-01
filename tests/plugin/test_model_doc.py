@@ -70,3 +70,11 @@ def test_scenarios_live_in_the_models_folder(tmp_path: Path) -> None:
     assert path == tmp_path / "scenarios" / "200-yr_ dams full_.wadi2d.json"
     assert model_doc.list_scenarios(tmp_path) == [("200-yr_ dams full_", path)]
     assert model_doc.read_doc(path)["sections"] == SECTIONS
+
+
+def test_a_model_of_format_9_finds_its_cell_size_in_the_mesh_section() -> None:
+    """His word of 2026-12-01: the cell size moved from Terrain to Mesh, its value kept."""
+    old = {"format": "wadi2d-model", "version": 9, "sections": {"terrain": {"widgets": {"dx": 12.5, "dem": "d"}}}}
+    doc = model_doc.loads(json.dumps(old))
+    assert doc["version"] == model_doc.VERSION
+    assert doc["sections"]["mesh"]["widgets"]["dx"] == 12.5 and "dx" not in doc["sections"]["terrain"]["widgets"]
