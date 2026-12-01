@@ -129,37 +129,103 @@ def bank_rule(settings: Settings, from_depth: bool) -> str:
     return f"ground {settings.bank_rise_m:g} m over the bed of the wadi"
 
 
-def suggest(cfg: RunConfig, out: str | Path, settings: Settings | None = None) -> dict:
+PARTS = ("streams", "banks", "crests")
+"""What a suggestion makes (his word of 2026-12-01: each on its own). On Block 2 the ground takes 33 s, the flow
+directions 13 s, the streams 15 s, the banks 15 s and the crests 192 s, so the streams alone are a minute of 4.5."""
+AREA_FIELD = "area_km2"
+
+
+def _own_area(properties: dict) -> bool:
+    value = properties.get(AREA_FIELD)
+    return isinstance(value, (int, float)) and value > 0
+
+
+def given_streams(win: Window, features: list, mesh, area: np.ndarray | None, name: str = "") -> list[Thalweg]:
+    """His own stream lines as thalwegs, for the banks and the crests: the drainage area from its own ``area_km2``
+    field, else the larger of the accumulation at the two ends (a line may be drawn either way); the incision the
+    mean along it."""
+    from wadi2d.mesh.streams import incision
+
+    cut = incision(win.z, win.pixel, mesh.incision_width)
+    out = []
+    for properties, shape in features:
+        for part in getattr(shape, "geoms", [shape]):
+            xy = np.asarray(part.coords, np.float64)[:, :2]
+            if len(xy) < 2:
+                continue
+            if _own_area(properties):
+                km2 = float(properties[AREA_FIELD])
+            elif area is not None:
+                km2 = float(np.nanmax(win.sample(area, xy[[0, -1]], order=0)))
+            else:
+                km2 = 0.0
+            incised = win.sample(cut, xy)
+            out.append(Thalweg(np.empty((0, 2), np.int64), xy, km2, float(np.nanmean(incised)) if np.isfinite(incised).any() else 0.0))
+    if not out:
+        raise ValueError(f"no stream line in {name or 'the stream layer given'}")
+    return out
+
+
+def suggest(
+    cfg: RunConfig,
+    out: str | Path,
+    settings: Settings | None = None,
+    parts: tuple[str, ...] = PARTS,
+    streams_file: str | Path | None = None,
+) -> dict:
     """Write ``suggested_breaklines.gpkg`` in ``out`` and return what it holds; the settings are the job's
-    ``breaklines`` section unless given."""
+    ``breaklines`` section unless given. ``parts``: any of streams, banks and crests (all by default, as before);
+    ``streams_file``: his own stream lines for the banks and crests, in place of the streams traced."""
     settings = cfg.breaklines if settings is None else settings
+    unknown = set(parts) - set(PARTS)
+    if unknown or not parts:
+        raise ValueError(f"a suggestion makes any of {', '.join(PARTS)}, not {', '.join(sorted(unknown)) or 'nothing'}")
     steps.stage("Reading the ground", 2.0)
     win = read_window(cfg)
     depth = None
-    if settings.bank_depth_map:
+    if "banks" in parts and settings.bank_depth_map:
         if not Path(settings.bank_depth_map).is_file():
             raise ValueError(f"the depth map for the banks is not a file: {settings.bank_depth_map}")
         depth = read_field(win, settings.bank_depth_map)
-    steps.stage("Flow directions and drainage areas", 15.0)
-    area, pointer = flow_fields(win)
-    steps.stage("Tracing the streams", 35.0)
-    streams = thalwegs(
-        win, area, pointer, cfg.mesh, settings.simplify_pixels * win.pixel, settings.smooth_vertices
-    )
-    banks = all_banks(win, streams, cfg.mesh, settings, depth)
-    steps.stage("Finding the crests (roads, dykes, dams)", 85.0)
-    crests = crests_of(win, streams, cfg.mesh.incision_depth, settings)
+    traced = streams_file is None
+    given = None
+    if not traced:
+        from wadi2d.terrain.vector import read_features
+
+        given = read_features(streams_file, win.crs)
+    area = pointer = None
+    if traced or not all(_own_area(properties) for properties, _ in given):
+        steps.stage("Flow directions and drainage areas", 15.0)
+        area, pointer = flow_fields(win)
+    if traced:
+        steps.stage("Tracing the streams", 35.0)
+        streams = thalwegs(
+            win, area, pointer, cfg.mesh, settings.simplify_pixels * win.pixel, settings.smooth_vertices
+        )
+    else:
+        steps.stage("Reading the stream lines given", 35.0)
+        streams = given_streams(win, given, cfg.mesh, area, Path(streams_file).name)
+    banks = all_banks(win, streams, cfg.mesh, settings, depth) if "banks" in parts else []
+    crests: list[Crest] = []
+    if "crests" in parts:
+        steps.stage("Finding the crests (roads, dykes, dams)", 85.0)
+        crests = crests_of(win, streams, cfg.mesh.incision_depth, settings)
     steps.stage("Writing the layer", 97.0)
     folder = Path(out)
     folder.mkdir(parents=True, exist_ok=True)
-    path = write_geopackage(folder / FILE, layers(win, streams, banks, crests, band_of(cfg)), win.crs)
+    made = layers(win, streams, banks, crests, band_of(cfg))
+    keep = [made[0]] if ("banks" in parts or "crests" in parts) else []
+    if "streams" in parts and traced:
+        keep.append(made[1])
+    path = write_geopackage(folder / FILE, keep, win.crs)
     kinds = {}
     for crest in crests:
         kinds[crest.kind] = kinds.get(crest.kind, 0) + 1
     return {
         "path": str(path),
-        "layer": LAYER,
-        "thalweg_layer": THALWEG_LAYER,
+        "parts": list(parts),
+        "layer": LAYER if ("banks" in parts or "crests" in parts) else None,
+        "thalweg_layer": THALWEG_LAYER if ("streams" in parts and traced) else None,
         "pixel_m": win.pixel,
         "banks": len(banks),
         "crests": len(crests),
@@ -173,4 +239,4 @@ def suggest(cfg: RunConfig, out: str | Path, settings: Settings | None = None) -
     }
 
 
-__all__ = ["DEFAULTS", "FILE", "LAYER", "THALWEG_LAYER", "Settings", "bank_rule", "layers", "suggest"]
+__all__ = ["DEFAULTS", "FILE", "LAYER", "PARTS", "THALWEG_LAYER", "Settings", "bank_rule", "given_streams", "layers", "suggest"]

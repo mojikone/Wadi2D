@@ -302,3 +302,38 @@ def test_the_command_writes_the_file_and_says_what_it_holds(tmp_path, capsys):
     assert Path(event["path"]).is_file() and event["layer"] == LAYER
     assert event["banks"] == 2 and event["crests"] == 2 and event["pixel_m"] == 5.0
     assert event["banks_from"] == "ground" and event["bank_rule"] == "ground 2 m over the bed of the wadi"
+
+
+def _streams_geojson(path: Path, lines, with_area: bool) -> Path:
+    import json
+
+    features = [
+        {"type": "Feature", "properties": ({"area_km2": values["area_km2"]} if with_area else {}),
+         "geometry": shapely.geometry.mapping(shape)}
+        for shape, values in lines
+    ]  # fmt: skip
+    path.write_text(json.dumps({"type": "FeatureCollection", "features": features}), encoding="utf-8")
+    return path
+
+
+def test_each_part_on_its_own_and_banks_from_his_own_streams(tmp_path, wadi):
+    """His word of 2026-12-01: streams, banks and crests made separately; the banks of the streams found, given back
+    as his own layer, are the banks found together (the crests too); his lines with no area read it from the ground."""
+    summary, lines, streams = wadi
+    dem = write_dem(tmp_path / "ground.tif", _ground(), PIXEL)
+    cfg = job(dem, NX * PIXEL / DX, NY * PIXEL / DX, DX, mesh=MESH)
+    settings = DEFAULTS.model_copy(update={"road_length_m": 300.0})
+    only = suggest(cfg, tmp_path / "streams", settings, parts=("streams",))
+    assert only["layer"] is None and only["thalweg_layer"] == THALWEG_LAYER and only["banks"] == 0 and only["crests"] == 0
+    assert len(_lines(only["path"], THALWEG_LAYER)) == len(streams)
+    given = _streams_geojson(tmp_path / "mine.geojson", _lines(only["path"], THALWEG_LAYER), with_area=True)
+    banks = suggest(cfg, tmp_path / "banks", settings, parts=("banks",), streams_file=given)
+    assert banks["thalweg_layer"] is None and banks["crests"] == 0
+    assert banks["banks"] == summary["banks"] and banks["bank_km"] == summary["bank_km"]
+    crests = suggest(cfg, tmp_path / "crests", settings, parts=("crests",), streams_file=given)
+    assert crests["crests"] == summary["crests"] and crests["crest_kinds"] == summary["crest_kinds"] and crests["banks"] == 0
+    bare = _streams_geojson(tmp_path / "bare.geojson", _lines(only["path"], THALWEG_LAYER), with_area=False)
+    again = suggest(cfg, tmp_path / "bare", settings, parts=("banks",), streams_file=bare)
+    assert again["banks"] == summary["banks"], "the area read from the ground where the lines carry none"
+    with pytest.raises(ValueError, match="any of streams"):
+        suggest(cfg, tmp_path / "x", settings, parts=("rivers",))

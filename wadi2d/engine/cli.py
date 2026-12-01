@@ -395,7 +395,10 @@ def _breaklines(args: argparse.Namespace) -> int:
         progress.to_stdout("suggest")
         cfg = _load(args.job)
         check_inputs(cfg)
-        summary = suggest(cfg, args.out)
+        parts = tuple(part.strip() for part in args.only.split(",")) if args.only else None
+        summary = suggest(cfg, args.out, parts=parts, streams_file=args.streams) if parts else suggest(
+            cfg, args.out, streams_file=args.streams
+        )
     except JobError as error:
         print(json.dumps({"ev": "error", "code": error.code, "message": str(error)}), file=sys.stderr)
         return error.code
@@ -642,6 +645,8 @@ def parser() -> argparse.ArgumentParser:
     breaklines = sub.add_parser("breaklines", help="suggested breaklines from the ground, as an editable line layer")
     breaklines.add_argument("job")
     breaklines.add_argument("--out", required=True)
+    breaklines.add_argument("--only", default="", help="any of streams,banks,crests (all by default)")
+    breaklines.add_argument("--streams", default=None, help="his own stream lines for the banks and crests")
     breaklines.set_defaults(call=_breaklines)
 
     hms = sub.add_parser("hms-import", help="job.json from an HMS project")
