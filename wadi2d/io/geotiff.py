@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from pathlib import Path
 
 import numpy as np
@@ -15,6 +16,11 @@ NODATA = -9999.0
 BLOCK = 256
 ZLEVEL = 4
 THREADS = "ALL_CPUS"
+WRITE_LOCK = threading.RLock()
+"""One raster file writes, compresses or closes at a time (W112's freeze, 2026-12-01). Four rasters written side by side,
+each compressing on all cores (W93), hung inside GDAL's write now and then: 4 hangs in 4 stress runs of a test that
+writes many blocks, within 12 to 69 repeats, with W112's copies on or off; one at a time, 240 repeats, none. Each
+write still compresses on every core, and the windows are still drawn beside the writing."""
 """GDAL compresses a GeoTIFF's blocks on every core: a 0.7 GB band of Block 2 in 7.6 s against 56.5 on one (W50)."""
 
 
@@ -162,7 +168,8 @@ class BandWriter:
         self.overviews = overviews
         self.copies = copies
         self.sealed = self.committed = False
-        self.dst = rasterio.open(self.tmp, "w", dtype=np.dtype(dtype).name, nodata=nodata, **profile)
+        with WRITE_LOCK:
+            self.dst = rasterio.open(self.tmp, "w", dtype=np.dtype(dtype).name, nodata=nodata, **profile)
         if copies is not None:
             try:
                 copies.make_slots(self.dst)
@@ -171,17 +178,19 @@ class BandWriter:
                 raise
 
     def write(self, tile: np.ndarray, row: int, col: int) -> None:
-        self.dst.write(tile, 1, window=Window(col, row, tile.shape[1], tile.shape[0]))
+        with WRITE_LOCK:
+            self.dst.write(tile, 1, window=Window(col, row, tile.shape[1], tile.shape[0]))
 
     def seal(self) -> None:
         """Tags and reduced copies, the file closed: whole under its temporary name."""
-        if self.tags:
-            self.dst.update_tags(**self.tags)
-        if self.overviews is not None:
-            _build_overviews(self.dst, self.overviews)
-        self.dst.close()
-        if self.copies is not None:
-            self.copies.write_into(self.path.name, self.tmp)
+        with WRITE_LOCK:
+            if self.tags:
+                self.dst.update_tags(**self.tags)
+            if self.overviews is not None:
+                _build_overviews(self.dst, self.overviews)
+            self.dst.close()
+            if self.copies is not None:
+                self.copies.write_into(self.path.name, self.tmp)
         self.sealed = True
 
     def commit(self) -> None:
@@ -190,8 +199,9 @@ class BandWriter:
         self.committed = True
 
     def _drop(self) -> None:
-        if not self.dst.closed:
-            self.dst.close()
+        with WRITE_LOCK:
+            if not self.dst.closed:
+                self.dst.close()
         self.tmp.unlink(missing_ok=True)
 
     def __enter__(self) -> BandWriter:

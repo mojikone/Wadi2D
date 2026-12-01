@@ -179,7 +179,8 @@ def held_values(tile: np.ndarray, profile: dict) -> np.ndarray:
     raster's own error and blocks and read back, the same values to the bit, edge windows too (W112); else the tile."""
     if not str(profile.get("compress", "")).upper().startswith("LERC"):
         return tile
-    shown = {**profile, "height": tile.shape[0], "width": tile.shape[1], "compress": "LERC"}
+    shown = {**profile, "height": tile.shape[0], "width": tile.shape[1], "compress": "LERC", "num_threads": "1"}
+    # one thread: a window is small, and eight copy workers compressing on all cores share GDAL's pool (W112's freeze)
     with MemoryFile() as memory:
         with memory.open(dtype=tile.dtype.name, **shown) as dst:
             dst.write(tile, 1)

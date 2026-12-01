@@ -134,7 +134,18 @@ parse of the `done` line; fixed and run twice more, 34 of 34 each.
 
 ## Not done
 
-- **The full-suite hang above: one occurrence, cause not found.**
+- ~~The full-suite hang above: one occurrence, cause not found.~~ **Found and fixed, 2026-12-01 (his "Find it", then
+  "Make sure it wont stuck"):** a stress run of `test_many_blocks_are_the_whole_run_to_the_digit` froze in both of two
+  processes (after 69 and 12 repeats), one writer thread inside GDAL's `dst.write`, everything else idle. Not W112's:
+  with the copies switched off it froze too (after 43 and 20), and with the copies' in-memory compression on one thread
+  as well (27, 30). The trigger is W93's four rasters written side by side, each compressing on all cores, so 0.5.0
+  carries it [Likely: GDAL's shared compression pool under several writers; not traced inside GDAL]. Two cures, each
+  240 repeats with no freeze: each raster on one core (5:30), or one raster writing at a time on all cores (5:05).
+  Built: `geotiff.WRITE_LOCK`, every open, write, seal and close of a `BandWriter` holds it; the copies' small LERC
+  round trips on one thread. Then the unpatched stress test on the fixed code, 2 x 200 repeats, 400 of 400, no freeze;
+  products 274 of 274, render and I/O 34 of 34, a guard test that a write and a close hold the lock. Not timed on
+  Block 2: the maps stage may cost a little where the four writes overlapped [Guessing: small, each write still uses
+  every core].
 - The maps stage on Block 2 took 974 s here against about 13 min (780 s) on his run, by file times. The slots' 80 s
   (GDAL holding Python while it makes them) is part of it; the rest is not explained, and the test suites running
   beside it for 4.5 min are not shown to account for it.
