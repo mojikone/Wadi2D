@@ -61,10 +61,9 @@ class HyetographChart(QWidget):
             painter.drawRect(QRectF(box.left() + n * width, box.bottom() - high, max(width - 0.5, 0.5), high))
         painter.setPen(QColor(TEXT_COLOUR))
         hours = row["minutes"][-1] / 60.0
-        words = (
-            f"{row['name']}: {row['depth_mm']:.1f} mm in {hours:g} h, at most {max(values):.2f} mm "
-            f"in {step:g} min ({row['peak_mm_h']:.1f} mm/h)"
-        )
+        span = max(1, round(60.0 / step)) if step > 0 else 1  # his word of 2026-12-01: the wettest hour, not one step
+        hour = max(sum(values[n : n + span]) for n in range(max(1, len(values) - span + 1)))
+        words = f"{row['name']}: {row['depth_mm']:.1f} mm in {hours:g} h, at most {hour:.1f} mm in 1 h"
         painter.drawText(QRectF(MARGIN, 0.0, self.width() - 2 * MARGIN, TEXT_HIGH + MARGIN), Qt.AlignLeft, words)
 
 
