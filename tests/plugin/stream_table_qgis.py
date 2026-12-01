@@ -97,6 +97,47 @@ quad = section.values(CRS)
 assert [f.properties["name"] for f in quad["mesh"]["lines"]] == ["upper"], "a refinement row is a quadtree line"
 assert quad["mesh"]["lines"][0].properties["near_dx"] == 10.0
 
+# Copy and paste with Excel (his request of 2026-12-01): a block from Excel, one value over a selection, and back
+from qgis.PyQt.QtCore import QEvent  # noqa: E402
+from qgis.PyQt.QtGui import QGuiApplication, QKeyEvent  # noqa: E402
+from qgis.PyQt.QtWidgets import QTableWidgetSelectionRange  # noqa: E402
+from wadi2d_qgis.sections.stream_table import ALONG_C, ROWS_C  # noqa: E402
+
+for row in table.rows:
+    row.kind, row.across, row.along, row.rows, row.enforce = STREAM, None, None, None, False
+table._draw()
+clip = QGuiApplication.clipboard()
+clip.setText("Breakline\t12\t15\t3\r\nstream\t8\t\t2\r\n")  # Excel's own text: CRLF, a blank cell
+table.table.clearSelection()
+table.table.setRangeSelected(QTableWidgetSelectionRange(0, KIND_C, 0, KIND_C), True)
+table.paste()
+got = [(r.kind, r.across, r.along, r.rows) for r in table.rows]
+assert got[:2] == [("breakline", 12.0, 15.0, 3), (STREAM, 8.0, None, 2)], got
+assert table.table.item(0, KIND_C).text() == KIND_WORDS["breakline"] and table.table.item(1, ROWS_C).text() == "2"
+
+clip.setText("6")  # one value over a whole column of cells: each takes it
+table.table.clearSelection()
+table.table.setRangeSelected(QTableWidgetSelectionRange(0, ALONG_C, len(table.rows) - 1, ALONG_C), True)
+table.paste()
+assert all(r.along == 6.0 for r in table.rows)
+
+clip.setText("lots\tyes\n")  # a word in a number column: refused by name, the rest still lands
+table.table.clearSelection()
+table.table.setRangeSelected(QTableWidgetSelectionRange(2, ROWS_C, 2, ROWS_C), True)
+table.paste()
+assert "lots" in table.words.text() and not table.words.isHidden(), table.words.text()
+
+table.table.clearSelection()
+table.table.setRangeSelected(QTableWidgetSelectionRange(0, KIND_C, 1, ROWS_C), True)
+table.table.setFocus()
+for kind in (QEvent.ShortcutOverride, QEvent.KeyPress):  # Ctrl+C reaches the table's own copy
+    QGuiApplication.sendEvent(table.table, QKeyEvent(kind, Qt.Key_C, Qt.ControlModifier))
+assert clip.text() == f"{KIND_WORDS['breakline']}\t12\t6\t3\n{KIND_WORDS[STREAM]}\t8\t6\t2\n", repr(clip.text())
+table.copy(headers=True)
+assert clip.text().startswith("Kind\tAcross, m\tAlong, m\tRows each side\n"), repr(clip.text())
+table.paste()  # a copy with headers pasted back: the headers are not values
+assert [(r.kind, r.across) for r in table.rows[:2]] == [("breakline", 12.0), (STREAM, 8.0)]
+
 table.remove_layer(mine.id())
 assert all(r.layer == found.id() for r in table.rows)
 

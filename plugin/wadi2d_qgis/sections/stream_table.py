@@ -12,8 +12,10 @@ from __future__ import annotations
 from contextlib import suppress
 
 from qgis.core import NULL, QgsMapLayerProxyModel, QgsProject
-from qgis.PyQt.QtCore import QSignalBlocker, Qt
+from qgis.PyQt.QtCore import QEvent, QObject, QSignalBlocker, Qt
+from qgis.PyQt.QtGui import QGuiApplication, QKeySequence
 from qgis.PyQt.QtWidgets import (
+    QAction,
     QComboBox,
     QHBoxLayout,
     QHeaderView,
@@ -27,6 +29,7 @@ from qgis.PyQt.QtWidgets import (
 
 from ..boundary_rows import line_label
 from ..job_builder import layer_features
+from ..table_clip import choice_of, drop_header, flag_of, from_text, targets, to_text
 from ..stream_rows import (
     ALIGNED_KINDS,
     KIND_WORDS,
@@ -87,6 +90,24 @@ class KindDelegate(QStyledItemDelegate):
         model.setData(index, editor.currentText(), Qt.DisplayRole)
 
 
+class ClipKeys(QObject):
+    """Ctrl+C and Ctrl+V on the table itself (an open cell editor keeps its own): Excel's block of cells."""
+
+    def __init__(self, table: "StreamTable") -> None:
+        super().__init__(table.table)
+        self.owner = table
+
+    def eventFilter(self, _watched, event):  # noqa: N802 - Qt's name
+        if event.type() in (QEvent.ShortcutOverride, QEvent.KeyPress):
+            for keys, act in ((QKeySequence.Copy, self.owner.copy), (QKeySequence.Paste, self.owner.paste)):
+                if event.matches(keys):
+                    if event.type() == QEvent.KeyPress:
+                        act()
+                    event.accept()
+                    return True
+        return False
+
+
 class StreamTable:
     def __init__(self, canvas=None) -> None:
         self.canvas = canvas
@@ -128,6 +149,14 @@ class StreamTable:
         self.remove_button.clicked.connect(self._remove_current)
         self.table.itemChanged.connect(self._edited)
         self.table.currentCellChanged.connect(self._flash)
+        self._keys = ClipKeys(self)  # Copy and paste with Excel (his request of 2026-12-01)
+        self.table.installEventFilter(self._keys)
+        self.table.setContextMenuPolicy(Qt.ActionsContextMenu)
+        for words, act in (("Copy (Ctrl+C)", self.copy), ("Copy with headers", lambda: self.copy(True)),
+                           ("Paste (Ctrl+V)", self.paste)):  # fmt: skip
+            action = QAction(words, self.table)
+            action.triggered.connect(lambda _=False, act=act: act())
+            self.table.addAction(action)
 
     # Layers.
 
@@ -247,6 +276,57 @@ class StreamTable:
             self.words.setText(f"{row.label}: {problem}")
             self.words.show()
         self._draw()
+
+    # Copy and paste with Excel.
+
+    def _cell_text(self, number: int, column: int) -> str:
+        if column == ENFORCE_C:
+            return "yes" if self.rows[number].enforce else "no"
+        item = self.table.item(number, column)
+        return item.text() if item is not None else ""
+
+    def copy(self, headers: bool = False) -> None:
+        """The selected cells, as the smallest block holding them, onto the clipboard as Excel reads it."""
+        chosen = {(index.row(), index.column()) for index in self.table.selectedIndexes()}
+        if not chosen:
+            return
+        rows = range(min(r for r, _ in chosen), max(r for r, _ in chosen) + 1)
+        columns = range(min(c for _, c in chosen), max(c for _, c in chosen) + 1)
+        block = [[COLUMNS[c] for c in columns]] if headers else []
+        block += [[self._cell_text(r, c) if (r, c) in chosen else "" for c in columns] for r in rows]
+        QGuiApplication.clipboard().setText(to_text(block))
+
+    def paste(self) -> None:
+        """Excel's block from the clipboard into the rows from the top-left selected cell; Layer and Line are read
+        only and skipped, a value that does not fit its column is refused by row and the rest still lands."""
+        block = drop_header(from_text(QGuiApplication.clipboard().text()), COLUMNS)
+        chosen = [(index.row(), index.column()) for index in self.table.selectedIndexes()]
+        if not block or not chosen:
+            return
+        top, left = min(r for r, _ in chosen), min(c for _, c in chosen)
+        cells, lost = targets(block, top, left, len(self.rows), len(COLUMNS), chosen)
+        said, landed = [], 0
+        for number, column, text in cells:
+            row = self.rows[number]
+            try:
+                if column in (LAYER_C, LINE_C) or (column == FAR_C and row.kind in ALIGNED_KINDS):
+                    continue  # read only, as when typed
+                if column == KIND_C:
+                    set_value(row, "kind", choice_of(text, KIND_WORDS))
+                elif column == ENFORCE_C:
+                    set_value(row, "enforce", flag_of(text))
+                else:
+                    set_value(row, FIELD_OF[column], text)
+                landed += 1
+            except ValueError as problem:
+                said.append(f"{row.label}: {problem}")
+        if lost:
+            said.append(f"{lost} pasted value{'s' if lost != 1 else ''} fell past the table's last row or column.")
+        self._draw()
+        if said:
+            more = f" (and {len(said) - 6} more)" if len(said) > 6 else ""
+            self.words.setText(f"Pasted {landed} value{'s' if landed != 1 else ''}. " + " ".join(said[:6]) + more)
+            self.words.show()
 
     def _words(self) -> None:
         said = row_problems(self.rows, self.dx, self.aligned, self.quadtree) + row_notes(self.rows, self.dx)
