@@ -1,0 +1,22 @@
+    0.0 script loaded
+    4.2 PASS project saved 
+    4.2 PASS plugin from this checkout D:\Mojtaba\Renardet\Wadi2D\.claude\worktrees\mesh-check-table-copy\plugin\wadi2d_qgis\__init__.py
+    5.2 PASS engine found Engine ready.
+    5.5 dock says: Reading the ground and tracing its streams...
+    7.5 PASS Find streams says what it found Found 21 streams, 29.83 km, from the ground at 5 m. They are listed in the Mesh lines table and can guide the aligned centre mesh. File: C:\w114_dock\Split test\inputs\streams\streams_1\suggested_breaklines.gpkg
+    7.5 PASS streams under inputs/streams Found 21 streams, 29.83 km, from the ground at 5 m. They are listed in the Mesh lines table and can guide the aligned centre mesh. File: C:\w114_dock\Split test\inputs\streams\streams_1\suggested_breaklines.gpkg
+    7.5 PASS the banks follow the streams found 
+    7.5 PASS the aligned mesh takes them 
+    7.5 PASS no banks or crests made ['Thalwegs, reference only, never breaklines', 'dam lines', 'domain bidah', 'mixed outlets', 'outlets', 'terrain']
+    7.6 dock says: Reading the ground and finding the banks of the streams...
+    9.3 PASS Suggest banks along the streams found Suggested 114 bank lines, 40.79 km, along 21 streams. Banks: ground 2 m over the bed of the wadi. They come into the Mesh lines table as Not used: refinement lines, never barriers. File: C:\w114_dock\Split test\inputs\banks\banks_1\suggested_breaklines.gpkg
+    9.3 PASS banks under inputs/banks 
+    9.3 PASS the streams layer is still there 
+    9.4 dock says: Reading the ground and finding its crests (roads, dykes, dams)...
+   13.4 PASS Find crests in Structures Found 423 crests (420 other crest, 3 dam), 67.49 km. Delete what is wrong, then choose the layer as Crest lines in this section; its vertices carry the ground elevation. File: C:\w114_dock\Split test\inputs\crests\crests_1\suggested_breaklines.gpkg
+   13.4 PASS crests under inputs/crests 
+   13.4 PASS the crests sit in the model's Structures group ['Crests found: 423']
+   13.4 PASS streams and banks still there 
+   13.4 PASS nothing written beside the run folder 
+   13.4 SUMMARY 16 passed, 0 failed 
+   13.4 DONE

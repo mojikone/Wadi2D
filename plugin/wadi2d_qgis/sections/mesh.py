@@ -20,9 +20,11 @@ from qgis.PyQt.QtWidgets import (
     QComboBox,
     QFormLayout,
     QGroupBox,
+    QHBoxLayout,
     QLabel,
     QPushButton,
     QSpinBox,
+    QWidget,
 )
 
 from .. import section_status
@@ -58,7 +60,7 @@ from ..job_builder import (
 from ..mesh_kinds import ALIGNED, KIND_NOTES, KIND_WORDS, QUADTREE, kind_of, switches
 from ..mesh_rows import LineRow
 from ..stream_rows import StreamRow
-from ..suggest_lines import suggest_breaklines
+from ..suggest_lines import ALL, BANKS, STREAMS, suggest_breaklines
 from .common import Section, bind, field_combo, layer_combo, number_box
 from .fold import Fold, show_row
 from .mesh_lines import LineTable
@@ -70,10 +72,20 @@ GENERATOR_WORDS = {
     "centres": "The aligned centre mesh: cells from their centres along the streams (W46)",
 }
 """The engine's ``strips.generator`` choices, rings its default."""
+STREAMS_BUTTON_TIP = (
+    "The streams draining more than the area above, as lines the aligned centre mesh can follow; no banks, no crests. "
+    "On Block 2 about a minute"
+)
+BANKS_BUTTON_TIP = "A bank line either side of every defined wadi, along the streams chosen below; refinement lines, never barriers"
+ALL_BUTTON_TIP = "Streams, banks and crests in one press, as Suggest breaklines did; the crests take most of the time"
+BANKS_FROM_TIP = (
+    "The streams the banks and crests follow: the last Find streams, or a line layer of your own (its area_km2 field, "
+    "or the drainage area read from the ground). None: traced again"
+)
 SUGGEST_NOTE = (
-    "Suggest breaklines reads the ground: the streams draining more than the area given, a bank where it rises the given "
+    "Find streams, Suggest banks and All three read the ground: the streams draining more than the area given, a bank where it rises the given "
     "height over the bed of a defined wadi, or, with a run's depth map, the edge of the flooded course; crests (roads, "
-    "dykes, dams) by the top-hat. On Bidah 2 m of rise is the lip of the active channel, where the 0.5 m depth margin of "
+    "dykes, dams, found with Find crests in Structures) by the top-hat. On Bidah 2 m of rise is the lip of the active channel, where the 0.5 m depth margin of "
     "the 100-yr flood lies; the 0.2 m margin is about 8 m further out. High ground drawn by hand goes in Structures."
 )
 FLOOR_NOTE = (
@@ -169,10 +181,23 @@ class MeshSection(Section):
         self.bank_slope_cap = QCheckBox("The floor ends where the ground climbs steeper than the slope")
         self.floor_note = QLabel(FLOOR_NOTE)
         self.floor_note.setWordWrap(True)
-        self.suggest_button = QPushButton("Suggest breaklines")
+        # each part on its own (his word of 2026-12-01): on Block 2 the streams take about a minute of the 4.5
+        self.streams_button = QPushButton("Find streams")
+        self.streams_button.setToolTip(STREAMS_BUTTON_TIP)
+        self.banks_button = QPushButton("Suggest banks")
+        self.banks_button.setToolTip(BANKS_BUTTON_TIP)
+        self.suggest_button = QPushButton("All three")
+        self.suggest_button.setToolTip(ALL_BUTTON_TIP)
+        self.suggest_row = QWidget()
+        row = QHBoxLayout(self.suggest_row)
+        row.setContentsMargins(0, 0, 0, 0)
+        for button in (self.streams_button, self.banks_button, self.suggest_button):
+            row.addWidget(button)
+        self.banks_from = layer_combo(QgsMapLayerProxyModel.LineLayer, "Trace the streams again")
+        self.banks_from.setToolTip(BANKS_FROM_TIP)
         self.suggest_note = QLabel(SUGGEST_NOTE)
         self.suggest_note.setWordWrap(True)
-        self.suggest_busy = ActionBar(self.suggest_button)  # beside the button while it works (his note of 2026-11-17)
+        self.suggest_busy = ActionBar(self.suggest_button, stands_in=self.suggest_row)  # the row's place while one works
         self.suggest_words = QLabel("")
         self.suggest_words.setWordWrap(True)
         self.suggest_words.hide()
@@ -182,7 +207,8 @@ class MeshSection(Section):
         lines.addRow("Floor slope at most, m/m", self.bank_slope)
         lines.addRow(self.bank_slope_cap)
         lines.addRow(self.floor_note)
-        lines.addRow(self.suggest_button)
+        lines.addRow("Streams for the banks and crests", self.banks_from)
+        lines.addRow(self.suggest_row)
         lines.addRow(self.suggest_busy)
         lines.addRow(self.suggest_words)
         lines.addRow(self.suggest_note)
@@ -245,7 +271,9 @@ class MeshSection(Section):
         more.addRow(self.speed_note)
         self.form.addRow(self.advanced)
 
-        self.suggest_button.clicked.connect(lambda: suggest_breaklines(self))
+        self.suggest_button.clicked.connect(lambda: suggest_breaklines(self, ALL))
+        self.streams_button.clicked.connect(lambda: suggest_breaklines(self, STREAMS, words=self.suggest_words))
+        self.banks_button.clicked.connect(lambda: suggest_breaklines(self, BANKS, words=self.suggest_words))
         self.kind.activated.connect(lambda _index: self.set_kind(self.kind.currentData()))
         self.enabled.toggled.connect(self._switches_changed)
         self.corridors.toggled.connect(self._switches_changed)

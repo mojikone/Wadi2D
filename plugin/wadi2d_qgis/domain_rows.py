@@ -14,6 +14,8 @@ import json
 import tempfile
 from pathlib import Path
 
+from .run_folders import inputs_folder
+
 COMPLETE, TRIM, ALIGN = "complete", "trim", "align"
 FOLDER_SUFFIX = "_domain"
 TEMP_PREFIX = "wadi2d_domain_"
@@ -47,10 +49,13 @@ def output_folder(run_folder: str) -> Path:
     return candidate
 
 
-def domain_folder(run_folder: str, opened_run: str = "") -> tuple[Path, str]:
+def domain_folder(run_folder: str, opened_run: str = "", project_dir: str = "") -> tuple[Path, str]:
     """Where the domain is written, and words when it is not beside the Run section's output folder (W107). Never
     beside a folder that does not exist: a saved model can name one from another machine or a moved run (his test of
     2026-11-17 wrote into a worker's folder that way). Then beside the run opened in the dock, else a temporary one."""
+    saved = inputs_folder(project_dir, "domain")  # the project's inputs/domain/ once it is saved (2026-12-01)
+    if saved is not None:
+        return saved, ""
     if run_folder and Path(run_folder).is_dir():
         return output_folder(run_folder), ""
     missing = f"The Run section's output folder {run_folder} does not exist" if run_folder else "No output folder is chosen in Run"

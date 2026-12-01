@@ -18,6 +18,7 @@ from pathlib import Path
 from qgis.core import (
     QgsCategorizedSymbolRenderer,
     QgsFillSymbol,
+    QgsProject,
     QgsRendererCategory,
     QgsSingleSymbolRenderer,
     QgsVectorLayer,
@@ -133,7 +134,9 @@ class DomainLinks(QObject):
             values: dict = {}
             for section in self.dock.sections:
                 values.update(section.values(dem.crs()))
-            folder, self._before = domain_folder(self.dock.panel.folder.filePath(), self.dock.model_bar.run_folder.filePath())
+            folder, self._before = domain_folder(
+                self.dock.panel.folder.filePath(), self.dock.model_bar.run_folder.filePath(), QgsProject.instance().absolutePath()
+            )
             crs = values["crs"]
             outline_file = write_geojson(folder / OUTLINE_FILE, layer_features(outline, dem.crs(), {}), crs)
             keep_file = write_geojson(folder / KEEP_FILE, layer_features(keep, dem.crs(), {}), crs) if keep else None

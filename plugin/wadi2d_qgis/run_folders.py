@@ -19,8 +19,12 @@ from pathlib import Path
 
 from .model_doc import safe_name
 from .model_types import TYPES
+from .protocol import CACHE_DIR
 
 RUNS_DIR = "runs"
+INPUTS_DIR = "inputs"
+"""Beside ``runs``: what the dock makes from the ground, shared by every model (his word of 2026-12-01): the domain,
+the streams, the banks, the crests, each in a numbered folder of its kind, never written over."""
 
 
 def default_folder(project_dir: str, kind: str | None, name: str) -> str:
@@ -50,4 +54,28 @@ def follows(folder: str, project_dir: str, kind: str | None, name: str) -> str:
     return folder
 
 
-__all__ = ["RUNS_DIR", "default_folder", "follows", "is_default"]
+def inputs_folder(project_dir: str, kind: str) -> Path | None:
+    """``<project>/inputs/<kind>/<kind>_<n>``, the first that does not exist or is empty; None while the project is
+    not saved (the caller keeps its old place then)."""
+    if not project_dir:
+        return None
+    base = Path(project_dir, INPUTS_DIR, kind)
+    number = 1
+    while True:
+        folder = base / f"{kind}_{number}"
+        if not folder.exists() or not any(folder.iterdir()):
+            return folder
+        number += 1
+
+
+def cache_folder(run_folder: str | Path) -> Path:
+    """The grid cache of a run folder: beside it as always, but one for the whole project when the run sits in
+    ``runs/<type>/``, so models of different types share the DEM's store (23 GB on Block 2) instead of one each."""
+    parent = Path(run_folder).parent
+    types = {kind.title.lower() for kind in TYPES.values()}
+    if parent.parent.name.lower() == RUNS_DIR and parent.name.lower() in types:
+        return parent.parent / CACHE_DIR
+    return parent / CACHE_DIR
+
+
+__all__ = ["INPUTS_DIR", "RUNS_DIR", "cache_folder", "default_folder", "follows", "inputs_folder", "is_default"]

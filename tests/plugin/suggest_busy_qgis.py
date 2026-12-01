@@ -56,7 +56,7 @@ dock = Dock()
 suggester = Suggester(dock, section)
 suggester._busy(True, WORKING)
 assert not section.suggest_busy.isHidden(), "the bar shows while it works"
-assert section.suggest_button.isHidden(), "the button gives its place to the bar (his word of 2026-12-01)"
+assert section.suggest_row.isHidden(), "the row of buttons gives its place to the bar (his word of 2026-12-01)"
 assert full_text(section.suggest_words) == WORKING and not section.suggest_words.isHidden()
 assert section.suggest_busy.maximum() == 0, "a moving bar until the engine gives its first percentage"
 assert section.suggest_busy.format().endswith("click to cancel"), section.suggest_busy.format()
@@ -89,10 +89,10 @@ assert asked and "Generate basin" in asked[0] and query.cancels == 1, "after a m
 long.end()
 
 suggester._done(-2, "", "")  # what the engine query reports once cancelled
-assert section.suggest_busy.isHidden() and not section.suggest_button.isHidden(), "the bar goes and the button returns"
+assert section.suggest_busy.isHidden() and not section.suggest_row.isHidden(), "the bar goes and the buttons return"
 assert full_text(section.suggest_words).startswith("Cancelled."), full_text(section.suggest_words)
 assert dock.panel.said and dock.panel.said[-1][1] == "bad", "the Run section still says it too"
-assert section.suggest_button.text() == "Suggest breaklines" and section.suggest_button.isEnabled()
+assert section.suggest_button.text() == "All three" and section.suggest_button.isEnabled()
 
 # One line beside the button, the whole message in the log with a Details link
 suggester._busy(False, "Suggested 12 bank lines along 3 thalwegs. Banks: ground 2 m over the bed. File: C:/x.gpkg")

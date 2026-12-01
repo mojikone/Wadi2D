@@ -10,11 +10,13 @@ from qgis.PyQt.QtCore import Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import QCheckBox, QFormLayout, QLabel, QPushButton, QWidget
 
 from .. import section_status
+from ..action_bar import ActionBar
 from ..breach_rows import BreachRow
 from ..dam_rows import START_EMPTY, DamRow, dam_problems
 from ..job_builder import ELEVATED_KINDS, SPILLWAY_C, layer_features
 from ..profile_table import EDGE_KINDS, ProfileStore, apply_levels, keyed
 from ..shaped import SHAPED_KINDS
+from ..suggest_lines import CRESTS, suggest_breaklines
 from .breach_table import BreachTable
 from .common import Section, field_combo, layer_combo
 from .shaped_rows import ROWS, ProfileRow, ShapedRows, lines_of
@@ -80,6 +82,21 @@ class StructuresSection(Section):
             picker.layerChanged.connect(self.breaches.fill)
         self.form.addRow(self.breaches)
         self.terrain_map = QCheckBox("Write the modified terrain with the run")
+        self.crests_button = QPushButton("Find crests (roads, dykes, dams)")  # from Suggest, on its own (2026-12-01)
+        self.crests_button.setToolTip(
+            "Raised lines of the ground by the top-hat, each with its kind; along the streams chosen in Mesh for the dams. "
+            "Delete what is wrong, then choose the layer as Crest lines above. On Block 2 about 3 minutes"
+        )
+        self.crests_busy = ActionBar(self.crests_button)
+        self.crests_words = QLabel("")
+        self.crests_words.setWordWrap(True)
+        self.crests_words.hide()
+        self.form.addRow(self.crests_button)
+        self.form.addRow(self.crests_busy)
+        self.form.addRow(self.crests_words)
+        self.crests_button.clicked.connect(
+            lambda: suggest_breaklines(self, CRESTS, self.crests_busy, self.crests_words)
+        )
         self.preview_button = QPushButton("Preview terrain")
         self.profile_button = QPushButton("Sections and long profile...")
         self.profile_button.hide()

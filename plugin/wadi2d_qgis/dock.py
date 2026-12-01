@@ -70,7 +70,6 @@ from .profile_view import ProfileDialog
 from .progress import run_is_live
 from .protocol import (
     BASIN_DIR,
-    CACHE_DIR,
     COMPOSITE_DIR,
     EXIT_STOPPED,
     FRAMES_TIMEOUT_S,
@@ -95,6 +94,7 @@ from .result_layers import has_products, load_cell_grid, load_drawings, load_pro
 from .result_lines import ResultLinesPanel
 from .results_links import ResultsLinks
 from .results_page import ResultsPage
+from .run_folders import cache_folder
 from .section_card import SectionCard
 from .sections.basin_rows import basin_problems
 from .sections.boundaries import BoundariesSection
@@ -579,7 +579,7 @@ class Wadi2DDock(QgsDockWidget):
     def _run_mesh(self, job: Path, chosen: str = "") -> None:
         if chosen:  # the run's own cache: the DEM's store and the domain mask are read once for both (W84)
             data = json.loads(job.read_text(encoding="utf-8"))
-            data["grid"]["cache_dir"] = str(Path(chosen).resolve().parent / CACHE_DIR)
+            data["grid"]["cache_dir"] = str(cache_folder(Path(chosen).resolve()))
             job.write_text(json.dumps(data, indent=2), encoding="utf-8")
         folder = tempfile.mkdtemp(prefix="wadi2d_mesh_")
         self._mesh_folder_next = folder
@@ -729,7 +729,7 @@ class Wadi2DDock(QgsDockWidget):
             data = basin_job(values, out)
             # the run's own cache, as Build mesh reads it (W104): the DEM's store is made once for the basin, the
             # domain, the mesh and the runs; beside the basin folder it was a second copy, 27 GB on Block 2
-            data["grid"]["cache_dir"] = str(Path(values["output"]).resolve().parent / CACHE_DIR)
+            data["grid"]["cache_dir"] = str(cache_folder(Path(values["output"]).resolve()))
             job = write_job(data, out)
             points = values["basin"]["pour_points"]
             if points:

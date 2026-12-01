@@ -21,6 +21,7 @@ from pathlib import Path
 from .brief import tell
 from .job_builder import LayerError, preview_job, write_job
 from .protocol import engine_error_text, exit_message
+from .run_folders import inputs_folder
 
 TIMEOUT_S = 3600
 """The streams of a large window take minutes; the full extent at 5 m could take most of an hour."""
@@ -37,11 +38,29 @@ KINDS = (  # kind in the layer, colour, legend
     ("other crest", "#e07b00", "Other crest"),
 )
 WORKING = "Reading the ground, its streams and its crests..."
+ALL, STREAMS, BANKS, CRESTS = "breaklines", "streams", "banks", "crests"
+"""What one press makes (his word of 2026-12-01: each on its own); the name is also its folder under inputs/."""
+PARTS = {ALL: (STREAMS, BANKS, CRESTS), STREAMS: (STREAMS,), BANKS: (BANKS,), CRESTS: (CRESTS,)}
+WORKING_OF = {
+    ALL: WORKING,
+    STREAMS: "Reading the ground and tracing its streams...",
+    BANKS: "Reading the ground and finding the banks of the streams...",
+    CRESTS: "Reading the ground and finding its crests (roads, dykes, dams)...",
+}
+STREAMS_FILE = "streams_given.geojson"
 
 
-def breaklines_args(job: Path | str, out_dir: Path | str) -> list[str]:
-    """The arguments of ``wadi2d breaklines``."""
-    return ["breaklines", str(job), "--out", str(out_dir)]
+def breaklines_args(
+    job: Path | str, out_dir: Path | str, part: str = ALL, streams: Path | str | None = None
+) -> list[str]:
+    """The arguments of ``wadi2d breaklines``: every part as before, or one; ``streams``, lines for the banks and
+    crests in place of the streams traced again."""
+    args = ["breaklines", str(job), "--out", str(out_dir)]
+    if part != ALL:
+        args += ["--only", ",".join(PARTS[part])]
+    if streams:
+        args += ["--streams", str(streams)]
+    return args
 
 
 def parse_breaklines(out: str) -> dict | None:
@@ -56,12 +75,17 @@ def parse_breaklines(out: str) -> dict | None:
     return None
 
 
-def output_folder(run_folder: str) -> Path:
-    """Beside the run folder, so the file outlives the session; a temporary folder when none is chosen yet.
+def output_folder(run_folder: str, project_dir: str = "", kind: str = "breaklines") -> Path:
+    """The project's ``inputs/<kind>/`` once the project is saved (his word of 2026-12-01: shared by every model, never
+    beside one run); else beside the run folder, so the file outlives the session; a temporary folder when none is
+    chosen yet.
 
     A folder that already holds a suggestion is never written again: the user may have edited it, and QGIS may still
     hold it open. The next one goes to a numbered sibling, as runs do.
     """
+    saved = inputs_folder(project_dir, kind)
+    if saved is not None:
+        return saved
     if not run_folder:
         return Path(tempfile.mkdtemp(prefix=TEMP_PREFIX))
     base = Path(run_folder)
@@ -74,10 +98,41 @@ def output_folder(run_folder: str) -> Path:
 
 
 def layer_title(event: dict) -> str:
+    parts = event.get("parts") or list(PARTS[ALL])
+    if parts == [BANKS]:
+        return f"Suggested banks: {event['banks']}"
+    if parts == [CRESTS]:
+        return f"Crests found: {event['crests']}"
     return f"{LAYER_TITLE}: {event['banks']} banks, {event['crests']} crests"
 
 
 def summary_text(event: dict) -> str:
+    parts = event.get("parts") or list(PARTS[ALL])
+    if parts == [STREAMS]:
+        return (
+            f"Found {event['thalwegs']} streams, {event.get('thalweg_km', 0):g} km, from the ground at {event['pixel_m']:g} m. "
+            "They are listed in the Mesh lines table and can guide the aligned centre mesh. "
+            f"File: {event['path']}"
+        )
+    if parts == [BANKS]:
+        rule = event.get("bank_rule")
+        return (
+            f"Suggested {event['banks']} bank lines, {event.get('bank_km', 0):g} km, along {event['thalwegs']} streams."
+            + (f" Banks: {rule}." if rule else "")
+            + " They come into the Mesh lines table as Not used: refinement lines, never barriers. "
+            f"File: {event['path']}"
+        )
+    if parts == [CRESTS]:
+        kinds = ", ".join(f"{n} {kind}" for kind, n in event.get("crest_kinds", {}).items())
+        return (
+            f"Found {event['crests']} crests" + (f" ({kinds})" if kinds else "") + f", {event.get('crest_km', 0):g} km. "
+            "Delete what is wrong, then choose the layer as Crest lines in this section; its vertices carry the ground "
+            f"elevation. File: {event['path']}"
+        )
+    return _all_text(event)
+
+
+def _all_text(event: dict) -> str:
     kinds = ", ".join(f"{n} {kind}" for kind, n in event.get("crest_kinds", {}).items())
     crests = f"{event['crests']} crests ({kinds})" if kinds else "no crests"
     rule = event.get("bank_rule")
@@ -120,7 +175,11 @@ class Suggester:
         self.layer_ids: list[str] = []
         self.folder: Path | None = None
 
-    def start(self) -> None:
+    def start(self, part: str = ALL, bar=None, words=None) -> None:
+        """One press: ``part`` is all three, or the streams, the banks or the crests alone (his word of 2026-12-01);
+        ``bar`` and ``words`` the button's own, the Mesh section's by default."""
+        from qgis.core import QgsProject
+
         from . import settings
         from .engine_process import EngineQuery
 
@@ -140,32 +199,60 @@ class Suggester:
             if found:
                 dock.panel.say(" ".join(found), "bad")
                 return
-            self.folder = output_folder(dock.panel.folder.filePath())
+            self.part = part
+            self._bar, self._words_label = bar, words
+            self.folder = output_folder(dock.panel.folder.filePath(), QgsProject.instance().absolutePath(), part)
             job = write_job(preview_job(values, self.folder), self.folder)
+            given = self._streams_given(dem.crs()) if part in (BANKS, CRESTS) else None
         except (LayerError, OSError) as error:
             dock.panel.say(str(error), "bad")
             return
-        dock.panel.say(WORKING, "info")
-        self._busy(True, WORKING)
+        working = WORKING_OF[part]
+        dock.panel.say(working, "info")
+        self._busy(True, working)
         self.query = EngineQuery(settings.engine_text(), dock)
         self.query.done.connect(self._done)
-        if self.section is not None and hasattr(self.section, "suggest_busy"):
-            self.query.progress.connect(self.section.suggest_busy.step)
-            self.section.suggest_busy.watch(self.query)  # a click on the bar cancels it
-        self.query.start(breaklines_args(job, self.folder), TIMEOUT_S)
+        bar = self._bar_now()
+        if bar is not None:
+            self.query.progress.connect(bar.step)
+            bar.watch(self.query)  # a click on the bar cancels it
+        self.query.start(breaklines_args(job, self.folder, part, given), TIMEOUT_S)
+
+    def _streams_given(self, crs):
+        """The stream layer chosen for the banks and crests, written for the engine with its drainage area when it
+        carries one; None to trace the streams again."""
+        mesh = getattr(self.dock, "mesh", None)
+        chooser = getattr(mesh, "banks_from", None)
+        layer = chooser.currentLayer() if chooser is not None else None
+        if layer is None:
+            return None
+        from .job_builder import layer_features, write_geojson
+
+        fields = {"area_km2": "area_km2"} if layer.fields().indexOf("area_km2") >= 0 else {}
+        return write_geojson(self.folder / STREAMS_FILE, layer_features(layer, crs, fields), crs.authid())
+
+    def _bar_now(self):
+        if getattr(self, "_bar", None) is not None:
+            return self._bar
+        return getattr(self.section, "suggest_busy", None) if self.section is not None else None
+
+    def _label_now(self):
+        if getattr(self, "_words_label", None) is not None:
+            return self._words_label
+        return getattr(self.section, "suggest_words", None) if self.section is not None else None
 
     def _busy(self, on: bool, words: str) -> None:
         """The bar and the words beside the button: the engine's stage and percentage while it works, the outcome
         after (W109)."""
-        section = self.section
-        if section is None or not hasattr(section, "suggest_busy"):
+        bar, label = self._bar_now(), self._label_now()
+        if bar is None or label is None:
             return
         if on:
-            section.suggest_busy.begin()
+            bar.begin()
         else:
-            section.suggest_busy.end()
-        tell(section.suggest_words, words)
-        section.suggest_words.setVisible(bool(words))
+            bar.end()
+        tell(label, words)
+        label.setVisible(bool(words))
 
     def _done(self, code: int, out: str, err: str) -> None:
         self.query = None
@@ -182,27 +269,58 @@ class Suggester:
     def _load(self, event: dict) -> None:
         from qgis.core import QgsProject, QgsVectorLayer
 
-        from .layer_groups import MESH, SLOT_SUGGEST, add_layer, clear_slot, input_group, model_name
+        from .layer_groups import (
+            MESH,
+            SLOT_BANKS,
+            SLOT_CRESTS,
+            SLOT_STREAMS,
+            SLOT_SUGGEST,
+            STRUCTURES,
+            add_layer,
+            clear_slot,
+            input_group,
+            model_name,
+        )
 
+        part = getattr(self, "part", ALL)
         model = model_name(self.dock.panel.folder.filePath())
-        clear_slot(model, SLOT_SUGGEST)  # the last suggestion still in the model's Mesh group; one moved out stays
+        # each part replaces only its own last layers (his word of 2026-12-01); all three replace every one of them
+        cleared = {ALL: (SLOT_SUGGEST, SLOT_STREAMS, SLOT_BANKS, SLOT_CRESTS), STREAMS: (SLOT_STREAMS,),
+                   BANKS: (SLOT_BANKS,), CRESTS: (SLOT_CRESTS,)}[part]  # fmt: skip
+        for slot in cleared:
+            clear_slot(model, slot)
         self.layer_ids = [old for old in self.layer_ids if QgsProject.instance().mapLayer(old) is not None]
-        group = input_group(model, MESH)
         reference = QgsVectorLayer.LayerOptions()
         reference.forceReadOnly = True
-        thalwegs = QgsVectorLayer(
-            f"{event['path']}|layername={event['thalweg_layer']}", THALWEG_TITLE, "ogr", reference
-        )
-        lines = QgsVectorLayer(f"{event['path']}|layername={event['layer']}", layer_title(event), "ogr")
-        for layer, style in ((thalwegs, style_thalwegs), (lines, style_breaklines)):
-            if not layer.isValid():
+        thalwegs = lines = None
+        if event.get("thalweg_layer"):
+            thalwegs = QgsVectorLayer(f"{event['path']}|layername={event['thalweg_layer']}", THALWEG_TITLE, "ogr", reference)
+        if event.get("layer"):
+            lines = QgsVectorLayer(f"{event['path']}|layername={event['layer']}", layer_title(event), "ogr")
+        lines_slot = {BANKS: SLOT_BANKS, CRESTS: SLOT_CRESTS}.get(part, SLOT_SUGGEST)
+        lines_group = STRUCTURES if part == CRESTS else MESH  # crests are Structures' lines
+        placed = ((thalwegs, style_thalwegs, SLOT_STREAMS, MESH), (lines, style_breaklines, lines_slot, lines_group))
+        for layer, style, slot, where in placed:
+            if layer is None or not layer.isValid():
                 continue
             style(layer)
-            add_layer(group, layer, SLOT_SUGGEST, index=0)
+            add_layer(input_group(model, where), layer, slot, index=0)
             self.layer_ids.append(layer.id())
-        if lines.isValid():
+        if lines is not None and lines.isValid():
             lines.startEditing()
-        self._fill_table(thalwegs, lines)
+        if thalwegs is not None and thalwegs.isValid():
+            self._streams_found(thalwegs)
+        self._fill_table(thalwegs, lines if part != CRESTS else None)
+
+    def _streams_found(self, thalwegs) -> None:
+        """New streams guide what follows: the banks and crests read them, and the aligned mesh when none is chosen."""
+        mesh = getattr(self.dock, "mesh", None)
+        if mesh is None:
+            return
+        if getattr(mesh, "banks_from", None) is not None:
+            mesh.banks_from.setLayer(thalwegs)
+        if mesh.corridor_layer.currentLayer() is None:
+            mesh.corridor_layer.setLayer(thalwegs)
 
     def _fill_table(self, thalwegs, lines) -> None:
         """Suggest fills the Mesh lines table (W109): its streams as found, each going to the run through the file as
@@ -212,12 +330,15 @@ class Suggester:
         table = getattr(self.section, "streams", None)
         if table is None:
             return
-        for layer_id in [key for key, how in table.layers.items() if how.get("suggest")]:
+        part = getattr(self, "part", ALL)
+        made = {ALL: {STREAMS, BANKS, ALL}, STREAMS: {STREAMS}, BANKS: {BANKS}, CRESTS: set()}[part]
+        old = [key for key, how in table.layers.items() if how.get("suggest") is True or how.get("suggest") in made]
+        for layer_id in old:  # a suggestion made before the split (True) is replaced by any part
             table.remove_layer(layer_id)
-        for layer, kind, found in ((thalwegs, STREAM, True), (lines, OFF, False)):
-            if layer.isValid():
+        for layer, kind, found, tag in ((thalwegs, STREAM, True, STREAMS), (lines, OFF, False, ALL if part == ALL else BANKS)):
+            if layer is not None and layer.isValid():
                 table.add_layer(layer, kind, found)
-                table.layers[layer.id()]["suggest"] = True
+                table.layers[layer.id()]["suggest"] = tag
 
 
 def style_breaklines(layer) -> None:
@@ -237,12 +358,14 @@ def style_thalwegs(layer) -> None:
     layer.setRenderer(QgsSingleSymbolRenderer(symbol))
 
 
-def suggest_breaklines(section) -> None:
-    """What the Mesh section's button does."""
+def suggest_breaklines(section, part: str = ALL, bar=None, words=None) -> None:
+    """What a Suggest button does: the Mesh section's three (all, streams, banks) and Structures' crests. One
+    suggestion at a time per dock, whichever section asked."""
     dock = dock_of(section)
     if dock is None:
         return
-    suggester = getattr(section, "suggester", None)
+    mesh = getattr(dock, "mesh", section)
+    suggester = getattr(mesh, "suggester", None)
     if suggester is None or suggester.dock is not dock:
-        suggester = section.suggester = Suggester(dock, section)
-    suggester.start()
+        suggester = mesh.suggester = Suggester(dock, mesh)
+    suggester.start(part, bar, words)

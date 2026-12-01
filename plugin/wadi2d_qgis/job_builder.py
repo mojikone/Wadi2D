@@ -23,8 +23,9 @@ from .gauge_rows import gauge_problems, observed_records, rain_storm
 from .land_rows import cn_job, cn_problems, roughness_job, roughness_problems
 from .mesh_rows import reversed_note, rounded_note
 from .model_types import type_problems
-from .protocol import CACHE_DIR, INPUTS_DIR, JOB_FILE
+from .protocol import INPUTS_DIR, JOB_FILE
 from .reduction_rows import curves_read, lumped_form, reduction_job, reduction_problems
+from .run_folders import cache_folder
 from .sections.basin_rows import basin_settings
 from .shaped import SHAPED_KINDS, TABLE, shaped_object, shaped_problems
 from .simulation_rows import LUMPED_REPLACES, simulation_problems
@@ -667,7 +668,7 @@ def build_job(values: dict, out_dir: Path | str) -> dict:
         "project": {"name": values.get("name") or out.name},
         "grid": {
             "dx": snap_dx(values["dx"], values.get("pixel", 0.0)),
-            "cache_dir": str(out.parent / CACHE_DIR),
+            "cache_dir": str(cache_folder(out)),  # one per project under runs/<type>/ (2026-12-01)
         },
         "terrain": {
             "dem": str(Path(values["dem"]).resolve()),

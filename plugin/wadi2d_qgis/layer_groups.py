@@ -67,6 +67,9 @@ SLOT_BASIN_POINTS = "basin points"  # the user's edits (W73): a regeneration rep
 SLOT_RAIN = "storm map"  # Preview rain's map (W77): each preview replaces the last
 SLOT_MESH = "mesh preview"
 SLOT_SUGGEST = "suggested breaklines"
+SLOT_STREAMS = "suggested streams"  # each part of a suggestion on its own (2026-12-01): the streams, the banks, the crests
+SLOT_BANKS = "suggested banks"
+SLOT_CRESTS = "suggested crests"
 SLOT_RESULT = "result"
 
 
