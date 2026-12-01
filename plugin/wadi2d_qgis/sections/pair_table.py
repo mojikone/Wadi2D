@@ -17,7 +17,21 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-from ..storm_rows import pasted_rows
+from ..storm_rows import pasted_rows, skipped_lines
+
+
+def _warn(text: str) -> None:
+    from qgis.core import Qgis, QgsMessageLog
+
+    from ..brief import LOG_TAG
+
+    QgsMessageLog.logMessage(text, LOG_TAG, Qgis.Warning, notifyUser=False)
+    try:
+        from qgis.utils import iface
+
+        iface.messageBar().pushWarning("Wadi2D", text)
+    except Exception:  # no interface (tests): the log holds it
+        pass
 
 TABLE_ROWS = 8
 
@@ -46,8 +60,24 @@ class PairTable(QWidget):
         column.addRow(buttons)
         self.add_button.clicked.connect(self._add)
         self.drop_button.clicked.connect(self._drop)
-        self.paste_button.clicked.connect(lambda: self.set_rows(pasted_rows(QApplication.clipboard().text())))
+        self.clock = "minutes"
+        """A pasted time of day (``0:15``) in these units, or None where a time means nothing (2026-12-01)."""
+        self.paste_button.clicked.connect(self.paste_all)
         self.table.itemChanged.connect(lambda _item: self.changed.emit())
+
+    def paste_all(self) -> None:
+        """The Paste button: the whole table from the clipboard, as before; now also Excel's ``1,234.5``, ``12%`` and
+        ``0:15``, and a word when lines could not be read (it was silent)."""
+        text = QApplication.clipboard().text()
+        rows = pasted_rows(text, 2, self.clock)
+        skipped = skipped_lines(text, 2, self.clock)
+        if rows:
+            self.set_rows(rows)
+        if skipped or (text.strip() and not rows):
+            _warn(
+                f"Pasted {len(rows)} rows; {len(skipped)} lines could not be read as two numbers"
+                + (f": {'; '.join(skipped[:5])}" if skipped else "")
+            )
 
     def _add(self) -> None:
         self.table.insertRow(self.table.rowCount())

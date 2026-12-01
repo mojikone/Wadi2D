@@ -41,3 +41,24 @@ def test_kinds_and_ticks_read_as_typed() -> None:
     assert flag_of("Yes") and flag_of("x") and not flag_of("") and not flag_of("FALSE")
     with pytest.raises(ValueError):
         flag_of("maybe")
+
+
+def test_excel_numbers_read_as_shown() -> None:
+    from wadi2d_qgis.table_clip import line_cells, plain_number
+
+    assert plain_number("1,234.5") == "1234.5" and plain_number("12,345,678") == "12345678"
+    assert plain_number("12%") == "12" and plain_number("abc%") == "abc%"
+    assert plain_number("0:15", "minutes") == "15" and plain_number("1:30", "hours") == "1.5"
+    assert plain_number("0:15") == "0:15", "a time with no unit is left for the table's own check"
+    assert plain_number("12,5") == "12,5", "a decimal comma is not guessed"
+    assert line_cells("1,234.5\t0:15") == ["1,234.5", "0:15"], "Excel's tab wins over its commas"
+    assert line_cells("1;2") == ["1", "2"] and line_cells("1, 2") == ["1", "2"]
+
+
+def test_the_paste_button_takes_excel_rows_and_says_what_it_could_not() -> None:
+    from wadi2d_qgis.storm_rows import pasted_rows, skipped_lines
+
+    text = "Time\tDepth\r\n0:15\t1,234.5\r\n0:30\t12%\r\nn/a\tx\r\n"
+    assert pasted_rows(text, 2, "minutes") == [(15.0, 1234.5), (30.0, 12.0)]
+    assert skipped_lines(text, 2, "minutes") == ["n/a\tx"], "the heading line is not a fault"
+    assert pasted_rows("1 2\n3 4") == [(1.0, 2.0), (3.0, 4.0)], "text files as before"

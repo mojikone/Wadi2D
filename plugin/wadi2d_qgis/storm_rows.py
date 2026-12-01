@@ -1,3 +1,4 @@
+
 # Wadi2D QGIS plugin. Copyright (C) 2026 Mojtaba.
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The storm of the dock as plain values: table text, what is wrong with it, and the job's ``storm`` block. No Qt here."""
@@ -8,6 +9,8 @@ import itertools
 import json
 import re
 from pathlib import Path
+
+from .table_clip import line_cells, plain_number
 
 HOURS_TO_MINUTES = 60.0
 SEPARATOR = re.compile(r"[\t;,]|\s+")
@@ -35,18 +38,29 @@ SCS_WORDS = "An SCS pattern is the NRCS 24-hour curve: set the duration to 24 h,
 RASTER_WORDS = "Choose the depth grid: a raster of rain depths in mm, backed by a file."
 
 
-def pasted_rows(text: str, columns: int = 2) -> list[tuple[float, ...]]:
-    """Rows of numbers from pasted text; a line that holds no numbers, such as a heading, is left out."""
+def pasted_rows(text: str, columns: int = 2, clock: str | None = None) -> list[tuple[float, ...]]:
+    """Rows of numbers from pasted text; a line that holds no numbers, such as a heading, is left out. Excel's own
+    forms read as shown (2026-12-01): ``1,234.5``, ``12%``, and with ``clock`` a time such as ``0:15``."""
     rows = []
     for line in text.splitlines():
-        cells = [cell for cell in SEPARATOR.split(line.strip()) if cell]
+        cells = [cell for cell in line_cells(line) if cell]
         try:
-            numbers = tuple(float(cell) for cell in cells[:columns])
+            numbers = tuple(float(plain_number(cell, clock)) for cell in cells[:columns])
         except ValueError:
             continue
         if len(numbers) == columns:
             rows.append(numbers)
     return rows
+
+
+def skipped_lines(text: str, columns: int = 2, clock: str | None = None) -> list[str]:
+    """The pasted lines that held something but gave no row, apart from a first heading line: what to say."""
+    lines = [line for line in text.splitlines() if line.strip()]
+    out = []
+    for number, line in enumerate(lines):
+        if not pasted_rows(line, columns, clock) and number > 0:
+            out.append(line.strip())
+    return out
 
 
 def _rising(values: list[float]) -> bool:

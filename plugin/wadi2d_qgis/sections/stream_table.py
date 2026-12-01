@@ -151,6 +151,7 @@ class StreamTable:
         self.table.currentCellChanged.connect(self._flash)
         self._keys = ClipKeys(self)  # Copy and paste with Excel (his request of 2026-12-01)
         self.table.installEventFilter(self._keys)
+        self.table.setProperty("wadi2d_clipboard", True)  # the dock's other tables take table_keys; this one its own
         self.table.setContextMenuPolicy(Qt.ActionsContextMenu)
         for words, act in (("Copy (Ctrl+C)", self.copy), ("Copy with headers", lambda: self.copy(True)),
                            ("Paste (Ctrl+V)", self.paste)):  # fmt: skip

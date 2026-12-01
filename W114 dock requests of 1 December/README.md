@@ -24,6 +24,16 @@ streams alone (21 on Bidah), banks along them (114, as All three gives on the sa
 file under `inputs/`, nothing beside the run folder. His QGIS runs this branch's engine through `engine_here.py` (not
 committed) named in the plugin's `engine.txt` (gitignored); both go when the branch is merged.
 
+Then his request "make all tables possible to directly paste from excel": every table of the dock (26) takes Ctrl+C,
+Ctrl+V and a right-click Copy / Paste (`table_keys.py`): a value goes in as typed (into the cell's list, number box,
+tick or file chooser, else its text), so each table's own check takes or refuses it; a read-only cell is skipped; a
+table with its own Add row grows to the block; rows from a layer are never added; one value fills a selection;
+Excel's `1,234.5`, `12%` (as shown, 12) and `0:15` (in a pattern's minutes or hours) read; what did not go in is said
+in the message bar and the log. The Paste buttons read the same forms and no longer fail without a word. Plugin tests
+811; the real dock `dock_table_paste.py` 6 of 6 (a pattern and an ARF curve pasted into Data tables and kept).
+Found: the plugin's own tests rewrite `plugin/wadi2d_qgis/engine.txt` to the main checkout's engine; restored after
+each test run while his QGIS reads this folder.
+
 Not covered: Run keeps its own Stop; the depth-area study, Preview rain and Make map have no clickable bar; no human
 hand has clicked the bar; dock scenarios of earlier W folders that set `terrain.dx` need `mesh.dx` to be rerun (39
 files, records, left as they are; `tests/dock/harness.py` updated). His `W1D T1` project keeps its W106 folder, which he

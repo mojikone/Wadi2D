@@ -103,9 +103,12 @@ class DataTablesSection(Section):
         self.rename_button.clicked.connect(self._rename)
         self.remove_button.clicked.connect(self._remove)
         self.pairs.changed.connect(self._edited)
+        self.which.currentIndexChanged.connect(self._clock)
+        self.time_units.currentIndexChanged.connect(self._clock)
         for combo in (self.time_units, self.form_kind, self.below):
             combo.currentIndexChanged.connect(self._edited)
         self._show_kind()
+        self._clock()
 
     # What is shown
 
@@ -115,6 +118,11 @@ class DataTablesSection(Section):
     def current(self) -> str | None:
         name = self.names.currentText()
         return name if name in self.store[self.kind()] else None
+
+    def _clock(self, *_) -> None:
+        """A time pasted as 0:15 reads in the pattern's own unit, minutes or hours; elsewhere it means nothing."""
+        unit = self.time_units.currentData()
+        self.pairs.clock = unit if self.kind() == PATTERNS and unit in ("minutes", "hours") else None
 
     def _show_kind(self, *_) -> None:
         patterns = self.kind() == PATTERNS

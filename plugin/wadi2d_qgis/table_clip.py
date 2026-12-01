@@ -8,6 +8,8 @@ writes and what Paste reads. A single cell pasted over a selection of many fills
 
 from __future__ import annotations
 
+import re
+
 YES = frozenset({"yes", "y", "true", "1", "x", "on", "enforce", "enforced", "✓", "✔"})
 NO = frozenset({"no", "n", "false", "0", "", "off", "-"})
 
@@ -74,4 +76,42 @@ def flag_of(text: str) -> bool:
     raise ValueError(f"{text}: yes or no")
 
 
-__all__ = ["choice_of", "drop_header", "flag_of", "from_text", "targets", "to_text"]
+_THOUSANDS = re.compile(r"^[-+]?\d{1,3}(,\d{3})+(\.\d+)?$")
+_CLOCK = re.compile(r"^(\d+):([0-5]\d)(?::([0-5]\d(?:\.\d+)?))?$")
+_LOOSE = re.compile(r"[\t;,]|\s+")
+CLOCK_UNITS = {"minutes": 1.0, "hours": 1.0 / 60.0}
+
+
+def plain_number(text: str, clock: str | None = None) -> str:
+    """A spreadsheet's number as the table reads it: thousands separators dropped (``1,234.5``), a percent sign
+    dropped (``12%`` is 12, as shown), and with ``clock`` a time of day (``1:30``) in that unit, minutes or hours.
+    Anything else comes back as it was, for the table's own check to take or refuse."""
+    said = str(text).strip()
+    if _THOUSANDS.match(said):
+        return said.replace(",", "")
+    if said.endswith("%"):
+        bare = said[:-1].strip()
+        try:
+            float(bare)
+        except ValueError:
+            return said
+        return bare
+    found = _CLOCK.match(said)
+    if found and clock in CLOCK_UNITS:
+        minutes = int(found.group(1)) * 60 + int(found.group(2)) + float(found.group(3) or 0.0) / 60.0
+        return f"{minutes * CLOCK_UNITS[clock]:.10g}"
+    return said
+
+
+def line_cells(line: str) -> list[str]:
+    """The cells of one pasted line: by tab when there is one (Excel), else by semicolon, else by commas and spaces."""
+    if "\t" in line:
+        return [cell.strip() for cell in line.split("\t")]
+    if ";" in line:
+        return [cell.strip() for cell in line.split(";")]
+    return [cell for cell in _LOOSE.split(line.strip()) if cell]
+
+
+__all__ = [
+    "choice_of", "drop_header", "flag_of", "from_text", "line_cells", "plain_number", "targets", "to_text",
+]  # fmt: skip

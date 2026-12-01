@@ -126,6 +126,7 @@ from .study_rows import (
     study_notes,
     study_problems,
 )
+from .table_keys import enable_all
 from .time_layer import has_frames, has_results, load_frames
 from .type_links import TypeLinks
 from .window_links import WindowLinks
@@ -337,6 +338,7 @@ class Wadi2DDock(QgsDockWidget):
         self.model = ModelLinks(self)  # the model saved with the project, in each run folder, as scenarios (W99)
         self.panel.folder.fileChanged.connect(lambda text: None if text else self.model.fill_default_folder())
         self.types = TypeLinks(self)  # the model type: the start page, the sections shown, the type in the job (W99)
+        enable_all(self)  # Excel's copy and paste on every table (his word of 2026-12-01)
         self.status_links = StatusLinks(self)  # each section's status on its card, the strip and the footer (W99)
         self.window_links = WindowLinks(self)  # a window of a finished run at the DEM's pixel (W101, his item 7)
         self.domain_links = DomainLinks(self)  # Terrain's domain from a rough outline (W101 item 5)
