@@ -20,6 +20,7 @@ from qgis.PyQt.QtWidgets import (
 )
 
 from .. import section_status, settings, style
+from ..brief import tell
 from ..job_builder import (
     DV_RASTER,
     PIXEL_M,
@@ -245,4 +246,4 @@ class RunSection(Section):
 
     def say(self, text: str, tone: str = "info") -> None:
         self.message.setStyleSheet(f"color: {COLOURS[tone]};")
-        self.message.setText(text)
+        tell(self.message, text, tone)  # one line here, the whole text in the log (his word of 2026-12-01)

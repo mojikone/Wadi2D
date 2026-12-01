@@ -23,6 +23,7 @@ from .progress import ProgressTail, RunState, progress_events
 from .protocol import (
     DRAWINGS_STDERR,
     DRAWINGS_STDOUT,
+    EXIT_CANCELLED,
     EXIT_FINISHED,
     EXIT_STOPPED,
     POLL_MS,
@@ -58,6 +59,22 @@ def engine_environment() -> QProcessEnvironment:
     return clean
 
 
+def end_tree(process: QProcess) -> None:
+    """``process`` and its children ended: ``taskkill /T`` on Windows, a plain kill elsewhere or if that fails."""
+    pid = int(process.processId() or 0)
+    if os.name == "nt" and pid:
+        import subprocess
+        from contextlib import suppress
+
+        with suppress(OSError, subprocess.SubprocessError):
+            subprocess.run(
+                ["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, timeout=20,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )  # fmt: skip
+    if process.state() != QProcess.NotRunning:
+        process.kill()
+
+
 class EngineQuery(QObject):
     """One short command. ``done`` carries the exit code (-1 if it never ran), stdout and stderr; ``progress`` each
     ``{"ev": "progress"}`` line the long actions print as they go (W109), the whole stdout still in ``done``."""
@@ -75,6 +92,7 @@ class EngineQuery(QObject):
         self._timeout = QTimer(self)
         self._timeout.setSingleShot(True)
         self._timeout.timeout.connect(self._give_up)
+        self.cancelled = False
 
     def start(self, args: list[str], timeout_s: int = QUERY_TIMEOUT_S) -> None:
         try:
@@ -84,6 +102,7 @@ class EngineQuery(QObject):
             QTimer.singleShot(0, lambda: self.done.emit(-1, "", reason))
             return
         self._out, self._seen = bytearray(), 0
+        self.cancelled = False
         self._process = QProcess(self)
         self._process.setProcessEnvironment(engine_environment())
         self._process.finished.connect(self._finished)
@@ -113,6 +132,9 @@ class EngineQuery(QObject):
         self._read()
         out = self._text(bytes(self._out))
         err = self._text(process.readAllStandardError())
+        if self.cancelled:  # ended from the dock: its words, not the engine's crash words
+            self.done.emit(EXIT_CANCELLED, out, "")
+            return
         self.done.emit(code, out, err)
 
     def _failed(self, error) -> None:
@@ -123,6 +145,15 @@ class EngineQuery(QObject):
     def _give_up(self) -> None:
         if self._process is not None:
             self._process.kill()
+
+    def cancel(self) -> None:
+        """End the engine and every process it started (his word of 2026-12-01); ``done`` follows with
+        ``EXIT_CANCELLED``. A batch launcher's Python would outlive a plain kill, so the whole tree goes."""
+        process = self._process
+        if process is None or process.state() == QProcess.NotRunning:
+            return
+        self.cancelled = True
+        end_tree(process)
 
 
 class _ReleasableProcess(QProcess):

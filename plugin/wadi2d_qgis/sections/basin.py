@@ -45,6 +45,7 @@ from ..basin_point_rows import (
     needs_words,
     point_fields,
 )
+from ..brief import tell
 from ..job_builder import layer_features
 from .basin_rows import (
     JUNCTION_COLUMNS,
@@ -282,7 +283,7 @@ class BasinBox(QGroupBox):
         return self.isChecked() and self.model is not None
 
     def say(self, text: str) -> None:
-        self.summary.setText(text)
+        tell(self.summary, text)  # one line here, the whole text in the log (his word of 2026-12-01)
 
     def set_busy(self, busy: bool) -> None:
         self.generate_button.setEnabled(not busy)

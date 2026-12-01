@@ -30,6 +30,7 @@ from . import look, settings
 from .basin_layers import load_basin_layers
 from .basin_point_rows import snapped_rows, snapped_words
 from .basin_points import BasinPointsLinks, show_snapped
+from .brief import full_text, tell
 from .check_layers import clear_terrain_checks, load_terrain_checks
 from .cn_holes import check_job
 from .domain_links import DomainLinks
@@ -44,8 +45,8 @@ from .job_builder import (
     build_job,
     hms_import_args,
     merge_hms,
-    mesh_values,
     merge_notes,
+    mesh_values,
     notes,
     problems,
     snap_dx,
@@ -553,7 +554,7 @@ class Wadi2DDock(QgsDockWidget):
     # Build mesh: the cells a run would step, before any run, on every kind of mesh (W101 item 4).
 
     def preview_mesh(self) -> None:
-        say = lambda text, _tone="": self.mesh.summary.setText(text)  # noqa: E731 - the Mesh section speaks for itself
+        say = lambda text, _tone="": tell(self.mesh.summary, text)  # noqa: E731 - the Mesh section speaks for itself
         try:  # the mesh's own check: rain, run times and the like shape no cell (his word, 2026-12-01)
             values, found = mesh_values(self._collect())
         except LayerError as error:
@@ -563,14 +564,14 @@ class Wadi2DDock(QgsDockWidget):
             say(" ".join(found))
             return
         self.mesh.preview_busy.begin()  # the bar beside the button, the stage and its percentage (W109)
-        self.mesh.summary.setText("Building the mesh: reading the ground and the streams...")
+        tell(self.mesh.summary, "Building the mesh: reading the ground and the streams...")
         chosen = self.panel.folder.filePath()
         self._scratch = tempfile.mkdtemp(prefix="wadi2d_estimate_")
         values["output"] = self._scratch
         self._safely(values, Path(self._scratch), lambda job: self._run_mesh(job, chosen), self._mesh_failed, say)
 
     def _mesh_failed(self, text: str) -> None:
-        self.mesh.summary.setText(text)
+        tell(self.mesh.summary, text)
         self.mesh.preview_busy.end()
         self.mesh.preview_button.setEnabled(self.schema is not None)
         self._drop_scratch()
@@ -585,6 +586,7 @@ class Wadi2DDock(QgsDockWidget):
         self._query = EngineQuery(settings.engine_text(), self)
         self._query.done.connect(self._meshed)
         self._query.progress.connect(self.mesh.preview_busy.step)
+        self.mesh.preview_busy.watch(self._query)  # a click on the bar cancels it
         self._query.start(mesh_args(job, folder))
 
     def _meshed(self, code: int, out: str, err: str) -> None:
@@ -593,7 +595,7 @@ class Wadi2DDock(QgsDockWidget):
         self._drop_scratch()
         event = parse_mesh(out) if code == 0 else None
         if event is None:
-            self.mesh.summary.setText(f"The mesh was not built. {exit_message(code)} {engine_error_text(err)}".strip())
+            tell(self.mesh.summary, f"The mesh was not built. {exit_message(code)} {engine_error_text(err)}".strip())
             shutil.rmtree(self._mesh_folder_next, ignore_errors=True)
             return
         summary = json.loads(Path(event["summary"]).read_text(encoding="utf-8"))
@@ -603,7 +605,7 @@ class Wadi2DDock(QgsDockWidget):
         if self._mesh_folder:
             shutil.rmtree(self._mesh_folder, ignore_errors=True)
         self._mesh_folder = self._mesh_folder_next
-        self.mesh.summary.setText(built_words(summary))
+        tell(self.mesh.summary, built_words(summary))
 
     def _drop_scratch(self) -> None:
         if self._scratch:
@@ -742,6 +744,7 @@ class Wadi2DDock(QgsDockWidget):
         self._basin_query = EngineQuery(settings.engine_text(), self)
         self._basin_query.done.connect(self._basin_made)
         self._basin_query.progress.connect(box.generate_busy.step)
+        box.generate_busy.watch(self._basin_query)  # a click on the bar cancels it
         self._basin_query.start(basin_args(job, out, pour))
 
     def _basin_made(self, code: int, out: str, err: str) -> None:
@@ -759,7 +762,7 @@ class Wadi2DDock(QgsDockWidget):
             layers = load_basin_layers(event["geometry"], self._basin_model)
             rows = snapped_rows(box.model or {})  # W106: each point's stream and drainage area, before any run
             if rows:
-                box.say(f"{box.summary.text()} {snapped_words(rows)}")
+                box.say(f"{full_text(box.summary)} {snapped_words(rows)}")
                 dem = self.terrain.dem_layer()
                 if dem is not None:
                     show_snapped(rows, dem.crs(), self._basin_model)
@@ -768,7 +771,7 @@ class Wadi2DDock(QgsDockWidget):
         if layers:
             zoom_to(self.iface.mapCanvas(), layers[0])
         else:
-            box.say(f"{box.summary.text()} The layers of basin.gpkg could not be loaded.")
+            box.say(f"{full_text(box.summary)} The layers of basin.gpkg could not be loaded.")
 
     def stop_run(self) -> None:
         if self.run is not None:

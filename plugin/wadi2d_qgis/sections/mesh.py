@@ -28,8 +28,6 @@ from qgis.PyQt.QtWidgets import (
 from .. import section_status
 from ..action_bar import ActionBar
 from ..job_builder import (
-    DX,
-    PREFERRED_DX,
     BREAK_CAP,
     BREAK_CREST,
     BREAK_DEPTH,
@@ -41,11 +39,13 @@ from ..job_builder import (
     BREAK_SLOPE,
     BREAK_SLOPE_CAP,
     CORRIDOR_NOTE,
+    DX,
     LOCAL_STEPS,
     MESH_COARSE,
     MESH_ENABLED,
     MESH_FINE_AREA,
     MESH_MID_AREA,
+    PREFERRED_DX,
     SPEED_NOTE,
     STRIPS_CELL_MAX,
     STRIPS_CELL_MIN,

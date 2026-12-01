@@ -85,7 +85,7 @@ class TerrainSection(Section):
         outline.addRow("Rough outline", self.outline)
         outline.addRow("Edges kept as drawn, beside the boundary lines", self.outline_keep)
         outline.addRow("Catchments to align to", self.outline_catchments)
-        self.outline_busy = ActionBar(self.complete_button)  # the pressed one's bar (W109)
+        self.outline_busy = ActionBar(self.complete_button, stands_in=buttons)  # the row's place while one works
         outline.addRow(buttons)
         outline.addRow(self.outline_busy)
         outline.addRow(self.outline_words)

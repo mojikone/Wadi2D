@@ -50,6 +50,7 @@ app.initQgis()
 
 import wadi2d_qgis  # noqa: E402
 from wadi2d_qgis import settings  # noqa: E402
+from wadi2d_qgis.brief import full_text  # noqa: E402
 from wadi2d_qgis.job_builder import problems  # noqa: E402
 from wadi2d_qgis.protocol import PROGRESS_FILE, STOP_FILE, pid_alive, read_run_info  # noqa: E402
 
@@ -359,7 +360,7 @@ def real_pits(dock, plane, raster_of) -> None:
         start(dock)
         out = dock.run.out_dir
         pump(lambda: dock.run is None and dock.panel.run_button.isEnabled(), 180.0, f"the real run {folder}")
-        return out, dock.panel.message.text()
+        return out, full_text(dock.panel.message)
 
     def checks(model: str) -> dict:
         nodes = g.input_group(model, g.TERRAIN).findLayers()
@@ -507,7 +508,7 @@ def smoke() -> None:
     dock.panel.say("")
     dock.panel.folder.setFilePath("")
     dock.panel.run_button.click()
-    check("output folder" in dock.panel.message.text(), "a missing folder is said in plain words")
+    check("output folder" in full_text(dock.panel.message), "a missing folder is said in plain words")
 
     out = WORK / "study" / "run"
     dock.panel.folder.setFilePath(str(out))
@@ -598,7 +599,7 @@ def smoke() -> None:
     )
     pump(watch_live, what="the good run")
     check(dock.panel.bar.value() == 100, "progress bar reaches 100")
-    said = dock.panel.message.text()
+    said = full_text(dock.panel.message)
     check(said == "Finished. point P1 is outside the domain.", "the warning stays on screen")
     status = dock.panel.status.text()
     check(
@@ -707,7 +708,7 @@ def smoke() -> None:
     os.environ["WADI2D_FAKE_STEPS"] = "6"
     start(dock)
     finished_run(dock)
-    said = dock.panel.message.text()
+    said = full_text(dock.panel.message)
     check("numerically unstable" in said and "time step below the floor" in said, f"plain failure: {said}")
     check(dock.marker is not None, "failed cell marked on the map")
     centre = iface.canvas.center()
@@ -719,7 +720,7 @@ def smoke() -> None:
     mode("refuse")
     start(dock)
     finished_run(dock)
-    said = dock.panel.message.text()
+    said = full_text(dock.panel.message)
     check(
         "refused" in said and "multiple of the DEM pixel" in said, f"exit 2 with the engine's reason: {said}"
     )
@@ -727,7 +728,7 @@ def smoke() -> None:
     mode("crash")
     start(dock)
     finished_run(dock)
-    said = dock.panel.message.text()
+    said = full_text(dock.panel.message)
     check("failed unexpectedly" in said and "before the first event" in said, f"exit 1 with stderr: {said}")
 
     mode("slow")
@@ -738,7 +739,7 @@ def smoke() -> None:
     dock.panel.stop_button.click()
     finished_run(dock)
     check(
-        dock.panel.message.text() == "Stopped on request.",
+        full_text(dock.panel.message) == "Stopped on request.",
         "Stop creates the file and exit 6 reads as stopped",
     )
     check(not (run_dir / STOP_FILE).exists(), "the engine took the stop file away")
@@ -753,7 +754,7 @@ def smoke() -> None:
     pid = deaf.pid
     dock.panel.stop_button.click()
     finished_run(dock)
-    check("killed" in dock.panel.message.text(), "killed after the grace time, and it says so")
+    check("killed" in full_text(dock.panel.message), "killed after the grace time, and it says so")
     pump(lambda: not pid_alive(pid), 10.0, "the process to die")
     say("the killed process is really gone")
 
@@ -775,7 +776,7 @@ def smoke() -> None:
     second.initGui()
     check(second.dock is not None and second.dock.run is not None, "the next session re-attaches by itself")
     finished_run(second.dock)
-    check(second.dock.panel.message.text().startswith("Finished."), "the attached run ends normally")
+    check(full_text(second.dock.panel.message).startswith("Finished."), "the attached run ends normally")
     check(group(run_dir.name) is not None, "the attached run's maps are loaded")
     check(not pid_alive(pid), "and its process is gone")
 
@@ -974,7 +975,7 @@ def real_engine() -> None:
     start(dock)
     run_dir = dock.run.out_dir
     pump(lambda: dock.run is None and dock.panel.run_button.isEnabled(), 180.0, "the real run")
-    said = dock.panel.message.text()
+    said = full_text(dock.panel.message)
     check(said == "Finished.", f"real: {said} {dock.panel.status.text()}")
     check(dock.panel.bar.value() == 100, "real: progress bar reaches 100")
     status = dock.panel.status.text()
@@ -1005,7 +1006,7 @@ def real_engine() -> None:
     check(True, "real: live/depth.tif on the map while it runs")
     dock.panel.stop_button.click()
     pump(lambda: dock.run is None and dock.panel.run_button.isEnabled(), 120.0, "the real stop")
-    check(dock.panel.message.text() == "Stopped on request.", f"real: {dock.panel.message.text()}")
+    check(full_text(dock.panel.message) == "Stopped on request.", f"real: {full_text(dock.panel.message)}")
     check(group(run_dir.name) is not None, "real: a stopped run still gives its maps")
     plugin.unload()
 

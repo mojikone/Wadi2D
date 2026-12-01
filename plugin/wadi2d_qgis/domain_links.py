@@ -25,6 +25,7 @@ from qgis.core import (
 from qgis.PyQt.QtCore import QObject
 
 from . import settings
+from .brief import tell
 from .domain_rows import (
     ALIGN,
     CATCHMENTS_FILE,
@@ -102,7 +103,7 @@ class DomainLinks(QObject):
         self._scratch: list[tuple[str, str]] = []
 
     def _say(self, text: str) -> None:
-        self.dock.terrain.outline_words.setText(text)
+        tell(self.dock.terrain.outline_words, text)
 
     def _buttons(self, on: bool) -> None:
         self.dock.terrain.complete_button.setEnabled(on)
@@ -152,6 +153,7 @@ class DomainLinks(QObject):
         terrain.outline_busy.begin(button=pressed)
         self.query = EngineQuery(settings.engine_text(), self)
         self.query.progress.connect(terrain.outline_busy.step)
+        terrain.outline_busy.watch(self.query)  # a click on the bar cancels it
         self.query.done.connect(lambda code, out, err: self._done(mode, code, out, err))
         self.query.start(domain_args(job, folder, outline_file, keep_file, align, trim=mode == TRIM), TIMEOUT_S)
 

@@ -107,7 +107,10 @@ def cell_grid_title(finest_m: float, coarsest_m: float) -> str:
 
 EXIT_FINISHED = 0
 EXIT_STOPPED = 6
+EXIT_CANCELLED = -2
+"""Not the engine's: the dock ended it when its bar was clicked (2026-12-01)."""
 EXIT_MESSAGES = {
+    EXIT_CANCELLED: "Cancelled.",
     EXIT_FINISHED: "Finished.",
     1: "The engine failed unexpectedly.",
     2: "The engine refused the job: a setting is invalid.",

@@ -29,7 +29,6 @@ from qgis.PyQt.QtWidgets import (
 
 from ..boundary_rows import line_label
 from ..job_builder import layer_features
-from ..table_clip import choice_of, drop_header, flag_of, from_text, targets, to_text
 from ..stream_rows import (
     ALIGNED_KINDS,
     KIND_WORDS,
@@ -48,6 +47,7 @@ from ..stream_rows import (
     strip_line,
     written,
 )
+from ..table_clip import choice_of, drop_header, flag_of, from_text, targets, to_text
 from .common import layer_combo
 
 COLUMNS = ["Layer", "Line", "Kind", "Across,\nm", "Along,\nm", "Rows each\nside", "Far,\nm", "Enforce", "Priority"]
@@ -93,11 +93,11 @@ class KindDelegate(QStyledItemDelegate):
 class ClipKeys(QObject):
     """Ctrl+C and Ctrl+V on the table itself (an open cell editor keeps its own): Excel's block of cells."""
 
-    def __init__(self, table: "StreamTable") -> None:
+    def __init__(self, table: StreamTable) -> None:
         super().__init__(table.table)
         self.owner = table
 
-    def eventFilter(self, _watched, event):  # noqa: N802 - Qt's name
+    def eventFilter(self, _watched, event):
         if event.type() in (QEvent.ShortcutOverride, QEvent.KeyPress):
             for keys, act in ((QKeySequence.Copy, self.owner.copy), (QKeySequence.Paste, self.owner.paste)):
                 if event.matches(keys):

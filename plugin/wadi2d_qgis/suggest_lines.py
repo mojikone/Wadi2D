@@ -18,6 +18,7 @@ import json
 import tempfile
 from pathlib import Path
 
+from .brief import tell
 from .job_builder import LayerError, preview_job, write_job
 from .protocol import engine_error_text, exit_message
 
@@ -150,6 +151,7 @@ class Suggester:
         self.query.done.connect(self._done)
         if self.section is not None and hasattr(self.section, "suggest_busy"):
             self.query.progress.connect(self.section.suggest_busy.step)
+            self.section.suggest_busy.watch(self.query)  # a click on the bar cancels it
         self.query.start(breaklines_args(job, self.folder), TIMEOUT_S)
 
     def _busy(self, on: bool, words: str) -> None:
@@ -162,7 +164,7 @@ class Suggester:
             section.suggest_busy.begin()
         else:
             section.suggest_busy.end()
-        section.suggest_words.setText(words)
+        tell(section.suggest_words, words)
         section.suggest_words.setVisible(bool(words))
 
     def _done(self, code: int, out: str, err: str) -> None:
