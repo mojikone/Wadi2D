@@ -456,3 +456,41 @@ def test_windows_paint_what_the_whole_band_paints(size: int) -> None:
     np.testing.assert_array_equal(painted, whole)
     every = -(-box[2] // size) * -(-box[3] // size)
     assert seen < every or size >= box[2]  # the empty windows are not made
+
+
+def test_a_stop_in_the_last_window_stops_the_maps_too(tmp_path, monkeypatch) -> None:
+    """W112: a Stop pressed while the solver ends its last window was swallowed when the run finished, so the maps
+    went on until the dock killed the engine; it now stops them at once, and the run stays finished."""
+    from wadi2d.engine.monitor import Monitor
+
+    cfg = wadi_job(tmp_path)
+    original = Monitor.finish
+
+    def pressed_now(self, t):
+        (tmp_path / "run" / "stop").touch()
+        return original(self, t)
+
+    monkeypatch.setattr(Monitor, "finish", pressed_now)
+    summary = run_job(cfg, tmp_path / "run")
+    assert summary.exit_code == 0 and summary.status == "finished"
+    assert summary.products == runner.PRODUCTS_STOPPED
+    assert not (tmp_path / "run" / "stop").exists(), "heard once: the next run starts clear"
+    assert (tmp_path / "run" / "maps" / "max_depth.tif").exists()
+
+
+def test_a_stop_in_the_last_window_is_cleared_when_no_maps_hear_it(tmp_path, monkeypatch) -> None:
+    """W112: with the pixel maps off nothing hears the stop kept for them; it must not stop a later products or
+    window command on the folder."""
+    from wadi2d.engine.monitor import Monitor
+
+    cfg = wadi_job(tmp_path)
+    original = Monitor.finish
+
+    def pressed_now(self, t):
+        (tmp_path / "run" / "stop").touch()
+        return original(self, t)
+
+    monkeypatch.setattr(Monitor, "finish", pressed_now)
+    summary = run_job(cfg.model_copy(update={"outputs": _pixels_off(cfg)}), tmp_path / "run")
+    assert summary.status == "finished" and summary.products == runner.PRODUCTS_NONE
+    assert not (tmp_path / "run" / "stop").exists()

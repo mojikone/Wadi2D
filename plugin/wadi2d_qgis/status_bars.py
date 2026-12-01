@@ -16,6 +16,11 @@ MOST_COLUMNS = 4
 """Steps on a line at most: at the width of a dock a fifth would clip the longer names. The rows are as even as they
 go: ten sections lie 4, 4 and 2, eight lie 4 and 4."""
 CHECK_AND_RUN = "Check and run"
+STOP = "Stop"
+STOP_TIP = (
+    "Stops the run, or its pixel maps once it has finished: what Stop does in the Run section, kept in sight here "
+    "(W112: the map stage after a run could not be stopped)"
+)
 CHECK_TIP = (
     "Checks the whole model as the job will hold it and, if nothing stops it, starts the run: what Run does in the "
     "Run section, where the answer and the progress show."
@@ -100,11 +105,20 @@ class Footer(QFrame):
         self.run_button = QPushButton(CHECK_AND_RUN)
         self.run_button.setObjectName(look.PRIMARY_BUTTON)
         self.run_button.setToolTip(CHECK_TIP)
+        self.stop_button = QPushButton(STOP)  # W112: in sight while a run and its maps are going
+        self.stop_button.setToolTip(STOP_TIP)
+        self.stop_button.hide()
         row = QHBoxLayout(self)
         row.setContentsMargins(look.PAD_PAGE, look.PAD, look.PAD_PAGE, look.PAD)
         row.setSpacing(look.GAP)
         row.addWidget(self.needs, 1)
         row.addWidget(self.run_button)
+        row.addWidget(self.stop_button)
+
+    def set_running(self, running: bool) -> None:
+        """Stop beside Check and run while a run is going, the maps after it included; gone when it ends."""
+        self.stop_button.setVisible(running)
+        self.stop_button.setEnabled(running)
 
     def show_needing(self, names: list[str]) -> None:
         """``names``: the short names of the sections that are missing something."""

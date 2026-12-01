@@ -38,6 +38,7 @@ class StatusLinks(QObject):
         self._timer.timeout.connect(self._tick)
         self.strip.step_clicked.connect(self.open_section)
         self.footer.run_button.clicked.connect(self.check_and_run)
+        self.footer.stop_button.clicked.connect(self.stop)
         self._timer.start()
 
     def shown(self) -> tuple[str, ...]:
@@ -73,6 +74,11 @@ class StatusLinks(QObject):
         self.footer.show_needing([STEP_NAMES.get(key, key) for key in needing(self.statuses, shown)])
         self.footer.run_button.setEnabled(dock.panel.run_button.isEnabled())
         return self.statuses
+
+    def stop(self) -> None:
+        """The footer's Stop: the Run section's own (W112)."""
+        self.footer.stop_button.setEnabled(False)
+        self.dock.stop_run()
 
     def open_section(self, key: str) -> None:
         """Open a section and bring its card to the top of the sections."""

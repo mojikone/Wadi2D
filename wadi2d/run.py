@@ -1801,7 +1801,8 @@ def _pool_records(cfg, out, progress) -> None:
 def _finish(cfg, tables, model, monitor, results, out, crs, progress, summary, t1, design=()) -> None:
     st = model.stepper
     monitor.finish(st.t)
-    monitor.stop_file.unlink(missing_ok=True)
+    if summary.status != "finished":  # a Stop pressed in the last window is the maps' to hear (W112)
+        monitor.stop_file.unlink(missing_ok=True)
     for part in monitor.parts:
         part.finish(st.t, monitor.balance)
         part.write(results, out)
@@ -1862,6 +1863,8 @@ def run_job(
                 tags = {**arf_tags(cfg), **status_tags(summary, summary.t_end, cfg)}
                 ran = cfg if summary.terrain is None else cfg.model_copy(update={"terrain": summary.terrain})
                 summary.products = make_after_run(ran, *made, folder, backend, progress, stop_files, tags)
+            if summary.status == "finished":  # kept for the maps (W112); heard or not, it ends with the run
+                (folder / "stop").unlink(missing_ok=True)
             progress.emit("done", **summary.done, products=summary.products)
         except JobError as error:
             summary.exit_code, summary.message = error.code, str(error)

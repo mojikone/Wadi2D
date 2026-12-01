@@ -1,0 +1,23 @@
+{
+ "exit_code": 6,
+ "total_s": 1091.7,
+ "stage_when_pressed": {
+  "ev": "products",
+  "stage": "rasters",
+  "done": 122,
+  "of": 17392,
+  "percent": 95.0
+ },
+ "exit_after_stop_s": 1.5,
+ "said_stopped": true,
+ "left_in_pixels": [
+  "map_layers.gpkg",
+  "pixel_depth.tif",
+  "pixel_hazard.tif",
+  "pixel_level.tif",
+  "pixel_speed.tif",
+  "pixels.json"
+ ],
+ "rasters_untouched": true,
+ "stop_file_left": false
+}

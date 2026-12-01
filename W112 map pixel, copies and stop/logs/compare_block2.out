@@ -1,0 +1,37 @@
+{
+ "threshold": 0.1,
+ "share": 0.25,
+ "copy_s": 2.6,
+ "base_remake_s": 3147.8,
+ "base_remake_done": [
+  "pixel_depth.tif",
+  "pixel_speed.tif",
+  "pixel_level.tif",
+  "pixel_hazard.tif"
+ ],
+ "last_level": {
+  "factor": 512,
+  "rasterio_reads": 511,
+  "pixel_depth.tif": {
+   "ours_equal_true_factor": true,
+   "base_remake_differs_from_true_factor": 5589,
+   "pixels": 34953
+  },
+  "pixel_speed.tif": {
+   "ours_equal_true_factor": true,
+   "base_remake_differs_from_true_factor": 5589,
+   "pixels": 34953
+  },
+  "pixel_level.tif": {
+   "ours_equal_true_factor": true,
+   "base_remake_differs_from_true_factor": 5588,
+   "pixels": 34953
+  },
+  "pixel_hazard.tif": {
+   "ours_equal_true_factor": true,
+   "base_remake_differs_from_true_factor": 1440,
+   "pixels": 34953
+  }
+ }
+}
+levels not equal: [{'raster': 'pixel_depth.tif', 'level': 8, 'shape': [183, 191], 'differ': 5589, 'equal': False}, {'raster': 'pixel_speed.tif', 'level': 8, 'shape': [183, 191], 'differ': 5589, 'equal': False}, {'raster': 'pixel_level.tif', 'level': 8, 'shape': [183, 191], 'differ': 5588, 'equal': False}, {'raster': 'pixel_hazard.tif', 'level': 8, 'shape': [183, 191], 'differ': 1440, 'equal': False}]

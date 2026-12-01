@@ -87,6 +87,10 @@ class Watch:
 
     def tick(self, stage: str, done: int, of: int) -> None:
         self.check()
+        self.report(stage, done, of)
+
+    def report(self, stage: str, done: int, of: int) -> None:
+        """How far a stage has got, without asking whether to stop: for a wait on threads that ask it themselves."""
         low, high = self.stages[stage]
         share = done / of if of else 1.0
         self.emit("products", stage=stage, done=done, of=of, percent=round(low + (high - low) * share, 1))
@@ -472,8 +476,9 @@ class _Lane:
         self.pool.shutdown(wait=True, cancel_futures=True)
 
 
-def _write_block(lattice: Lattice, block: Block, squares, strip, hazard, bands, tally: Tally) -> None:
-    """The windows of one block into the rasters of record: kept cells, then the strip's pixels over them."""
+def _write_block(lattice: Lattice, block: Block, squares, strip, hazard, bands, tally: Tally, copies=None) -> None:
+    """The windows of one block into the rasters of record: kept cells, then the strip's pixels over them; each
+    window handed to ``copies`` as it is written, for the reduced copies (W112)."""
     rule, k = lattice.rule, lattice.reader.k
     p0, p1, q0, q1 = lattice.rect(block)
     if squares is None:
@@ -505,7 +510,10 @@ def _write_block(lattice: Lattice, block: Block, squares, strip, hazard, bands, 
         counts = np.zeros_like(tally.counts)
         for part in parts:
             tile = part.paint(shown[part.cells], None if strip is None else strip_shown[part.strip], DRY, np.uint8)
-            hazard.write(tile, p0 - top + part.row, q0 - left + part.col)
+            row, col = p0 - top + part.row, q0 - left + part.col
+            hazard.write(tile, row, col)
+            if copies is not None:
+                copies.take(hazard.path.name, row, col, tile)
             counts += np.bincount(tile.ravel(), minlength=counts.size)
         return counts
 
@@ -513,7 +521,11 @@ def _write_block(lattice: Lattice, block: Block, squares, strip, hazard, bands, 
         for part in parts:
             marked = np.where(wet[part.cells], values[part.cells], NO_DEPTH)
             dots = None if more is None else np.where(on_strip[part.strip], more[part.strip], NO_DEPTH)
-            band.write(part.paint(marked, dots, NO_DEPTH, np.float32), p0 - top + part.row, q0 - left + part.col)
+            tile = part.paint(marked, dots, NO_DEPTH, np.float32)
+            row, col = p0 - top + part.row, q0 - left + part.col
+            band.write(tile, row, col)
+            if copies is not None:
+                copies.take(band.path.name, row, col, tile)
 
     # the four rasters side by side, each its own file and its windows in the same order (W93)
     from concurrent.futures import ThreadPoolExecutor
@@ -546,19 +558,58 @@ def class_overviews(rule) -> str | None:
     return OVERVIEW_CLASSES if rule.overviews else None
 
 
-def record_writers(stack: ExitStack, folder: Path, profile: dict, rule, tags) -> list:
+def record_writers(stack: ExitStack, folder: Path, profile: dict, rule, tags, copies=None) -> list:
     """The writers of depth, speed and depth x speed, None for depth x speed unless ``dv_raster`` asks for it (W100:
-    the hazard classes hold it); float rasters within ``max_error_m``, with reduced copies unless ``overviews`` is off."""
+    the hazard classes hold it); float rasters within ``max_error_m``, with reduced copies unless ``overviews`` is off:
+    ``copies`` builds them while the windows are drawn (W112), else GDAL makes their slots and the remake fills them."""
     floats = float_record(profile, rule.max_error_m)
-    resample = OVERVIEW_MEASURES if rule.overviews else None
+    resample = OVERVIEW_MEASURES if rule.overviews and copies is None else None
     writers = []
     for name in MEASURE_FILES:
         if name == DV_FILE and not rule.dv_raster:
             (folder / name).unlink(missing_ok=True)  # a remake leaves no stale one behind
             writers.append(None)
             continue
-        writers.append(stack.enter_context(BandWriter(folder / name, floats, np.float32, NO_DEPTH, tags, resample)))
+        writer = BandWriter(folder / name, floats, np.float32, NO_DEPTH, tags, resample, copies)
+        writers.append(stack.enter_context(writer))
     return writers
+
+
+def record_copies(stack: ExitStack, folder: Path, shape: tuple[int, int], profile: dict, rule, check):
+    """The copies of the rasters of record built while their windows are drawn (W112), or None: no copies asked
+    for, or a raster wider than its windows hold, whose copies the remake makes after (W108's way)."""
+    from wadi2d.products.overviews import RecordCopies
+
+    if not rule.overviews or not RecordCopies.fits(shape, WINDOW):
+        return None
+    measures = tuple(name for name in MEASURE_FILES if name != DEPTH_FILE and (name != DV_FILE or rule.dv_raster))
+    copies = RecordCopies(
+        folder, shape, DEPTH_FILE, measures, HAZARD_FILE, max(rule.depth_floor, 0.0), rule.overview_wet_share,
+        WINDOW, float_record(profile, rule.max_error_m), check, NO_DEPTH,
+    )  # fmt: skip
+    return stack.enter_context(copies)
+
+
+SEAL_POLL_S = 0.5
+"""How often the wait on the rasters being sealed says how far they have got."""
+
+
+def seal_rasters(copies, writers: list, watch: Watch) -> None:
+    """Every raster's copies into its slots side by side, then every raster under its real name (W112). A stop is
+    heard by each raster between its writes; this waits until all have stopped, so no file is left open."""
+    from concurrent.futures import ThreadPoolExecutor
+    from concurrent.futures import wait as wait_for
+
+    copies.wait()
+    with ThreadPoolExecutor(len(writers)) as pool:
+        futures = [pool.submit(writer.seal) for writer in writers]
+        while wait_for(futures, timeout=SEAL_POLL_S).not_done:
+            done, of = copies.progress()
+            watch.report("rasters", done, of)
+    for future in futures:
+        future.result()
+    for writer in writers:
+        writer.commit()
 
 
 def _join_lattice(lattice: Lattice, tables: GridTables, keep: np.ndarray, results: Path, names: list[str]) -> None:
@@ -704,8 +755,10 @@ def lattice_pixels(
             pool = xp.get_default_memory_pool()
             held.callback(pool.set_limit, size=pool.get_limit())
             pool.set_limit(size=int(pool_cap))
-        hazard = held.enter_context(BandWriter(folder / HAZARD_FILE, profile, np.uint8, DRY, tags, class_overviews(rule)))
-        measures = record_writers(held, folder, profile, rule, tags)
+        copies = record_copies(held, folder, tuple(box[2:]), profile, rule, watch.check)
+        overviews = class_overviews(rule) if copies is None else None
+        hazard = held.enter_context(BandWriter(folder / HAZARD_FILE, profile, np.uint8, DRY, tags, overviews, copies))
+        measures = record_writers(held, folder, profile, rule, tags, copies)
         # beside the card's work: the next block's ground and strip pixels are read, the last block's windows written
         ahead = held.enter_context(_Lane())
         behind = held.enter_context(_Lane())
@@ -751,13 +804,15 @@ def lattice_pixels(
                 strip = lattice.strip(block, part, strip_stack, (start, 1.0))
                 del part, part_job
                 behind.wait()  # one block's windows in hand at most
-                behind.submit(_write_block, lattice, block, squares, strip, hazard, measures, tally)
+                behind.submit(_write_block, lattice, block, squares, strip, hazard, measures, tally, copies)
                 del squares, strip
                 lattice.done += 1
             behind.wait()
             grounds.clear()
             del stack, strip_stack, sets
         watch.tick("maps", lattice.maps + 1, lattice.maps + 1)
+        if copies is not None:
+            seal_rasters(copies, [hazard, *(writer for writer in measures if writer is not None)], watch)
     km2 = reader.pixel**2 / M2_PER_KM2
     stats = {
         "class_km2": {name: round(float(tally.counts[n + 1]) * km2, 4) for n, name in enumerate(class_names(rule))},
@@ -775,7 +830,7 @@ def lattice_pixels(
     if strips is not None:
         stats["strip_pixels"] = tally.strip_pixels
         stats["strip_depth_max_m"] = tally.strip_depth
-    return {"stats": stats, "profile": profile}
+    return {"stats": stats, "profile": profile, "copies_built": copies is not None}
 
 
 def mesh_maxima(cfg: RunConfig, tables: GridTables, out: Path, watch: Watch, xp) -> MeshResult:
@@ -864,7 +919,8 @@ def make_products(
         return {"class_km2": {}}
     watch.tick("rasters", 0, 1)
     stats, profile = written["stats"], written["profile"]
-    remake_record_copies(folder, cfg.outputs.pixels)
+    if not written.get("copies_built"):  # on a mesh, or a raster too wide for its windows: W108's remake (W112)
+        remake_record_copies(folder, cfg.outputs.pixels, watch.check)
     if window is not None:
         stats["window"] = list(window)
         (folder / STATS_FILE).write_text(json.dumps(stats, indent=1), encoding="utf-8")
@@ -885,14 +941,15 @@ def make_products(
     return stats
 
 
-def remake_record_copies(folder: Path, rule) -> list[str]:
-    """The reduced copies of the rasters of record by the wet-share rule (W108), when the run builds copies."""
+def remake_record_copies(folder: Path, rule, check=lambda: None) -> list[str]:
+    """The reduced copies of the rasters of record by the wet-share rule (W108), when the run builds copies;
+    ``check`` may raise to stop between strips (W112)."""
     from wadi2d.products.overviews import remake_copies
 
     if not rule.overviews:
         return []
     return remake_copies(
-        folder, DEPTH_FILE, MEASURE_FILES, HAZARD_FILE, max(rule.depth_floor, 0.0), rule.overview_wet_share
+        folder, DEPTH_FILE, MEASURE_FILES, HAZARD_FILE, max(rule.depth_floor, 0.0), rule.overview_wet_share, check
     )
 
 
