@@ -1,0 +1,16 @@
+    0.0 script loaded
+    4.0 PASS plugin from this checkout D:\Mojtaba\Renardet\Wadi2D\plugin\wadi2d_qgis\__init__.py
+    4.5 PASS engine found Engine ready.
+    4.7 PASS the plain Time slider button is gone 
+    4.7 PASS pixel slider button on for his run 
+    4.7 dock says: Starting the drawing process for this run...
+    8.8 dock: Use the Temporal Controller to step through the flood: 192 saved maps, about every 15 min; each step shows the last saved map at or before its time. Drawn one value a cell. This run has cells aligned with breaklines: it is drawn one value a cell, not at the terrain pixel, each aligned cell on the squares it replaced, as the cell maps show it. Identify reads depth, speed and class at the terrain pixel. The pixel rasters stay the numbers of record. The date on the slider is a stand-in: 1 January 2000, 00:00, is the start of the run.
+    8.8 PASS a valid slider layer 
+    8.8 PASS says the aligned cells are drawn This run has cells aligned with breaklines: it is drawn one value a cell, not at the terrain pixel, each aligned cell on the squares it replaced, as the cell maps show it.
+    9.3 PASS seen whole, about a third wet (the cells' own 32 %), not half 0.25
+    9.5 PASS a wadi on aligned cells is drawn wet 0.732
+    9.5 info {'detail': 'cells', 'pixel_m': 20.0, 'backend': 'gpu'}; strip squares 796119
+    9.5 SUMMARY 8 passed, 0 failed 
+    9.5 DONE
+    9.5 SUMMARY 8 passed, 0 failed 
+    9.5 DONE
