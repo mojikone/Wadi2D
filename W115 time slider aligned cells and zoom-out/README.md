@@ -53,6 +53,15 @@ after 29 s (tables from the cache and the window), then the next five frames at 
 aligned cells equals the maps of record of a copy of that run holding that one map, within 0.1 mm
 (`tests/render/test_lattice_window.py`).
 
+## His screenshot at 13:00 and the blink (same day)
+
+- **Wet everywhere at the height of the rain:** zoomed out, a cell was wet when its lowest point held 0.1 m. At 13:00
+  that was 95 % of W1D T1's cells (a rill in each); 15 % held 0.1 m on average and the 2 m maximum map is wet on 16 %.
+  A cell is now wet by its mean depth: 14 % of the domain drawn wet at 13:00, 7 % at 24:00. The colour is still the
+  depth at the cell's lowest point.
+- **Blink at every step:** a zoomed-out step read its saved map from the file in 0.4 to 3 s while QGIS showed the layer
+  empty (its canvas refreshes every 250 ms). The next two frames are now read ahead: 0.01 s a step after the first two.
+
 ## Checks
 
 - Real dock in a throwaway QGIS on his run, read only, 8 of 8 (`logs/dock_slider_w1d.txt`): the button gone, the pixel
