@@ -27,8 +27,9 @@ FRAME_TOLERANCE_S = 0.5
 FIELDS = ("depth", "mean_depth", "speed")
 CHUNK = 128
 """Cells along a chunk of a saved map."""
-READ_AHEAD = 2
-"""Frames read ahead of the one drawn, held beside ``outputs.slider.frames_held``."""
+READ_AHEAD = 4
+"""Frames read ahead of the one drawn, held beside ``outputs.slider.frames_held``: four, for the first playback, whose
+maps come off the disk at 2 to 3 s each (0.3 s once the file is in memory)."""
 MESH_NOTE = "This run is on a mesh of several cell sizes: it is drawn one value a cell, not at the terrain pixel."
 STRIP_NOTE = (
     "This run has cells aligned with breaklines. Zoomed in, it is drawn at the map pixel as the maps of record are, "
@@ -113,41 +114,43 @@ class RunSource:
         coming = self._coming.pop(frame, None)
         if coming is not None:
             coming.result()  # read ahead already: wait for it rather than read it twice
-        with self._lock:
-            return self._window(frame, rows, cols)
+        return self._window(frame, rows, cols)
 
-    def read_ahead(self, frame: int, rows: tuple[int, int], cols: tuple[int, int], count: int = 2) -> None:
+    def read_ahead(self, frame: int, rows: tuple[int, int], cols: tuple[int, int], count: int = READ_AHEAD) -> None:
         """The next ``count`` frames over the same cells read on a thread beside the drawing."""
         if self._pool is None:
             from concurrent.futures import ThreadPoolExecutor
 
             self._pool = ThreadPoolExecutor(1, thread_name_prefix="frames")
         for later in range(frame + 1, min(frame + 1 + count, len(self.names))):
-            held = self._held.get(later)
-            covered = held is not None and held[0][0] <= rows[0] and rows[1] <= held[0][1] and held[1][0] <= cols[0] and cols[1] <= held[1][1]
-            if not covered and later not in self._coming:
+            if not self._covers(self._held.get(later), rows, cols) and later not in self._coming:
                 self._coming[later] = self._pool.submit(self._ahead, later, rows, cols)
 
     def _ahead(self, frame: int, rows, cols) -> None:
-        with self._lock:
-            self._window(frame, rows, cols)
+        self._window(frame, rows, cols)
+
+    def _covers(self, held, rows, cols) -> bool:
+        return held is not None and held[0][0] <= rows[0] and rows[1] <= held[0][1] and held[1][0] <= cols[0] and cols[1] <= held[1][1]
 
     def _window(self, frame: int, rows: tuple[int, int], cols: tuple[int, int]) -> dict[str, np.ndarray]:
         held = self._held.get(frame)
-        if held is None or not (held[0][0] <= rows[0] and rows[1] <= held[0][1] and held[1][0] <= cols[0] and cols[1] <= held[1][1]):
+        if not self._covers(held, rows, cols):
             ny, nx = self.shape
             r = (rows[0] // CHUNK * CHUNK, min(-(-rows[1] // CHUNK) * CHUNK, ny))
             c = (cols[0] // CHUNK * CHUNK, min(-(-cols[1] // CHUNK) * CHUNK, nx))
+            # read with no lock held: a frame read ahead from the disk (2 to 3 s the first time) never holds up the
+            # drawing of a frame already in memory
             with h5py.File(self.results, "r") as f:
                 group = f["maps"][self.names[frame]]
                 data = {name: group[name][r[0] : r[1], c[0] : c[1]] for name in FIELDS}
                 if self.strip is not None:
                     self._paint_strip(group, data, r, c)
             held = (r, c, data)
-            self._held.pop(frame, None)
-            self._held[frame] = held
-            while len(self._held) > self.cfg.outputs.slider.frames_held + READ_AHEAD:
-                self._held.pop(next(iter(self._held)))
+            with self._lock:
+                self._held.pop(frame, None)
+                self._held[frame] = held
+                while len(self._held) > self.cfg.outputs.slider.frames_held + READ_AHEAD:
+                    self._held.pop(next(iter(self._held)))
         (r0, _), (c0, _), data = held
         return {name: a[rows[0] - r0 : rows[1] - r0, cols[0] - c0 : cols[1] - c0] for name, a in data.items()}
 

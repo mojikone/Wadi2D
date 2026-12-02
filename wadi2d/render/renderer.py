@@ -106,7 +106,7 @@ class FrameRenderer:
                 window = self._window(m, rows, cols)
                 values = window.draw(source.window(frame, rows, cols), view, source.x0, source.y0, field)
                 return Drawn(values, frame, at, PIXEL, window.pixel, pending)
-        if self.lattice is not None and source.dx / view.screen_m >= self.slider.cell_pixels:
+        if self.lattice is not None and self.lattice.step_for(view.screen_m) is not None:
             found = self.lattice.draw(frame, view, field, None if aside else wait_s)
             if found is not None:
                 return Drawn(found[0], frame, at, PIXEL, found[1])

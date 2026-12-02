@@ -206,6 +206,25 @@ class LatticeDetail:
         self.frames: OrderedDict = OrderedDict()
         self.tables = self.pool.submit(self._read_tables)
         self.failed: str = ""
+        from wadi2d.products.ground import bed_stride
+        from wadi2d.terrain import RasterBed
+
+        with RasterBed(source.cfg.terrain.dem) as probe:
+            native = probe.native
+            stride = bed_stride(source.cfg, native)
+        self.map_pixel = stride * native
+        per_cell = max(round(source.dx / self.map_pixel), 1)
+        self.steps = [self.map_pixel * m for m in range(1, per_cell) if per_cell % m == 0]
+        """Pixels a frame may be drawn at, finest first: the map pixel of the record (his rule of 2026-12-02) and its
+        multiples that fit a cell, coarser ones for views further out (W1D T1: 2, 4 and 10 m in 20 m cells)."""
+
+    def step_for(self, screen_m: float) -> float | None:
+        """The coarsest pixel no coarser than a screen pixel; the map pixel when the view is closer; None when a cell
+        is under a screen pixel, and the cells are drawn."""
+        if screen_m >= self.source.dx or not self.steps:
+            return None
+        fits = [p for p in self.steps if p <= screen_m * (1.0 + 1e-9)]
+        return max(fits) if fits else self.steps[0]
 
     def _read_tables(self):
         from wadi2d.run import prepare_grid
@@ -224,12 +243,12 @@ class LatticeDetail:
             if window.done() and window.exception() is None:
                 window.result().close()
 
-    def _key(self, view) -> tuple[int, int, int, int]:
-        """The window round a view: its cells snapped outward to ``SNAP_CELLS``."""
+    def _key(self, view, step: float) -> tuple:
+        """The window round a view at a pixel: its cells snapped outward to ``SNAP_CELLS``."""
         s = self.source
         (r0, r1), (c0, c1) = view.cells(s.x0, s.y0, s.dx, s.shape)
         return (r0 // SNAP_CELLS * SNAP_CELLS, -(-r1 // SNAP_CELLS) * SNAP_CELLS,
-                c0 // SNAP_CELLS * SNAP_CELLS, -(-c1 // SNAP_CELLS) * SNAP_CELLS)  # fmt: skip
+                c0 // SNAP_CELLS * SNAP_CELLS, -(-c1 // SNAP_CELLS) * SNAP_CELLS, step)  # fmt: skip
 
     def _window(self, key):
         found = self.windows.pop(key, None)
@@ -242,9 +261,13 @@ class LatticeDetail:
 
     def _build(self, key) -> LatticeWindow:
         s = self.source
-        r0, r1, c0, c1 = key
+        r0, r1, c0, c1, step = key
         extent = (s.x0 + c0 * s.dx, s.y0 - r1 * s.dx, s.x0 + c1 * s.dx, s.y0 - r0 * s.dx)
-        return LatticeWindow(s.cfg, self.tables.result(), s.run, extent, self.xp)
+        cfg = s.cfg
+        if abs(step - self.map_pixel) > 1e-9:  # a coarser pixel for a view further out, by the same rule
+            pixels = cfg.outputs.pixels.model_copy(update={"pixel_m": step})
+            cfg = cfg.model_copy(update={"outputs": cfg.outputs.model_copy(update={"pixels": pixels})})
+        return LatticeWindow(cfg, self.tables.result(), s.run, extent, self.xp)
 
     def _frame(self, key, frame: int):
         window = self._window(key)
@@ -263,7 +286,10 @@ class LatticeDetail:
             return None
         from concurrent.futures import TimeoutError as Waited
 
-        key = self._key(view)
+        step = self.step_for(view.screen_m)
+        if step is None:
+            return None
+        key = self._key(view, step)
         found, window = self._frame(key, frame)
         wait = POINT_WAIT_S if wait_s is None else wait_s
         if window.done():
