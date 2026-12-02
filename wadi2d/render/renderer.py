@@ -112,6 +112,13 @@ class FrameRenderer:
                 return Drawn(found[0], frame, at, PIXEL, found[1])
             pending = 0 if self.lattice.failed else 1  # the frame at the map pixel is being worked: ask again
         values, size = draw_cells(self.xp, source, frame, view, field, self.rule, self.slider.wet_share)
+        if not aside:
+            rows, cols = view.cells(source.x0, source.y0, source.dx, source.shape)
+            n = max(int(np.ceil(view.screen_m / source.dx - 1e-6)), 1)  # the rows draw_cells reads, its blocks whole
+            rows = (rows[0] // n * n, min(-(-rows[1] // n) * n, source.shape[0]))
+            cols = (cols[0] // n * n, min(-(-cols[1] // n) * n, source.shape[1]))
+            if rows[1] > rows[0] and cols[1] > cols[0]:
+                source.read_ahead(frame, rows, cols)
         return Drawn(values, frame, at, CELLS, size, pending)
 
     def _tiles(self, rows: tuple[int, int], cols: tuple[int, int]) -> list[tuple[int, int]]:

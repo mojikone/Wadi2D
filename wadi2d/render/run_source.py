@@ -27,6 +27,8 @@ FRAME_TOLERANCE_S = 0.5
 FIELDS = ("depth", "mean_depth", "speed")
 CHUNK = 128
 """Cells along a chunk of a saved map."""
+READ_AHEAD = 2
+"""Frames read ahead of the one drawn, held beside ``outputs.slider.frames_held``."""
 MESH_NOTE = "This run is on a mesh of several cell sizes: it is drawn one value a cell, not at the terrain pixel."
 STRIP_NOTE = (
     "This run has cells aligned with breaklines. Zoomed in, it is drawn at the map pixel as the maps of record are, "
@@ -71,6 +73,11 @@ class RunSource:
     strip: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None
     """(rows, columns, aligned cell) of the squares an aligned cell replaced: each drawn with that cell's value."""
     _held: dict = field(default_factory=dict)
+    _coming: dict = field(default_factory=dict)
+    """Frames being read ahead, by frame: the animation's next steps, so a step draws from memory (W115: a step that
+    read its map from the file took 0.4 to 3 s, and QGIS showed the layer empty meanwhile, a blink at every step)."""
+    _lock: object = field(default_factory=lambda: __import__("threading").RLock())
+    _pool: object = None
 
     @property
     def shape(self) -> tuple[int, int]:
@@ -103,6 +110,29 @@ class RunSource:
         """Depth, mean depth and speed of one frame over rows [a, b) and columns [a, b).
 
         Read by whole chunks and held, so a pan beside the last view and a drawing of the same frame cost nothing."""
+        coming = self._coming.pop(frame, None)
+        if coming is not None:
+            coming.result()  # read ahead already: wait for it rather than read it twice
+        with self._lock:
+            return self._window(frame, rows, cols)
+
+    def read_ahead(self, frame: int, rows: tuple[int, int], cols: tuple[int, int], count: int = 2) -> None:
+        """The next ``count`` frames over the same cells read on a thread beside the drawing."""
+        if self._pool is None:
+            from concurrent.futures import ThreadPoolExecutor
+
+            self._pool = ThreadPoolExecutor(1, thread_name_prefix="frames")
+        for later in range(frame + 1, min(frame + 1 + count, len(self.names))):
+            held = self._held.get(later)
+            covered = held is not None and held[0][0] <= rows[0] and rows[1] <= held[0][1] and held[1][0] <= cols[0] and cols[1] <= held[1][1]
+            if not covered and later not in self._coming:
+                self._coming[later] = self._pool.submit(self._ahead, later, rows, cols)
+
+    def _ahead(self, frame: int, rows, cols) -> None:
+        with self._lock:
+            self._window(frame, rows, cols)
+
+    def _window(self, frame: int, rows: tuple[int, int], cols: tuple[int, int]) -> dict[str, np.ndarray]:
         held = self._held.get(frame)
         if held is None or not (held[0][0] <= rows[0] and rows[1] <= held[0][1] and held[1][0] <= cols[0] and cols[1] <= held[1][1]):
             ny, nx = self.shape
@@ -116,7 +146,7 @@ class RunSource:
             held = (r, c, data)
             self._held.pop(frame, None)
             self._held[frame] = held
-            while len(self._held) > self.cfg.outputs.slider.frames_held:
+            while len(self._held) > self.cfg.outputs.slider.frames_held + READ_AHEAD:
                 self._held.pop(next(iter(self._held)))
         (r0, _), (c0, _), data = held
         return {name: a[rows[0] - r0 : rows[1] - r0, cols[0] - c0 : cols[1] - c0] for name, a in data.items()}
