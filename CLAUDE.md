@@ -26,6 +26,8 @@ redrawn by it equals the test at his spots. W106's three 2D runs' maps remade on
 active cell" to name the cause (the domain's area and width against the cell size); his W106 2D run was refused because the
 dock still held his failed 17 Nov Complete upstream domain, a 0.15 km2 sliver 7.5 m wide.**
 
+**2026-12-02, his W1D T1 run on the time slider (`W115 time slider aligned cells and zoom-out`, on `feature/fast-products`, not pushed; usage ceiling raised to 99 % for the week to 2026-12-05, his word): the slider draws the aligned cells (each on the squares it replaced, from `strip_lattice.npz` a run now writes, worked out once from the cached strip for older runs); zoomed out a block is wet by `outputs.slider.wet_share` 0.5 of its cells (the deepest cell drew W1D T1 55 % wet against 32 % cell by cell, now 34 %; the raster copies keep 0.25); the plain "Time slider" button removed (2.6 GB mesh, hung QGIS; his word); Make map gives back the pixel slider and Window buttons (`b33f33a`). Real dock on his run 8 of 8; render, plugin, cell-map tests pass; full suite not run. His QGIS needs a plugin reload or restart to take it. Not done: the aligned cells at the terrain pixel on the slider; the slider message's "Identify ... at the terrain pixel" on cell-drawn runs.**
+
 **2026-11-24, his request: one project file that opens every model run in a project (HEC-RAS `.prj` style). Design
 note only, `W111 one project file`: the `.qgz` keeps a list of models (a Models bar in the dock), runs belong to their
 model, every path relative to the project folder, a Package project action; his four decisions taken the same day (index in the `.qgz` with a readable copy beside it;
