@@ -158,9 +158,6 @@ class RunSection(Section):
             "Three A3 sheets from the last finished run: setup, depth, hazard, as a PDF. A run that made no smooth "
             "polygons and depth picture has them made first, from its pixel rasters"
         )
-        self.frames_button = QPushButton("Time slider")
-        self.frames_button.setEnabled(False)
-        self.frames_button.setToolTip("The saved frames of the last finished run as one layer that moves with the Temporal Controller")
         self.pixel_frames_button = QPushButton("Time slider at the pixel")
         self.pixel_frames_button.setEnabled(False)
         self.pixel_frames_button.setToolTip(
@@ -210,10 +207,10 @@ class RunSection(Section):
         self.form.addRow("Map title", self.map_title)
         self.form.addRow("Map background", self.background)
         self.form.addRow(self.results_button)
-        # Make map, the two time sliders, the window, Result lines and the workbook are laid out on the results page
+        # Make map, the time slider, the window, Result lines and the workbook are laid out on the results page
         # (W101 item 6): ``tools`` names them for the dock, which moves them there
         self.tools = (
-            self.map_button, self.frames_button, self.pixel_frames_button, self.window_button, self.lines_button,
+            self.map_button, self.pixel_frames_button, self.window_button, self.lines_button,
             self.workbook_button,
         )  # fmt: skip
 
@@ -334,7 +331,6 @@ class RunSection(Section):
         self.folder.setEnabled(not running)
         self.stop_button.setEnabled(running)
         if running:
-            self.frames_button.setEnabled(False)
             self.pixel_frames_button.setEnabled(False)
             self.lines_button.setEnabled(False)
             self.window_button.setEnabled(False)

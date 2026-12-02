@@ -72,7 +72,6 @@ from .protocol import (
     BASIN_DIR,
     COMPOSITE_DIR,
     EXIT_STOPPED,
-    FRAMES_TIMEOUT_S,
     POUR_POINTS_FILE,
     STUDY_TABLE,
     basin_args,
@@ -127,7 +126,7 @@ from .study_rows import (
     study_problems,
 )
 from .table_keys import enable_all
-from .time_layer import has_frames, has_results, load_frames
+from .time_layer import has_frames, has_results
 from .type_links import TypeLinks
 from .window_links import WindowLinks
 from .window_rows import tip_text
@@ -147,10 +146,6 @@ FIRST_START_NOTE = "The first estimate can take a minute while the engine starts
 DRAWING_NOTE = (
     "This run has no smooth polygons and depth picture yet: the sheets are drawn from them, so the engine makes "
     "them now from the run's pixel rasters. The map follows. Tick them in the Run section to have them with a run."
-)
-FRAMES_NOTE = (
-    "Use the Temporal Controller to step through the flood. These are cells; the pixel rasters stay the numbers of record. "
-    "The date on the slider is a stand-in: 1 January 2000, 00:00, is the start of the run."
 )
 
 
@@ -315,7 +310,6 @@ class Wadi2DDock(QgsDockWidget):
         self.panel.stop_button.clicked.connect(self.stop_run)
         self.panel.open_button.clicked.connect(self.open_results)
         self.panel.map_button.clicked.connect(self.make_map)
-        self.panel.frames_button.clicked.connect(self.time_slider)
         self.panel.pixel_frames_button.clicked.connect(self.pixel_slider)
         self._slider_client = None
         self._slider_timer = QTimer(self)
@@ -691,7 +685,6 @@ class Wadi2DDock(QgsDockWidget):
             self.panel.map_button.setEnabled(True)
         if folder and has_results(folder):
             self.results_dir = Path(folder)
-            self.panel.frames_button.setEnabled(has_frames(folder))
             self.panel.pixel_frames_button.setEnabled(has_frames(folder))
             self.panel.lines_button.setEnabled(True)
             self.panel.window_button.setEnabled(True)
@@ -983,7 +976,6 @@ class Wadi2DDock(QgsDockWidget):
         load_terrain_checks(run.out_dir)
         self.panel.open_button.setVisible(bool(loaded))
         self.panel.map_button.setEnabled(products)
-        self.panel.frames_button.setEnabled(has_frames(run.out_dir))
         self.panel.pixel_frames_button.setEnabled(has_frames(run.out_dir))
         self.panel.lines_button.setEnabled(has_results(run.out_dir))
         self.panel.window_button.setEnabled(has_results(run.out_dir))
@@ -1044,7 +1036,6 @@ class Wadi2DDock(QgsDockWidget):
         self._set_ready(self.schema is not None)
         self.panel.open_button.setVisible(self._open_shown)
         self.panel.map_button.setEnabled(has_products(run))
-        self.panel.frames_button.setEnabled(has_frames(run))
         self.panel.pixel_frames_button.setEnabled(has_frames(run))  # set_running(True) greyed it; give it back
         self.panel.lines_button.setEnabled(has_results(run))
         self.panel.window_button.setEnabled(has_results(run))
@@ -1076,33 +1067,8 @@ class Wadi2DDock(QgsDockWidget):
         finally:
             QApplication.restoreOverrideCursor()
 
-    # The time slider: the engine writes the file, QGIS reads it. Reading a large mesh holds QGIS up, so that says so first.
-
-    def time_slider(self) -> None:
-        if self.results_dir is None:
-            return
-        self.panel.frames_button.setEnabled(False)
-        self.panel.say("Writing the saved frames to one file...")
-        self._query = EngineQuery(settings.engine_text(), self)
-        self._query.done.connect(self._frames_written)
-        self._query.start(["frames", str(self.results_dir)], FRAMES_TIMEOUT_S)
-
-    def _frames_written(self, code: int, _out: str, err: str) -> None:
-        self.panel.frames_button.setEnabled(True)
-        if code != 0:
-            self.panel.say(f"{exit_message(code)} {engine_error_text(err)}", "bad")
-            return
-        self.panel.say("Reading the frames into QGIS. A large run takes minutes, and QGIS waits meanwhile.")
-        QApplication.setOverrideCursor(Qt.WaitCursor)
-        QApplication.processEvents()
-        try:
-            layer = load_frames(self.results_dir, self.iface.mapCanvas(), self.iface.mainWindow())
-        finally:
-            QApplication.restoreOverrideCursor()
-        if layer is None:
-            self.panel.say("QGIS could not read the frames file.", "bad")
-        else:
-            self.panel.say(FRAMES_NOTE, "good")
+    # The time slider is drawn at the pixel only (his word of 2026-12-02): the cell mesh layer of all the saved frames
+    # was 2.6 GB on W1D T1, hung QGIS and blinked at every step; ``wadi2d frames`` still writes it from the command line.
 
     # The time slider at the pixel (W51): an engine process the plugin keeps open draws what is on screen. It is started
     # here and the layer added once it is ready, so QGIS never waits for it.
