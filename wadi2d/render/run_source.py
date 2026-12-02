@@ -29,8 +29,9 @@ CHUNK = 128
 """Cells along a chunk of a saved map."""
 MESH_NOTE = "This run is on a mesh of several cell sizes: it is drawn one value a cell, not at the terrain pixel."
 STRIP_NOTE = (
-    "This run has cells aligned with breaklines: it is drawn one value a cell, not at the terrain pixel, each aligned "
-    "cell on the squares it replaced, as the cell maps show it."
+    "This run has cells aligned with breaklines. Zoomed in, it is drawn at the map pixel as the maps of record are, "
+    "once its tables are read (from its cache, or built again as long as its start took); further out, and until "
+    "then, one value a cell, each aligned cell on the squares it replaced."
 )
 STRIP_BLANK = (
     "This run has cells aligned with breaklines: the squares are drawn one value a cell, not at the terrain pixel, "

@@ -52,6 +52,11 @@ class FrameRenderer:
             self.store = GroundStore(source.cfg, source.tables.grid, source.tables.datum, cache)
         self.windows: dict[tuple, WindowPixels] = {}
         self.note = ""
+        self.lattice = None
+        if source.strip is not None:  # aligned cells: the map pixel from the products' own drawing (W115)
+            from wadi2d.render.lattice_window import LatticeDetail
+
+            self.lattice = LatticeDetail(source, self.xp)
 
     @property
     def backend(self) -> str:
@@ -60,6 +65,8 @@ class FrameRenderer:
     def close(self) -> None:
         if self.store is not None:
             self.store.close()
+        if self.lattice is not None:
+            self.lattice.close()
 
     def _to_host(self) -> None:
         """The card is full, perhaps with someone else's work: this process draws on the CPU from here on."""
@@ -99,6 +106,11 @@ class FrameRenderer:
                 window = self._window(m, rows, cols)
                 values = window.draw(source.window(frame, rows, cols), view, source.x0, source.y0, field)
                 return Drawn(values, frame, at, PIXEL, window.pixel, pending)
+        if self.lattice is not None and source.dx / view.screen_m >= self.slider.cell_pixels:
+            found = self.lattice.draw(frame, view, field, None if aside else wait_s)
+            if found is not None:
+                return Drawn(found[0], frame, at, PIXEL, found[1])
+            pending = 0 if self.lattice.failed else 1  # the frame at the map pixel is being worked: ask again
         values, size = draw_cells(self.xp, source, frame, view, field, self.rule, self.slider.wet_share)
         return Drawn(values, frame, at, CELLS, size, pending)
 

@@ -1,0 +1,297 @@
+# Wadi2D. Copyright (C) 2026 Mojtaba.
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""One saved map of a run with aligned cells at the map pixel over a window, for the time slider (W115).
+
+His rule of 2026-12-02: the map pixel chosen for the run is the pixel of every output, the slider too. On a run with
+aligned cells the squares and the aligned cells meet through the join of the continuous surface (W100), so a frame is
+drawn by the same lines of code as the maps of record (:mod:`wadi2d.products.step`), on the cells round a window, with
+one saved map and without the run's own peaks. What a window needs from the ground, the aligned cells' pixels and the
+join is read once; each frame then reads its one saved map and works its blocks. A pixel inside the window is what the
+maps of record would hold there if the run had only that map, to the digit, by the products' own halo rule.
+"""
+
+from __future__ import annotations
+
+from contextlib import ExitStack
+from dataclasses import replace
+from pathlib import Path
+
+import numpy as np
+
+from wadi2d.config.schema import RunConfig
+from wadi2d.demstore import cache_folder
+from wadi2d.products.blocks import (
+    SQUARE_HOST_BYTES,
+    SQUARE_PIXEL_BYTES,
+    Stack,
+    device_budget,
+    plan_bands,
+    plan_blocks,
+    read_square_stack,
+    read_strip_stack,
+    square_window_pixels,
+)
+from wadi2d.products.frames import frame_names, run_maxima, strip_run_maxima
+from wadi2d.products.ground import CellReader, face_sills
+from wadi2d.products.hazard import DRY
+from wadi2d.products.pixels import CELL_FILL, halo, kept_cells
+from wadi2d.products.step import (
+    NO_DEPTH,
+    STAGES_RECORD,
+    WINDOW,
+    Lattice,
+    Tally,
+    Watch,
+    _box_of,
+    _join_lattice,
+    _write_block,
+    window_box,
+    window_cells,
+)
+
+HOST_ROOM = 2.0e9
+"""Host bytes a window's blocks may hold at once; a slider window is far under it."""
+
+
+class _Band:
+    """One raster of a window held in memory, written as the products step writes its files."""
+
+    def __init__(self, shape: tuple[int, int], dtype, fill) -> None:
+        self.values = np.full(shape, fill, dtype)
+        self.path = Path("memory")
+
+    def write(self, tile: np.ndarray, row: int, col: int) -> None:
+        self.values[row : row + tile.shape[0], col : col + tile.shape[1]] = tile
+
+
+class LatticeWindow:
+    """The cells round a window of a run with aligned cells, ready to draw any of its saved maps at the map pixel."""
+
+    def __init__(self, cfg: RunConfig, tables, run: Path, window: tuple[float, float, float, float], xp) -> None:
+        from wadi2d.products.strip_pixels import StripReader
+
+        self.cfg, self.tables, self.run, self.window, self.xp = cfg, tables, Path(run), window, xp
+        rule = self.rule = cfg.outputs.pixels
+        results = self.results = self.run / "results.h5"
+        self.names = frame_names(results)
+        peak = run_maxima(results)
+        keep_all = kept_cells(peak["mean_depth"], rule)
+        datum = float(tables.zmin[keep_all].min()) if keep_all.any() else 0.0  # the whole run's datum, as the record's
+        grid = tables.grid
+        keep = keep_all & window_cells(keep_all.shape, grid.x0, grid.y0, grid.dx, window, halo(rule) + 1)
+        self.held = ExitStack()
+        cache = cache_folder(cfg, self.run)
+        reader = self.reader = self.held.enter_context(CellReader(cfg, tables, keep, datum=datum, cache=cache))
+        rows, cols, k = reader.rows, reader.cols, reader.k
+        strips, extent = None, None
+        strip_peak = strip_run_maxima(results) if getattr(tables, "strip", None) is not None else None
+        if strip_peak is not None:
+            strips = StripReader(cfg, tables, tables.strip, reader.datum, cache)
+            self.held.callback(strips.close)
+            extent = strips.extent()
+            strips = None if extent is None else strips
+        self.strips = strips
+        self.box = None
+        if rows.size == 0 and strips is None:
+            return
+        box = window_box(_box_of(rows, cols, k, extent), grid.x0, grid.y0, reader.pixel, window)
+        if box is None:
+            return
+        self.box = box
+        self.pixel = reader.pixel
+        shape = (-(-box[2] // WINDOW), -(-box[3] // WINDOW))
+        square_pixels = square_window_pixels(rows, cols, k, WINDOW, box[0], box[1], shape)
+        strip_pixels = np.zeros(shape) if strips is None else strips.window_pixels(WINDOW, box[0], box[1], shape)
+        room, _cap = device_budget(xp, rule.batch_pixels, 1.0)
+        on_card, on_host = (0, 0) if strips is None else (strips.pixel_bytes, strips.host_bytes)
+        costs = [
+            square_pixels * SQUARE_PIXEL_BYTES,
+            strip_pixels * on_card,
+            square_pixels * SQUARE_HOST_BYTES + strip_pixels * on_host,
+        ]
+        bands = [(band, plan_blocks(costs, [room, room, HOST_ROOM], band)) for band in plan_bands(square_pixels.sum(axis=1), np.inf)]
+        watch = Watch(lambda *_a, **_k: None, lambda: False, STAGES_RECORD)
+        lattice = Lattice(
+            xp, rule, watch, reader, strips, box, keep.shape,
+            (tables.zmin - reader.datum).astype(np.float32), face_sills(tables, reader.datum),
+            tuple(peak[name][rows, cols] for name in ("depth", "mean_depth", "speed", "hazard")),
+            strip_peak, 1, sum(len(blocks) for _band, blocks in bands),
+        )  # fmt: skip
+        lattice.with_peak = False
+        self.join_all = None
+        if strips is not None and rule.surface != CELL_FILL:
+            _join_lattice(lattice, tables, keep, results, self.names)
+            self.join_all = lattice.join_stack
+        self.lattice = lattice
+        self.jobs = [(n, block) for n, (_band, blocks) in enumerate(bands) for block in blocks]
+        self.runs = [lattice.cell_rows(*band) for band, _blocks in bands]
+        self.grounds = {n: reader.read(*self.runs[n]) for n in {n for n, _block in self.jobs}}
+        self.parts, listed = {}, None
+        if strips is not None:
+            listed = np.zeros(strips.n, bool)
+            for _n, block in self.jobs:
+                own = strips.cells_in(*lattice.rect(block))
+                if own.any():
+                    sets = strips.sets(own, rule)
+                    listed |= sets[1]
+                    self.parts[block] = strips.block(*sets)
+        self.strip_cells = None if listed is None else np.flatnonzero(listed)
+
+    def close(self) -> None:
+        self.held.close()
+
+    @property
+    def empty(self) -> bool:
+        return self.box is None
+
+    def frame(self, index: int) -> dict[str, np.ndarray]:
+        """Saved map ``index`` over the window's pixel box: depth and speed (NaN where dry) and the hazard class
+        (0 where off the map), as the maps of record draw them."""
+        box, lattice = self.box, self.lattice
+        shape = (box[2], box[3])
+        hazard = _Band(shape, np.uint8, DRY)
+        depth, speed = _Band(shape, np.float32, NO_DEPTH), _Band(shape, np.float32, NO_DEPTH)
+        name = [self.names[index]]
+        rows, cols = self.reader.rows, self.reader.cols
+        a0 = min((self.runs[n][0] for n, _b in self.jobs), default=0)
+        b0 = max((self.runs[n][1] for n, _b in self.jobs), default=0)
+        stack = read_square_stack(self.results, name, rows, cols, a0, b0, lambda _i, _n: None) if b0 > a0 else None
+        strip_stack = None
+        if self.strip_cells is not None and self.strip_cells.size:
+            strip_stack = read_strip_stack(self.results, name, self.strip_cells)
+        if self.join_all is not None:
+            lattice.join_stack = Stack(self.join_all.cells, tuple(v[index : index + 1] for v in self.join_all.values))
+        tally = Tally()
+        lattice.done = 0
+        for n, block in self.jobs:
+            squares = lattice.squares(block, self.runs[n][0], self.grounds[n], stack, (0.0, 1.0))
+            part = self.parts.get(block)
+            strip = lattice.strip(block, None if part is None else replace(part), strip_stack, (0.0, 1.0))
+            _write_block(lattice, block, squares, strip, hazard, [depth, speed, None, None], tally, None)
+            lattice.done += 1
+        dry = depth.values == NO_DEPTH
+        return {
+            "depth": np.where(dry, np.nan, depth.values).astype(np.float32),
+            "speed": np.where(speed.values == NO_DEPTH, np.nan, speed.values).astype(np.float32),
+            "hazard": hazard.values,
+        }
+
+
+
+SNAP_CELLS = 64
+"""A window's edges snap outward to this many cells, so a pan inside it draws from the window already worked."""
+WINDOWS_KEPT = 2
+FRAMES_KEPT = 12
+FRAME_WAIT_S = 2.0
+"""Longest a drawing waits for a frame of a window already worked (0.6 to 0.9 s a 3 km window of W1D T1 at 2 m): the
+animation steps from frame to frame at the map pixel instead of flashing the cells between them."""
+AHEAD = 2
+"""Frames worked ahead of the one drawn, for the animation's next steps."""
+POINT_WAIT_S = 30.0
+"""Longest a value under the cursor waits for a window not worked yet; the cell's own value is given after it."""
+
+
+class LatticeDetail:
+    """The time slider at the map pixel on a run with aligned cells: the run's tables read once, in the background
+    (from its cache; built again when the cache is stale, as a remake of its maps does), then windows and frames worked
+    on one thread beside the drawing. Until a frame is ready the caller draws the cells and is told more is coming."""
+
+    def __init__(self, source, xp) -> None:
+        from collections import OrderedDict
+        from concurrent.futures import ThreadPoolExecutor
+
+        self.source, self.xp = source, xp
+        self.pool = ThreadPoolExecutor(1, thread_name_prefix="lattice")
+        self.windows: OrderedDict = OrderedDict()
+        self.frames: OrderedDict = OrderedDict()
+        self.tables = self.pool.submit(self._read_tables)
+        self.failed: str = ""
+
+    def _read_tables(self):
+        from wadi2d.run import prepare_grid
+
+        cfg = self.source.cfg
+        cache = Path(cfg.grid.cache_dir) if cfg.grid.cache_dir else self.source.run / "cache"
+        tables, _crs = prepare_grid(cfg, cache)
+        grid, source = tables.grid, self.source
+        if grid.shape != source.shape or abs(grid.x0 - source.x0) > 1e-6 or abs(grid.y0 - source.y0) > 1e-6:
+            raise ValueError("the tables built from this run's job do not lie on its saved maps")
+        return tables
+
+    def close(self) -> None:
+        self.pool.shutdown(wait=False, cancel_futures=True)
+        for window in self.windows.values():
+            if window.done() and window.exception() is None:
+                window.result().close()
+
+    def _key(self, view) -> tuple[int, int, int, int]:
+        """The window round a view: its cells snapped outward to ``SNAP_CELLS``."""
+        s = self.source
+        (r0, r1), (c0, c1) = view.cells(s.x0, s.y0, s.dx, s.shape)
+        return (r0 // SNAP_CELLS * SNAP_CELLS, -(-r1 // SNAP_CELLS) * SNAP_CELLS,
+                c0 // SNAP_CELLS * SNAP_CELLS, -(-c1 // SNAP_CELLS) * SNAP_CELLS)  # fmt: skip
+
+    def _window(self, key):
+        found = self.windows.pop(key, None)
+        if found is None:
+            found = self.pool.submit(self._build, key)
+        self.windows[key] = found
+        while len(self.windows) > WINDOWS_KEPT:
+            self.windows.popitem(last=False)  # a frame still queued on it holds it; the collector closes its files
+        return found
+
+    def _build(self, key) -> LatticeWindow:
+        s = self.source
+        r0, r1, c0, c1 = key
+        extent = (s.x0 + c0 * s.dx, s.y0 - r1 * s.dx, s.x0 + c1 * s.dx, s.y0 - r0 * s.dx)
+        return LatticeWindow(s.cfg, self.tables.result(), s.run, extent, self.xp)
+
+    def _frame(self, key, frame: int):
+        window = self._window(key)
+        held = (key, frame)
+        found = self.frames.pop(held, None)
+        if found is None:
+            found = self.pool.submit(lambda: window.result().frame(frame) if not window.result().empty else None)
+        self.frames[held] = found
+        while len(self.frames) > FRAMES_KEPT:
+            self.frames.popitem(last=False)
+        return found, window
+
+    def draw(self, frame: int, view, field: str, wait_s: float | None):
+        """(values on the view, metres a value covers), or None while the frame is being worked or cannot be."""
+        if self.failed:
+            return None
+        from concurrent.futures import TimeoutError as Waited
+
+        key = self._key(view)
+        found, window = self._frame(key, frame)
+        wait = POINT_WAIT_S if wait_s is None else wait_s
+        if window.done():
+            wait = max(wait, FRAME_WAIT_S)
+        for later in range(frame + 1, min(frame + 1 + AHEAD, len(self.source.names))):
+            if (key, later) not in self.frames:
+                self._frame(key, later)
+                self.frames.move_to_end((key, frame))  # the one drawn stays the newest held
+        try:
+            out = found.result(timeout=wait)
+        except Waited:
+            return None
+        except Exception as error:  # the tables or a window could not be had: the cells are drawn from here on
+            self.failed = f"{type(error).__name__}: {error}"
+            return None
+        if out is None:
+            return None
+        lw = window.result()
+        top, left, height, width = lw.box
+        rows, cols = view.samples(self.source.x0, self.source.y0, lw.pixel)
+        rows, cols = rows - top, cols - left
+        inside = ((rows >= 0) & (rows < height))[:, None] & ((cols >= 0) & (cols < width))[None, :]
+        values = out[field]
+        if field == "hazard":
+            values = np.where(values > DRY, values, np.nan).astype(np.float32)
+        picked = values[np.clip(rows, 0, height - 1)[:, None], np.clip(cols, 0, width - 1)[None, :]]
+        drawn = np.where(inside, picked, np.nan).astype(np.float32)
+        return (drawn if self.xp is np else self.xp.asarray(drawn)), lw.pixel
+
+
+__all__ = ["LatticeDetail", "LatticeWindow"]

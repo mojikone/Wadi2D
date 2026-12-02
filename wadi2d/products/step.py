@@ -248,6 +248,9 @@ class Lattice:
     """The strip's cells' lowest ground over the datum."""
     join_record: tuple | None = None
     """The squares' surface at their join corners, map by map, from the last block's squares: (rows, columns, maps)."""
+    with_peak: bool = True
+    """The run's own peaks added after the saved maps, as the maps of record take them; False draws the maps given and
+    nothing else: one map on the time slider (W115)."""
 
     def _join_ghosts(self, win_r, win_c, keep, zmin, sill_x, sill_y):
         """The replaced squares of a window as neighbours of its squares (W100), with the window's ground and face
@@ -368,12 +371,13 @@ class Lattice:
             self.tick(index, share)
             more = None if extra is None else self.join_stack.of(index, extra)
             maxima.add_listed(*with_ghosts(stack.of(index, at), more), offsets=unknown)
-        depth, mean_depth, speed, hazard = (v[listed] for v in self.peak)
-        more = None
-        if extra is not None:
-            more = tuple(self.strip_peak[name][ghosts[2]] for name in ("depth", "mean_depth", "speed"))
-        maxima.add_listed(*with_ghosts((depth, mean_depth, speed), more), moment=False, offsets=unknown)
-        maxima.lift_listed(hazard if extra is None else np.concatenate((hazard, self.strip_peak["hazard"][ghosts[2]])))
+        if self.with_peak:
+            depth, mean_depth, speed, hazard = (v[listed] for v in self.peak)
+            more = None
+            if extra is not None:
+                more = tuple(self.strip_peak[name][ghosts[2]] for name in ("depth", "mean_depth", "speed"))
+            maxima.add_listed(*with_ghosts((depth, mean_depth, speed), more), moment=False, offsets=unknown)
+            maxima.lift_listed(hazard if extra is None else np.concatenate((hazard, self.strip_peak["hazard"][ghosts[2]])))
         found = maxima.result()
         self.join_record = None
         if watched is not None and watched.size:
@@ -433,10 +437,11 @@ class Lattice:
             self.tick(index * (self.maps + 1) // max(stack.maps, 1), share)
             maxima.join_map = None if record is None else record[index]
             maxima.add(*stack.of(index, at))
-        peak = self.strip_peak
-        maxima.join_map = None if record is None else record[stack.maps]
-        maxima.add(peak["depth"][part.ids], peak["mean_depth"][part.ids], peak["speed"][part.ids], moment=False)
-        maxima.lift_dv(peak["hazard"][part.ids])
+        if self.with_peak:
+            peak = self.strip_peak
+            maxima.join_map = None if record is None else record[stack.maps]
+            maxima.add(peak["depth"][part.ids], peak["mean_depth"][part.ids], peak["speed"][part.ids], moment=False)
+            maxima.lift_dv(peak["hazard"][part.ids])
         depth, speed, dv = maxima.result()
         del maxima
         _free_device(xp)
