@@ -73,6 +73,14 @@ aligned cells equals the maps of record of a copy of that run holding that one m
   QGIS also shows a layer empty while it draws (its canvas refreshes every 250 ms, Options > Rendering > Map update
   interval); a step slower than that blinks whatever the plugin does.
 
+## Slow first views at 2 m (same day)
+
+A new area took about 48 s on W1D T1: 7 s reading the tables (once), 22 s reading the join cells' values from all 192
+saved maps where a frame needs one, 18 s laying out all 761,578 aligned cells again for every area. Now one map is
+read with each frame and the layout is made once, as the slider opens, and shared by every area: a first zoomed view
+2.7 s after the slider opened, a further area 1.3 s, a frame 0.7 to 1.0 s. The layer also asks for pending detail for
+about three minutes, each ask later than the last (it gave up after 22 s, before a 40 s first view was ready).
+
 ## Checks
 
 - Real dock in a throwaway QGIS on his run, read only, 8 of 8 (`logs/dock_slider_w1d.txt`): the button gone, the pixel
