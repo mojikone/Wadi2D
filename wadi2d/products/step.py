@@ -248,6 +248,9 @@ class Lattice:
     """The strip's cells' lowest ground over the datum."""
     join_record: tuple | None = None
     """The squares' surface at their join corners, map by map, from the last block's squares: (rows, columns, maps)."""
+    tidy: bool = True
+    """The card's memory given back after every block, as the maps of record need on a run of many blocks; False on
+    the time slider, where the collection took a quarter of a frame's 0.2 s (W115)."""
     with_peak: bool = True
     """The run's own peaks added after the saved maps, as the maps of record take them; False draws the maps given and
     nothing else: one map on the time slider (W115)."""
@@ -383,7 +386,8 @@ class Lattice:
         if watched is not None and watched.size:
             self.join_record = (r[watched], c[watched], np.stack(maxima.record))
         del maxima
-        _free_device(xp)
+        if self.tidy:
+            _free_device(xp)
         if not own.any():
             return None
         return (r[own], c[own], *(v[own] for v in found), ground[pick][own])
@@ -444,7 +448,8 @@ class Lattice:
             maxima.lift_dv(peak["hazard"][part.ids])
         depth, speed, dv = maxima.result()
         del maxima
-        _free_device(xp)
+        if self.tidy:
+            _free_device(xp)
         p0, p1, q0, q1 = self.rect(block)
         inside = (part.rows >= p0) & (part.rows < p1) & (part.cols >= q0) & (part.cols < q1)
         depth, speed, dv = depth[inside], speed[inside], dv[inside]
@@ -481,9 +486,10 @@ class _Lane:
         self.pool.shutdown(wait=True, cancel_futures=True)
 
 
-def _write_block(lattice: Lattice, block: Block, squares, strip, hazard, bands, tally: Tally, copies=None) -> None:
+def _write_block(lattice: Lattice, block: Block, squares, strip, hazard, bands, tally: Tally, copies=None, held=None) -> None:
     """The windows of one block into the rasters of record: kept cells, then the strip's pixels over them; each
-    window handed to ``copies`` as it is written, for the reduced copies (W112)."""
+    window handed to ``copies`` as it is written, for the reduced copies (W112). ``held``, a dict, keeps the block's
+    windows from one map to the next: they depend on the cells alone (the time slider, W115)."""
     rule, k = lattice.rule, lattice.reader.k
     p0, p1, q0, q1 = lattice.rect(block)
     if squares is None:
@@ -506,7 +512,11 @@ def _write_block(lattice: Lattice, block: Block, squares, strip, hazard, bands, 
         (level, None if strip is None else strip_level),
     )
     top, left = lattice.box[0], lattice.box[1]
-    parts = list(window_parts(cells, (p0, q0, p1 - p0, q1 - q0), strip, WINDOW))
+    parts = None if held is None else held.get(block)
+    if parts is None:
+        parts = list(window_parts(cells, (p0, q0, p1 - p0, q1 - q0), strip, WINDOW))
+        if held is not None:
+            held[block] = parts
 
     shown = off_the_map(classes, depth, rule)
     strip_shown = None if strip is None else off_the_map(strip.classes, strip.depth, rule)

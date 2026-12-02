@@ -144,6 +144,8 @@ class LatticeWindow:
             strip_peak, 1, sum(len(blocks) for _band, blocks in bands),
         )  # fmt: skip
         lattice.with_peak = False
+        lattice.tidy = False
+        self.parts_held: dict = {}
         self.join_all = None
         if strips is not None and rule.surface != CELL_FILL:
             _join_lattice(lattice, tables, keep, results, [])  # the join's cells; their one map read with each frame
@@ -196,7 +198,7 @@ class LatticeWindow:
             squares = lattice.squares(block, self.runs[n][0], self.grounds[n], stack, (0.0, 1.0))
             part = self.parts.get(block)
             strip = lattice.strip(block, None if part is None else replace(part), strip_stack, (0.0, 1.0))
-            _write_block(lattice, block, squares, strip, hazard, [depth, speed, None, None], tally, None)
+            _write_block(lattice, block, squares, strip, hazard, [depth, speed, None, None], tally, None, self.parts_held)
             lattice.done += 1
         dry = depth.values == NO_DEPTH
         return {
@@ -210,11 +212,11 @@ class LatticeWindow:
 SNAP_CELLS = 64
 """A window's edges snap outward to this many cells, so a pan inside it draws from the window already worked."""
 WINDOWS_KEPT = 2
-FRAMES_KEPT = 12
+FRAMES_KEPT = 16
 FRAME_WAIT_S = 2.0
 """Longest a drawing waits for a frame of a window already worked (0.6 to 0.9 s a 3 km window of W1D T1 at 2 m): the
 animation steps from frame to frame at the map pixel instead of flashing the cells between them."""
-AHEAD = 2
+AHEAD = 4
 """Frames worked ahead of the one drawn, for the animation's next steps."""
 POINT_WAIT_S = 30.0
 """Longest a value under the cursor waits for a window not worked yet; the cell's own value is given after it."""
