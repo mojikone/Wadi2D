@@ -81,6 +81,17 @@ read with each frame and the layout is made once, as the slider opens, and share
 2.7 s after the slider opened, a further area 1.3 s, a frame 0.7 to 1.0 s. The layer also asks for pending detail for
 about three minutes, each ask later than the last (it gave up after 22 s, before a 40 s first view was ready).
 
+## Still not seamless (his word, same day) and the reads
+
+In his QGIS at 1:3,667 the slider drew at 2 m, 0.66 s a frame, so playback stalled and blinked (QGIS refreshes every
+250 ms). Compared with RAS Mapper [Likely]: it reads one water level a cell and draws water surface minus terrain at
+screen pixels; ours draws the record's rule (each cell's surface moved to hold its exact volume, the aligned cells'
+join) at the map pixel. His choice: make the slider exact to the record and as fast as RAS Mapper (option 1: the
+surface moves stored per cell per frame when the maps are made, the slider drawing per screen pixel), 2 to 3 days,
+not started. First, the reads: a frame read the whole lattice's three fields and every aligned cell (0.3 s of the
+0.66 s); now its window's part only: 0.20 s a frame on a 2 km window, the next frames in the real dock 0.17 to 0.33 s
+asked back to back, first zoomed view 8 s after the slider opened (`logs/dock_slider_w1d_reads.txt`).
+
 ## Checks
 
 - Real dock in a throwaway QGIS on his run, read only, 8 of 8 (`logs/dock_slider_w1d.txt`): the button gone, the pixel

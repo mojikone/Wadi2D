@@ -48,7 +48,8 @@ def scenario(h):
     when = at_seconds(24 * 3600.0)
     whole = h.render("whole_1_277000_h24", [layer], extent.center(), 277_468, size=(1000, 1000), temporal=when)
     share = blue_share(whole)
-    h.check("seen whole, about a third wet (the cells' own 32 %), not half", 0.2 < share < 0.42, round(share, 3))
+    # by the cells' mean depth (2026-12-02): 7 % of the domain at hour 24, 2.6 % of this picture; 25 % by the lowest point
+    h.check("seen whole at hour 24, wet by the cells' mean depth, not their lowest point", 0.005 < share < 0.08, round(share, 3))
     import numpy as np
 
     with np.load(RUN / "strip_lattice.npz") as held:
