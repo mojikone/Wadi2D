@@ -23,7 +23,6 @@ from wadi2d.demstore import cache_folder
 from wadi2d.products.blocks import (
     SQUARE_HOST_BYTES,
     SQUARE_PIXEL_BYTES,
-    Stack,
     device_budget,
     plan_bands,
     plan_blocks,
@@ -67,7 +66,11 @@ class _Band:
 class LatticeWindow:
     """The cells round a window of a run with aligned cells, ready to draw any of its saved maps at the map pixel."""
 
-    def __init__(self, cfg: RunConfig, tables, run: Path, window: tuple[float, float, float, float], xp) -> None:
+    def __init__(
+        self, cfg: RunConfig, tables, run: Path, window: tuple[float, float, float, float], xp, shared: dict | None = None
+    ) -> None:
+        """``shared`` holds what every window of the run at one pixel can share, kept across windows: the aligned
+        cells laid out (18 s on W1D T1, the same for every window)."""
         from wadi2d.products.strip_pixels import StripReader
 
         self.cfg, self.tables, self.run, self.window, self.xp = cfg, tables, Path(run), window, xp
@@ -86,8 +89,14 @@ class LatticeWindow:
         strips, extent = None, None
         strip_peak = strip_run_maxima(results) if getattr(tables, "strip", None) is not None else None
         if strip_peak is not None:
-            strips = StripReader(cfg, tables, tables.strip, reader.datum, cache)
-            self.held.callback(strips.close)
+            key = ("strips", reader.pixel, reader.datum)
+            strips = None if shared is None else shared.get(key)
+            if strips is None:
+                strips = StripReader(cfg, tables, tables.strip, reader.datum, cache)
+                if shared is None:
+                    self.held.callback(strips.close)
+                else:
+                    shared[key] = strips  # closed by the owner of ``shared``
             extent = strips.extent()
             strips = None if extent is None else strips
         self.strips = strips
@@ -120,7 +129,7 @@ class LatticeWindow:
         lattice.with_peak = False
         self.join_all = None
         if strips is not None and rule.surface != CELL_FILL:
-            _join_lattice(lattice, tables, keep, results, self.names)
+            _join_lattice(lattice, tables, keep, results, [])  # the join's cells; their one map read with each frame
             self.join_all = lattice.join_stack
         self.lattice = lattice
         self.jobs = [(n, block) for n, (_band, blocks) in enumerate(bands) for block in blocks]
@@ -159,8 +168,8 @@ class LatticeWindow:
         strip_stack = None
         if self.strip_cells is not None and self.strip_cells.size:
             strip_stack = read_strip_stack(self.results, name, self.strip_cells)
-        if self.join_all is not None:
-            lattice.join_stack = Stack(self.join_all.cells, tuple(v[index : index + 1] for v in self.join_all.values))
+        if self.join_all is not None:  # one map of the join's cells, not all of them (22 s on W1D T1)
+            lattice.join_stack = read_strip_stack(self.results, name, self.join_all.cells)
         tally = Tally()
         lattice.done = 0
         for n, block in self.jobs:
@@ -206,6 +215,8 @@ class LatticeDetail:
         self.frames: OrderedDict = OrderedDict()
         self.tables = self.pool.submit(self._read_tables)
         self.failed: str = ""
+        self.shared: dict = {}
+        self.pool.submit(self._warm)
         from wadi2d.products.ground import bed_stride
         from wadi2d.terrain import RasterBed
 
@@ -237,11 +248,26 @@ class LatticeDetail:
             raise ValueError("the tables built from this run's job do not lie on its saved maps")
         return tables
 
+    def _warm(self) -> None:
+        """The aligned cells laid out at the map pixel as soon as the tables are read, on a window of one cell, so the
+        first view zoomed in waits only for its own cells (W1D T1: 14 s to 1.3 s)."""
+        s = self.source
+        rows, cols = s.strip[0], s.strip[1]
+        if rows.size == 0:
+            return
+        x, y = s.x0 + (cols[0] + 0.5) * s.dx, s.y0 - (rows[0] + 0.5) * s.dx
+        from contextlib import suppress
+
+        with suppress(Exception):  # a drawing asked for later meets the same fault and says it
+            LatticeWindow(s.cfg, self.tables.result(), s.run, (x - 1.0, y - 1.0, x + 1.0, y + 1.0), self.xp, self.shared).close()
+
     def close(self) -> None:
         self.pool.shutdown(wait=False, cancel_futures=True)
         for window in self.windows.values():
             if window.done() and window.exception() is None:
                 window.result().close()
+        for held in self.shared.values():
+            held.close()
 
     def _key(self, view, step: float) -> tuple:
         """The window round a view at a pixel: its cells snapped outward to ``SNAP_CELLS``."""
@@ -267,7 +293,7 @@ class LatticeDetail:
         if abs(step - self.map_pixel) > 1e-9:  # a coarser pixel for a view further out, by the same rule
             pixels = cfg.outputs.pixels.model_copy(update={"pixel_m": step})
             cfg = cfg.model_copy(update={"outputs": cfg.outputs.model_copy(update={"pixels": pixels})})
-        return LatticeWindow(cfg, self.tables.result(), s.run, extent, self.xp)
+        return LatticeWindow(cfg, self.tables.result(), s.run, extent, self.xp, self.shared)
 
     def _frame(self, key, frame: int):
         window = self._window(key)
