@@ -16,6 +16,7 @@ from contextlib import ExitStack
 from dataclasses import replace
 from pathlib import Path
 
+import h5py
 import numpy as np
 
 from wadi2d.config.schema import RunConfig
@@ -23,14 +24,13 @@ from wadi2d.demstore import cache_folder
 from wadi2d.products.blocks import (
     SQUARE_HOST_BYTES,
     SQUARE_PIXEL_BYTES,
+    Stack,
     device_budget,
     plan_bands,
     plan_blocks,
-    read_square_stack,
-    read_strip_stack,
     square_window_pixels,
 )
-from wadi2d.products.frames import frame_names, run_maxima, strip_run_maxima
+from wadi2d.products.frames import FIELDS, STRIP_FIELDS, frame_names, run_maxima, strip_run_maxima
 from wadi2d.products.ground import CellReader, face_sills
 from wadi2d.products.hazard import DRY
 from wadi2d.products.pixels import CELL_FILL, halo, kept_cells
@@ -50,6 +50,23 @@ from wadi2d.products.step import (
 
 HOST_ROOM = 2.0e9
 """Host bytes a window's blocks may hold at once; a slider window is far under it."""
+
+
+def _square_part(group, rows: np.ndarray, cols: np.ndarray, a: int, b: int) -> Stack:
+    """One saved map at kept cells ``[a, b)`` of (rows, cols), read over their bounding box only."""
+    r, c = rows[a:b], cols[a:b]
+    r0, r1, c0, c1 = int(r.min()), int(r.max()) + 1, int(c.min()), int(c.max()) + 1
+    values = tuple(np.asarray(group[field][r0:r1, c0:c1], np.float32)[r - r0, c - c0][None, :] for field in FIELDS)
+    return Stack(np.arange(a, b), values)
+
+
+def _strip_part(group, cells: np.ndarray) -> Stack | None:
+    """One saved map at aligned cells ``cells`` (rising), read over their span only."""
+    if STRIP_FIELDS[0] not in group:
+        return None
+    lo, hi = int(cells[0]), int(cells[-1]) + 1
+    values = tuple(np.asarray(group[field][0, lo:hi], np.float32)[cells - lo][None, :] for field in STRIP_FIELDS)
+    return Stack(cells, values)
 
 
 class _Band:
@@ -164,12 +181,15 @@ class LatticeWindow:
         rows, cols = self.reader.rows, self.reader.cols
         a0 = min((self.runs[n][0] for n, _b in self.jobs), default=0)
         b0 = max((self.runs[n][1] for n, _b in self.jobs), default=0)
-        stack = read_square_stack(self.results, name, rows, cols, a0, b0, lambda _i, _n: None) if b0 > a0 else None
-        strip_stack = None
-        if self.strip_cells is not None and self.strip_cells.size:
-            strip_stack = read_strip_stack(self.results, name, self.strip_cells)
-        if self.join_all is not None:  # one map of the join's cells, not all of them (22 s on W1D T1)
-            lattice.join_stack = read_strip_stack(self.results, name, self.join_all.cells)
+        stack, strip_stack = None, None
+        with h5py.File(self.results, "r") as f:  # the window's part of the map alone: the whole map took 0.3 s
+            group = f["maps"][name[0]]
+            if b0 > a0:
+                stack = _square_part(group, rows, cols, a0, b0)
+            if self.strip_cells is not None and self.strip_cells.size:
+                strip_stack = _strip_part(group, self.strip_cells)
+            if self.join_all is not None:  # one map of the join's cells, not all of them (22 s on W1D T1)
+                lattice.join_stack = _strip_part(group, self.join_all.cells)
         tally = Tally()
         lattice.done = 0
         for n, block in self.jobs:
