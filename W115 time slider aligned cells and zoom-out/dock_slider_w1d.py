@@ -2,6 +2,7 @@
 the pixel opens on a run with aligned cells, says they are drawn, and draws them; seen whole the run is wet by the
 share of its cells, not by its wettest cell."""
 
+import time
 from pathlib import Path
 
 from qgis.core import QgsPointXY
@@ -42,7 +43,7 @@ def scenario(h):
     h.check("a valid slider layer", bool(found) and found[0].isValid())
     layer = found[0]
     info = layer.dataProvider().info
-    h.check("says the aligned cells are drawn", "each aligned cell on the squares it replaced" in info.get("note", ""), info.get("note"))
+    h.check("says zoomed in is the map pixel", "drawn at the map pixel" in info.get("note", ""), info.get("note"))
     extent = layer.extent()
     when = at_seconds(24 * 3600.0)
     whole = h.render("whole_1_277000_h24", [layer], extent.center(), 277_468, size=(1000, 1000), temporal=when)
@@ -57,5 +58,33 @@ def scenario(h):
     centre = QgsPointXY(info_x0 + (cols[i] + 0.5) * dx, info_y0 - (rows[i] + 0.5) * dx)
     zoom = h.render("wadi_1_20000_h24", [layer], centre, 20_000, size=(1000, 800), temporal=when)
     h.check("a wadi on aligned cells is drawn wet", blue_share(zoom) > 0.02, round(blue_share(zoom), 3))
+
+    # zoomed in (a cell 4 screen pixels or more): the frame at the map pixel, once worked in the background
+    from wadi2d_qgis import render_client
+
+    client = render_client.existing(RUN)
+    half = 1000.0
+    ask = {"op": "values", "t": 24 * 3600.0, "extent": [centre.x() - half, centre.y() - half, centre.x() + half, centre.y() + half],
+           "width": 800, "height": 800, "field": "depth", "nodata": -1.0}
+    started = time.perf_counter()
+    heads = []
+
+    def detailed():
+        head, _payload = client.ask(ask)
+        heads.append(head)
+        return head.get("detail") == "pixel" or time.perf_counter() - started > 900
+
+    yield detailed
+    head = heads[-1]
+    h.log(f"zoomed in: {head.get('detail')} at {head.get('pixel_m')} m after {time.perf_counter() - started:.0f} s, {len(heads)} asks")
+    h.check("zoomed in, drawn at the map pixel (2 m)", head.get("detail") == "pixel" and abs(head.get("pixel_m", 0) - 2.0) < 1e-6, head)
+    h.render("wadi_1_8000_h24_pixel", [layer], centre, 8_000, size=(1000, 1000), temporal=when)
+    steps = []
+    for hour_quarter in range(1, 6):  # the animation's next steps, one saved map each
+        started = time.perf_counter()
+        head, _ = client.ask({**ask, "t": 24 * 3600.0 + hour_quarter * 900.0})
+        steps.append((head.get("detail"), round(time.perf_counter() - started, 2)))
+    h.log(f"the next five frames, same window: {steps}")
+    h.check("the animation's next frames come at the map pixel", all(d == "pixel" for d, _s in steps), steps)
     h.log(f"info {dict((k, info[k]) for k in ('detail', 'pixel_m', 'backend') if k in info)}; strip squares {len(rows)}")
     h.finish()

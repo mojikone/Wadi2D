@@ -1,0 +1,6 @@
+  return np.nanmin(z, axis=0)
+tables 631 s
+window ready 22.8 s box (14685, 22915, 1500, 1500) pixel 2.0
+frame 96 0.94 s wet 0.366 max 6.0544906
+frame 191 0.65 s wet 0.091 max 5.17181
+pixels wet in frame 191: 205523 | over the record max by >1 cm: 0 | wet where record dry: 0

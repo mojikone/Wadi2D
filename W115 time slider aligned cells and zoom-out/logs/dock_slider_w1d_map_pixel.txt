@@ -1,0 +1,21 @@
+    0.0 script loaded
+    4.0 PASS plugin from this checkout D:\Mojtaba\Renardet\Wadi2D\plugin\wadi2d_qgis\__init__.py
+    4.6 PASS engine found Engine ready.
+    4.7 PASS the plain Time slider button is gone 
+    4.7 PASS pixel slider button on for his run 
+    4.7 dock says: Starting the drawing process for this run...
+   16.0 dock: Use the Temporal Controller to step through the flood: 192 saved maps, about every 15 min; each step shows the last saved map at or before its time. Drawn one value a cell. This run has cells aligned with breaklines. Zoomed in, it is drawn at the map pixel as the maps of record are, once its tables are read (from its cache, or built again as long as its start took); further out, and until then, one value a cell, each aligned cell on the squares it replaced. Identify reads depth, speed and class at the terrain pixel. The pixel rasters stay the numbers of record. The date on the slider is a stand-in: 1 January 2000, 00:00, is the start of the run.
+   16.0 PASS a valid slider layer 
+   16.0 PASS says zoomed in is the map pixel This run has cells aligned with breaklines. Zoomed in, it is drawn at the map pixel as the maps of record are, once its tables are read (from its cache, or built again as long as its start took); further out, and until then, one value a cell, each aligned cell
+   16.6 PASS seen whole, about a third wet (the cells' own 32 %), not half 0.25
+   16.9 PASS a wadi on aligned cells is drawn wet 0.732
+   17.3 dock says: Use the Temporal Controller to step through the flood: 192 saved maps, about every 15 min; each step shows the last saved map at or before its time. Drawn one value a cell. This run has cells aligned with breaklines. Zoomed in, it is drawn at the map pixel as the maps of record are, once its tables 
+   46.3 zoomed in: pixel at 2.0 m after 29 s, 35 asks
+   46.3 PASS zoomed in, drawn at the map pixel (2 m) {'ok': True, 'width': 800, 'height': 800, 'frame': 95, 't_s': 85530.0, 'detail': 'pixel', 'pixel_m': 2.0, 'pending': 0, 'backend': 'gpu', 'note': '', 'ms': 194.12, 'bytes': 2560000}
+   48.7 the next five frames, same window: [('pixel', 0.38), ('pixel', 0.48), ('pixel', 0.48), ('pixel', 0.46), ('pixel', 0.47)]
+   48.7 PASS the animation's next frames come at the map pixel [('pixel', 0.38), ('pixel', 0.48), ('pixel', 0.48), ('pixel', 0.46), ('pixel', 0.47)]
+   48.7 info {'detail': 'cells', 'pixel_m': 20.0, 'backend': 'gpu'}; strip squares 796119
+   48.7 SUMMARY 10 passed, 0 failed 
+   48.7 DONE
+   48.7 SUMMARY 10 passed, 0 failed 
+   48.7 DONE

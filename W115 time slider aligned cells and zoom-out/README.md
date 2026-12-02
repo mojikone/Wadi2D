@@ -35,6 +35,24 @@ His three points of 2026-12-02 on the W1D T1 run (20 m squares with cells aligne
 - Found on the way and fixed (`b33f33a`): Make map greyed "Time slider at the pixel" and "Window" while it worked and
   never gave them back.
 
+## Zoomed in at the map pixel (his rule of 2026-12-02: the map pixel chosen is every output's pixel)
+
+The slider on square-only runs already stopped at the run's map pixel (the ground is read at the maps' own stride); a
+run with aligned cells drew one value a cell. Now, zoomed in (a cell 4 screen pixels or more), a run with aligned
+cells is drawn at the map pixel by the products step's own code (`wadi2d/render/lattice_window.py`): the cells round a
+window (snapped to 64 cells), the aligned cells' pixels and their join with the squares (W100) read once, then each
+frame is the products' blocks with one saved map and no run peaks (`Lattice.with_peak`, default unchanged). The run's
+tables are read in the background (from the cache; built again when stale, as a remake of the maps does); until a frame
+is ready the cells are drawn and the layer asks again. Two frames ahead are worked for the animation.
+
+On W1D T1 at 2 m: tables rebuilt once in 631 s (the cache was stale against today's code; the cache now holds them), a
+3 km window ready in 23 s, a frame 0.65 to 0.94 s; every pixel of frame 191 at or under the record maximum (none over
+by 1 cm, none wet where the record is dry; `logs/window_against_record.txt`). In the real dock: first zoomed view at 2 m
+after 29 s (tables from the cache and the window), then the next five frames at 2 m in 0.38 to 0.48 s each
+(`logs/dock_slider_w1d_map_pixel.txt`, `shots/render_wadi_1_8000_h24_pixel.png`). Test: a frame on a test run with
+aligned cells equals the maps of record of a copy of that run holding that one map, within 0.1 mm
+(`tests/render/test_lattice_window.py`).
+
 ## Checks
 
 - Real dock in a throwaway QGIS on his run, read only, 8 of 8 (`logs/dock_slider_w1d.txt`): the button gone, the pixel
@@ -45,5 +63,5 @@ His three points of 2026-12-02 on the W1D T1 run (20 m squares with cells aligne
 
 ## Not done
 
-- The aligned cells at the terrain pixel on the slider (zoomed in they are 20 m blocks, as the squares are).
+- The first zoomed-in view of a window waits for the window (23 to 30 s on W1D T1) and shows the cells meanwhile.
 - The slider's message still says "Identify reads ... at the terrain pixel" on a run drawn one value a cell.
