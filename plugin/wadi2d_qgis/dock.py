@@ -1045,7 +1045,9 @@ class Wadi2DDock(QgsDockWidget):
         self.panel.open_button.setVisible(self._open_shown)
         self.panel.map_button.setEnabled(has_products(run))
         self.panel.frames_button.setEnabled(has_frames(run))
+        self.panel.pixel_frames_button.setEnabled(has_frames(run))  # set_running(True) greyed it; give it back
         self.panel.lines_button.setEnabled(has_results(run))
+        self.panel.window_button.setEnabled(has_results(run))
         if not state.succeeded or not has_drawings(run):
             tone = "note" if state.exit_code == EXIT_STOPPED else "bad"
             self.panel.say(f"The map was not made. {state.outcome()}", tone)
