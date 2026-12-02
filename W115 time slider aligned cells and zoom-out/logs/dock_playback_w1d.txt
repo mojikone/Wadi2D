@@ -1,0 +1,24 @@
+    0.0 script loaded
+    4.0 PASS plugin from this checkout D:\Mojtaba\Renardet\Wadi2D\plugin\wadi2d_qgis\__init__.py
+    4.6 PASS engine found Engine ready.
+    4.7 dock says: Starting the drawing process for this run...
+   27.5 dock says: Use the Temporal Controller to step through the flood: 192 saved maps, about every 15 min; each step shows the last saved map at or before its time. Drawn one value a cell. This run has cells aligned with breaklines. Zoomed in, it is drawn at the map pixel as the maps of record are, once its tables 
+   30.5 first view at the map pixel after 3.6 s
+   42.6 steps one a second (frame, ms, detail): [(30, 16, 'pixel'), (31, 16, 'pixel'), (32, 18, 'pixel'), (33, 18, 'pixel'), (34, 20, 'pixel'), (35, 18, 'pixel'), (36, 19, 'pixel'), (37, 19, 'pixel'), (38, 18, 'pixel'), (39, 19, 'pixel'), (40, 19, 'pixel'), (41, 19, 'pixel')]
+   42.6 PASS every step drawn within QGIS's 250 ms refresh []
+   42.6 PASS every step at the map pixel [(30, 16, 'pixel'), (31, 16, 'pixel'), (32, 18, 'pixel'), (33, 18, 'pixel'), (34, 20, 'pixel'), (35, 18, 'pixel'), (36, 19, 'pixel'), (37, 19, 'pixel'), (38, 18, 'pixel'), (39, 19, 'pixel'), (40, 19, 'pixel'), (41, 19, 'pixel')]
+   46.0 1:39,000 (10 m): first view ready after 3.4 s
+   58.1 1:39,000 (10 m), a step every 1.0 s (frame, ms, detail, m): [(81, 217, 'pixel', 10.0), (82, 28, 'pixel', 10.0), (83, 29, 'pixel', 10.0), (84, 24, 'pixel', 10.0), (85, 28, 'pixel', 10.0), (86, 30, 'pixel', 10.0), (87, 28, 'pixel', 10.0), (88, 30, 'pixel', 10.0), (89, 28, 'pixel', 10.0), (90, 24, 'pixel', 10.0), (91, 28, 'pixel', 10.0), (92, 23, 'pixel', 10.0)]
+   58.1 PASS 1:39,000 (10 m): every step within 250 ms []
+   58.2 1:3,667 at two frames a second: first view ready after 0.2 s
+   64.3 1:3,667 at two frames a second, a step every 0.5 s (frame, ms, detail, m): [(121, 119, 'pixel', 2.0), (122, 23, 'pixel', 2.0), (123, 23, 'pixel', 2.0), (124, 22, 'pixel', 2.0), (125, 22, 'pixel', 2.0), (126, 19, 'pixel', 2.0), (127, 23, 'pixel', 2.0), (128, 20, 'pixel', 2.0), (129, 21, 'pixel', 2.0), (130, 19, 'pixel', 2.0), (131, 19, 'pixel', 2.0), (132, 22, 'pixel', 2.0)]
+   64.3 PASS 1:3,667 at two frames a second: every step within 250 ms []
+   64.8 the whole run (cells): first view ready after 0.5 s
+   76.9 the whole run (cells), a step every 1.0 s (frame, ms, detail, m): [(51, 259, 'cells', 100.0), (52, 27, 'cells', 100.0), (53, 77, 'cells', 100.0), (54, 130, 'cells', 100.0), (55, 24, 'cells', 100.0), (56, 24, 'cells', 100.0), (57, 74, 'cells', 100.0), (58, 74, 'cells', 100.0), (59, 132, 'cells', 100.0), (60, 24, 'cells', 100.0), (61, 70, 'cells', 100.0), (62, 74, 'cells', 100.0)]
+   76.9 FAIL the whole run (cells): every step within 250 ms [(51, 259, 'cells', 100.0)]
+   76.9 SUMMARY 6 passed, 1 failed 
+   76.9   FAILED the whole run (cells): every step within 250 ms: [(51, 259, 'cells', 100.0)]
+   76.9 DONE
+   76.9 SUMMARY 6 passed, 1 failed 
+   76.9   FAILED the whole run (cells): every step within 250 ms: [(51, 259, 'cells', 100.0)]
+   76.9 DONE

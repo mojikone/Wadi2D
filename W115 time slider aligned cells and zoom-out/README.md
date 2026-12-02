@@ -92,6 +92,26 @@ not started. First, the reads: a frame read the whole lattice's three fields and
 0.66 s); now its window's part only: 0.20 s a frame on a 2 km window, the next frames in the real dock 0.17 to 0.33 s
 asked back to back, first zoomed view 8 s after the slider opened (`logs/dock_slider_w1d_reads.txt`).
 
+## Playback measured (his word: the best quality, usage no object)
+
+In his live QGIS (the 0.66 s code), stepping a frame a second from an unvisited frame: 3.3 s, then 40 ms and about 500
+ms in turn: every second step over QGIS's 250 ms refresh, the blink. A frame's 0.2 s after the reads were cut was
+0.07 s of reading, 0.055 s of the card's memory given back after every block (needed for the maps of record, not a
+slider window), 0.008 s of the volume fill: the stored-surfaces design (option 1) would have saved the 8 ms, so it was
+not built. Instead: the slider skips the per-block collection (`Lattice.tidy`), keeps each block's window layout from
+one frame to the next (`_write_block(held=)`), and works four frames ahead. A frame: 0.13 s on 2 km, 0.48 s on 6 km.
+
+Real dock, his run, a step drawn as QGIS draws it (`dock_playback_w1d.py`, `logs/dock_playback_w1d.txt`):
+
+| View | First view ready | Each playback step |
+|---|---|---|
+| 1:3,667 at 2 m, a step a second | 3.6 s after the slider opened | 17 to 21 ms |
+| 1:3,667 at 2 m, two steps a second | 0.2 s | 19 to 23 ms |
+| 1:39,000 at 10 m | 3.4 s | 23 to 30 ms |
+| The whole run (cells) | 0.5 s | 24 to 132 ms |
+
+The first step after a new view, a jump, took up to 259 ms.
+
 ## Checks
 
 - Real dock in a throwaway QGIS on his run, read only, 8 of 8 (`logs/dock_slider_w1d.txt`): the button gone, the pixel
