@@ -1224,7 +1224,13 @@ def _edge_pools(cfg, tables, depth, open_cells, out: Path, crs, progress) -> lis
 
 
 def _write_outputs(cfg, tables, monitor: Monitor, results: Results, out: Path, crs, progress, tags) -> None:
-    from wadi2d.products.cell_maps import lattice_maps, paint_strip, strip_on_lattice, write_cell_maps
+    from wadi2d.products.cell_maps import (
+        lattice_maps,
+        paint_strip,
+        save_strip_lattice,
+        strip_on_lattice,
+        write_cell_maps,
+    )
 
     fields_ = monitor.maxima.fields()
     grid = tables.grid
@@ -1235,6 +1241,7 @@ def _write_outputs(cfg, tables, monitor: Monitor, results: Results, out: Path, c
     if where is not None and where[0].size and "strip_depth" in strip_maxima:
         # the squares a strip replaced read the strip cell at their centre: the wadis are not blank (W86)
         also = paint_strip(maps, strip_maxima, where, tables.strip.mesh.zmin)
+        save_strip_lattice(out, where)  # the time slider draws the aligned cells from it
     write_cell_maps(out / "maps", maps, grid, crs, tags, also, cfg.outputs.pixels.cell_depth_floor)  # W101
     for make in monitor.extra_products:
         kind, path = make(out / "maps", crs)

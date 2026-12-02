@@ -29,9 +29,15 @@ CHUNK = 128
 """Cells along a chunk of a saved map."""
 MESH_NOTE = "This run is on a mesh of several cell sizes: it is drawn one value a cell, not at the terrain pixel."
 STRIP_NOTE = (
-    "This run has cells aligned with breaklines: the squares are drawn one value a cell, not at the terrain pixel, "
-    "and the aligned cells are not drawn."
+    "This run has cells aligned with breaklines: it is drawn one value a cell, not at the terrain pixel, each aligned "
+    "cell on the squares it replaced, as the cell maps show it."
 )
+STRIP_BLANK = (
+    "This run has cells aligned with breaklines: the squares are drawn one value a cell, not at the terrain pixel, "
+    "and the aligned cells could not be placed ({error}), so they are not drawn."
+)
+STRIP_FIELDS = {"depth": "strip_depth", "mean_depth": "strip_mean_depth", "speed": "strip_speed"}
+"""A frame's field on the lattice and the same field of its aligned cells."""
 
 
 @dataclass
@@ -61,6 +67,8 @@ class RunSource:
     detail: str = CELLS
     note: str = ""
     tables: PixelTables | None = None
+    strip: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None
+    """(rows, columns, aligned cell) of the squares an aligned cell replaced: each drawn with that cell's value."""
     _held: dict = field(default_factory=dict)
 
     @property
@@ -102,6 +110,8 @@ class RunSource:
             with h5py.File(self.results, "r") as f:
                 group = f["maps"][self.names[frame]]
                 data = {name: group[name][r[0] : r[1], c[0] : c[1]] for name in FIELDS}
+                if self.strip is not None:
+                    self._paint_strip(group, data, r, c)
             held = (r, c, data)
             self._held.pop(frame, None)
             self._held[frame] = held
@@ -109,6 +119,18 @@ class RunSource:
                 self._held.pop(next(iter(self._held)))
         (r0, _), (c0, _), data = held
         return {name: a[rows[0] - r0 : rows[1] - r0, cols[0] - c0 : cols[1] - c0] for name, a in data.items()}
+
+    def _paint_strip(self, group, data: dict[str, np.ndarray], r: tuple[int, int], c: tuple[int, int]) -> None:
+        """The aligned cells' values of one frame onto the squares they replaced inside rows ``r`` and columns ``c``."""
+        rows, cols, cell = self.strip
+        inside = (rows >= r[0]) & (rows < r[1]) & (cols >= c[0]) & (cols < c[1])
+        if not inside.any():
+            return
+        rows, cols, cell = rows[inside] - r[0], cols[inside] - c[0], cell[inside]
+        for name, strip_name in STRIP_FIELDS.items():
+            if strip_name in group:
+                values = np.asarray(group[strip_name][:]).reshape(-1)
+                data[name][rows, cols] = values[cell]
 
 
 def _config(run: Path) -> RunConfig:
@@ -151,6 +173,58 @@ def _pixel_tables(source: RunSource, say: Callable[[str], None]) -> PixelTables:
     return PixelTables(keep, zmin, sill_x, sill_y, datum, grid)
 
 
+def _from_cache(source: RunSource, say: Callable[[str], None]):
+    """The placement worked out from the strip the run cached (a run made before the run folder kept it): the cached
+    strip whose cell count is the run's saved one. Never a rebuild: that took as long as the run's own start."""
+    import pickle
+    from types import SimpleNamespace
+
+    from wadi2d.products.cell_maps import strip_on_lattice
+
+    cfg, run = source.cfg, source.run
+    cache = Path(cfg.grid.cache_dir) if cfg.grid.cache_dir else run / "cache"
+    with h5py.File(source.results, "r") as f:
+        saved = f["maps"][source.names[0]]
+        count = int(np.prod(saved["strip_depth"].shape)) if "strip_depth" in saved else -1
+    grid = SimpleNamespace(x0=source.x0, y0=source.y0, dx=source.dx)
+    for path in sorted(cache.glob("strip_*.pkl"), key=lambda p: p.stat().st_mtime, reverse=True):
+        say("Placing the aligned cells on the map from the run's cache: once, under a minute.")
+        try:
+            with open(path, "rb") as f:
+                strip = pickle.load(f)["strip"]
+        except (OSError, pickle.UnpicklingError, EOFError, AttributeError, ImportError, KeyError, TypeError):
+            continue
+        if getattr(getattr(strip, "mesh", None), "real", None) != count:
+            continue
+        where = strip_on_lattice(SimpleNamespace(strip=strip, grid=grid))
+        if where is not None and where[0].size and where[0].max() < source.shape[0] and where[1].max() < source.shape[1]:
+            return where
+    return None
+
+
+def _place_strip(source: RunSource, say: Callable[[str], None]) -> None:
+    """Where each aligned cell lies on the lattice: from the run folder, or worked out once from the run's cached
+    strip and kept in the run folder. The squares it replaced join the mask, so they are drawn and counted as domain."""
+    from wadi2d.products.cell_maps import load_strip_lattice, save_strip_lattice
+
+    try:
+        where = load_strip_lattice(source.run)
+        if where is None:
+            where = _from_cache(source, say)
+            if where is not None:
+                save_strip_lattice(source.run, where)
+    except (OSError, ValueError, KeyError) as error:
+        source.note = STRIP_BLANK.format(error=error)
+        return
+    if where is None:
+        source.note = STRIP_BLANK.format(error="the run folder does not say where they lie, and its cache no longer holds them")
+        return
+    source.strip = where
+    source.mask = source.mask.copy()
+    source.mask[where[0], where[1]] = True
+    source.note = STRIP_NOTE
+
+
 def open_run(run: Path, say: Callable[[str], None] = lambda _text: None) -> RunSource:
     """A run folder ready to be drawn. ``say`` takes a sentence for whoever waits. Raises ValueError on no saved maps."""
     run = Path(run)
@@ -169,7 +243,7 @@ def open_run(run: Path, say: Callable[[str], None] = lambda _text: None) -> RunS
     if cfg.mesh.enabled:
         source.note = MESH_NOTE
     elif cfg.strips.enabled:
-        source.note = STRIP_NOTE
+        _place_strip(source, say)
     else:
         from wadi2d.run import JobError
 

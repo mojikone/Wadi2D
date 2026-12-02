@@ -55,6 +55,25 @@ def strip_on_lattice(tables) -> tuple[np.ndarray, np.ndarray, np.ndarray] | None
     return rows[held], cols[held], cell[held]
 
 
+STRIP_LATTICE = "strip_lattice.npz"
+"""In a run folder: where each aligned cell lies on the lattice, written at the end of the run so the time slider
+draws the aligned cells without the run's tables (his complaint of 2026-12-02: the wadis were blank on the slider)."""
+
+
+def save_strip_lattice(run: Path, where) -> None:
+    rows, cols, cell = where
+    np.savez_compressed(Path(run) / STRIP_LATTICE, rows=rows.astype(np.int32), cols=cols.astype(np.int32), cell=cell.astype(np.int64))
+
+
+def load_strip_lattice(run: Path):
+    """(rows, columns, aligned cell), or None when the run folder has none."""
+    path = Path(run) / STRIP_LATTICE
+    if not path.is_file():
+        return None
+    with np.load(path) as held:
+        return held["rows"].astype(np.int64), held["cols"].astype(np.int64), held["cell"].astype(np.int64)
+
+
 def paint_strip(maps: dict, strip_maxima: dict, where, zmin: np.ndarray) -> np.ndarray:
     """The strip's maxima written into the lattice ``maps`` (name: (data, valid)) at the squares of ``where``, in
     place; returns the mask of those squares, which a map then holds beside the lattice's own cells."""
@@ -124,6 +143,7 @@ def remake_cell_maps(run: Path, tables, crs) -> int:
     where = strip_on_lattice(tables)
     if where is None or where[0].size == 0:
         return 0
+    save_strip_lattice(run, where)
     with h5py.File(run / "results.h5", "r") as f:
         group = f["maxima"]
         if "strip_depth" not in group:
@@ -141,4 +161,14 @@ def remake_cell_maps(run: Path, tables, crs) -> int:
     return int(where[0].size)
 
 
-__all__ = ["floored", "lattice_maps", "paint_strip", "remake_cell_maps", "strip_on_lattice", "write_cell_maps"]
+__all__ = [
+    "STRIP_LATTICE",
+    "floored",
+    "lattice_maps",
+    "load_strip_lattice",
+    "paint_strip",
+    "remake_cell_maps",
+    "save_strip_lattice",
+    "strip_on_lattice",
+    "write_cell_maps",
+]

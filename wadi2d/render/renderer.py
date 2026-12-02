@@ -99,7 +99,7 @@ class FrameRenderer:
                 window = self._window(m, rows, cols)
                 values = window.draw(source.window(frame, rows, cols), view, source.x0, source.y0, field)
                 return Drawn(values, frame, at, PIXEL, window.pixel, pending)
-        values, size = draw_cells(self.xp, source, frame, view, field, self.rule)
+        values, size = draw_cells(self.xp, source, frame, view, field, self.rule, self.slider.wet_share)
         return Drawn(values, frame, at, CELLS, size, pending)
 
     def _tiles(self, rows: tuple[int, int], cols: tuple[int, int]) -> list[tuple[int, int]]:

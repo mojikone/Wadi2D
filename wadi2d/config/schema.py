@@ -958,6 +958,16 @@ class Slider(_Part):
     max_pixels: int = Field(
         16_000_000, ge=10_000, le=400_000_000, description="Most pixels one drawing may hold; a larger one is refused"
     )
+    wet_share: float = Field(
+        0.5,
+        ge=0.0,
+        le=1.0,
+        description="Zoomed out, where one screen pixel covers several cells, it is wet only where at least this share "
+        "of its cells is wet and their mean depth reaches depth_floor (his complaint of 2026-12-02: the highest cell "
+        "drew a block wet from one wet cell, so a run seen whole looked flooded everywhere). 0.5 keeps the wet area "
+        "of the cells within a few per cent at every zoom; 0.25, the reduced copies' share, still drew W1D T1 half "
+        "as wet again as its cells",
+    )
 
 
 class EdgeCheck(_Part):

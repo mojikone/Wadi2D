@@ -143,24 +143,40 @@ def test_far_out_a_cell_draws_the_cell_slider_s_numbers(finished, renderer) -> N
         assert np.nanmax(np.abs(got - expected)) < 1e-6
 
 
-def test_further_out_a_screen_pixel_takes_the_highest_of_its_cells(renderer) -> None:
+def test_further_out_a_block_is_wet_by_the_share_of_its_wet_cells(renderer) -> None:
+    """His zoom-out complaint of 2026-12-02: a block is wet only where at least ``outputs.slider.wet_share`` of its
+    domain cells are wet and their mean depth reaches the floor; it then holds their mean. The highest cell, before,
+    drew a block wet from one wet cell."""
     source = renderer.source
+    rule, share = renderer.rule, renderer.slider.wet_share
     west, north = source.x0, source.y0
     ny, nx = source.shape
     whole = (west, north - ny * CELL, west + nx * CELL, north)
     one = to_host(renderer.draw(float(source.times[PEAK_FRAME]), View.of(whole, nx, ny), "depth").values)
-    three = renderer.draw(float(source.times[PEAK_FRAME]), View.of(whole, nx // 3 + 1, ny // 3 + 1), "depth")
-    assert three.detail == CELLS and three.pixel_m == 3 * CELL
-    blocks = np.full((-(-ny // 3) * 3, -(-nx // 3) * 3), -np.inf, np.float32)
-    blocks[:ny, :nx] = np.nan_to_num(one, nan=-np.inf)
-    highest = blocks.reshape(-1, 3, blocks.shape[1] // 3, 3).max(axis=(1, 3))
     view = View.of(whole, nx // 3 + 1, ny // 3 + 1)
+    three = renderer.draw(float(source.times[PEAK_FRAME]), view, "depth")
+    assert three.detail == CELLS and three.pixel_m == 3 * CELL
+    by, bx = -(-ny // 3), -(-nx // 3)
+    wet = np.zeros((by * 3, bx * 3), bool)
+    wet[:ny, :nx] = np.isfinite(one)
+    room = np.zeros((by * 3, bx * 3), bool)
+    room[:ny, :nx] = source.mask
+    depth = np.zeros((by * 3, bx * 3))
+    depth[:ny, :nx] = np.nan_to_num(one)
+    count = wet.reshape(by, 3, bx, 3).sum(axis=(1, 3))
+    cells = room.reshape(by, 3, bx, 3).sum(axis=(1, 3))
+    mean = depth.reshape(by, 3, bx, 3).sum(axis=(1, 3)) / np.maximum(count, 1)
+    keep = (count > 0) & (count >= share * cells) & (mean >= rule.depth_floor)
+    blocks = np.where(keep, mean, np.nan)
     rows, cols = view.samples(west, north, 3 * CELL)
-    inside = (rows[:, None] < highest.shape[0]) & (cols[None, :] < highest.shape[1])
-    expected = np.where(inside, highest[np.minimum(rows, highest.shape[0] - 1)[:, None], np.minimum(cols, highest.shape[1] - 1)[None, :]], -np.inf)
-    got = np.nan_to_num(to_host(three.values), nan=-np.inf)
-    assert np.array_equal(got, expected)
+    inside = (rows[:, None] < by) & (cols[None, :] < bx)
+    expected = np.where(inside, blocks[np.minimum(rows, by - 1)[:, None], np.minimum(cols, bx - 1)[None, :]], np.nan)
+    got = to_host(three.values)
+    assert np.array_equal(np.isnan(got), np.isnan(expected))
+    assert np.allclose(got[~np.isnan(got)], expected[~np.isnan(expected)], rtol=1e-5)
     assert np.isfinite(got).sum() > 20
+    lone = (count == 1) & (cells >= 2)  # a block with one wet cell among several is dry now
+    assert np.isnan(blocks[lone]).all()
 
 
 def test_time_shows_the_last_frame_at_or_before_it(renderer) -> None:
