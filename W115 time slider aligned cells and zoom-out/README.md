@@ -62,6 +62,17 @@ aligned cells equals the maps of record of a copy of that run holding that one m
 - **Blink at every step:** a zoomed-out step read its saved map from the file in 0.4 to 3 s while QGIS showed the layer
   empty (its canvas refreshes every 250 ms). The next two frames are now read ahead: 0.01 s a step after the first two.
 
+## His playback after the restart (same day)
+
+- **His 1:39,000 view drew 20 m cells:** the products' rule was used only when a cell spanned 4 screen pixels. Now a run
+  with aligned cells is drawn by it whenever a cell spans more than one screen pixel, at the coarsest multiple of the
+  map pixel the screen resolves (2, 4 or 10 m in W1D T1's 20 m cells): his view at 10 m, first view 38 s, then 0.0 to
+  0.5 s a step at 1 frame a second.
+- **Still blinking zoomed out:** a frame comes off the disk at 2 to 3 s the first time (0.3 s once the file is in
+  memory), and the read-ahead held a lock the drawing waited on. Four frames are now read ahead, with no lock held.
+  QGIS also shows a layer empty while it draws (its canvas refreshes every 250 ms, Options > Rendering > Map update
+  interval); a step slower than that blinks whatever the plugin does.
+
 ## Checks
 
 - Real dock in a throwaway QGIS on his run, read only, 8 of 8 (`logs/dock_slider_w1d.txt`): the button gone, the pixel
