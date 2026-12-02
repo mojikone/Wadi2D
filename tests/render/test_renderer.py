@@ -124,28 +124,29 @@ def test_a_coarser_pixel_draws_about_the_same_water(finished, renderer) -> None:
     assert water_coarse == pytest.approx(water_fine, rel=COARSE_SHARE)
 
 
-def test_far_out_a_cell_draws_the_cell_slider_s_numbers(finished, renderer) -> None:
+def test_far_out_a_cell_draws_the_cell_slider_s_numbers_where_its_mean_is_wet(finished, renderer) -> None:
     source = renderer.source
     west, south, east, north = source.extent()
     view = View.of((west, south, east, north), round((east - west) / CELL), round((north - south) / CELL))
     with h5py.File(source.results, "r") as f:
         group = f["maps"][source.names[PEAK_FRAME]]
-        depth, speed = group["depth"][:], group["speed"][:]
+        depth, speed, mean_depth = group["depth"][:], group["speed"][:], group["mean_depth"][:]
     mesh = run_mesh(finished.run, finished.cfg)
     cells = cell_frame(depth, speed, mesh, finished.cfg.outputs.pixels)
+    thin = mean_depth[mesh.rows, mesh.columns] < finished.cfg.outputs.pixels.depth_floor  # wet by its mean (2026-12-02)
     rows, cols = view.samples(source.x0, source.y0, CELL)
     for field in ("depth", "speed", "hazard"):
         drawn = renderer.draw(float(source.times[PEAK_FRAME]), view, field)
         assert drawn.detail == CELLS and drawn.pixel_m == CELL
         got = to_host(drawn.values)[np.searchsorted(rows, mesh.rows), np.searchsorted(cols, mesh.columns)]
-        expected = np.where(cells[field] < 0.0, np.nan, cells[field])  # the file's fill value is a dry cell
+        expected = np.where((cells[field] < 0.0) | thin, np.nan, cells[field])  # the file's fill value is a dry cell
         assert np.array_equal(np.isnan(got), np.isnan(expected))
         assert np.nanmax(np.abs(got - expected)) < 1e-6
 
 
 def test_further_out_a_block_is_wet_by_the_share_of_its_wet_cells(renderer) -> None:
     """His zoom-out complaint of 2026-12-02: a block is wet only where at least ``outputs.slider.wet_share`` of its
-    domain cells are wet and their mean depth reaches the floor; it then holds their mean. The highest cell, before,
+    domain cells are wet (by their mean depth) and that mean reaches the floor; it then holds their mean. The highest cell, before,
     drew a block wet from one wet cell."""
     source = renderer.source
     rule, share = renderer.rule, renderer.slider.wet_share
@@ -153,6 +154,7 @@ def test_further_out_a_block_is_wet_by_the_share_of_its_wet_cells(renderer) -> N
     ny, nx = source.shape
     whole = (west, north - ny * CELL, west + nx * CELL, north)
     one = to_host(renderer.draw(float(source.times[PEAK_FRAME]), View.of(whole, nx, ny), "depth").values)
+    mean_depth = source.window(source.frame_at(float(source.times[PEAK_FRAME])), (0, ny), (0, nx))["mean_depth"]
     view = View.of(whole, nx // 3 + 1, ny // 3 + 1)
     three = renderer.draw(float(source.times[PEAK_FRAME]), view, "depth")
     assert three.detail == CELLS and three.pixel_m == 3 * CELL
@@ -163,10 +165,13 @@ def test_further_out_a_block_is_wet_by_the_share_of_its_wet_cells(renderer) -> N
     room[:ny, :nx] = source.mask
     depth = np.zeros((by * 3, bx * 3))
     depth[:ny, :nx] = np.nan_to_num(one)
+    spread = np.zeros((by * 3, bx * 3))
+    spread[:ny, :nx] = np.where(np.isfinite(one), mean_depth, 0.0)
     count = wet.reshape(by, 3, bx, 3).sum(axis=(1, 3))
     cells = room.reshape(by, 3, bx, 3).sum(axis=(1, 3))
     mean = depth.reshape(by, 3, bx, 3).sum(axis=(1, 3)) / np.maximum(count, 1)
-    keep = (count > 0) & (count >= share * cells) & (mean >= rule.depth_floor)
+    spread_mean = spread.reshape(by, 3, bx, 3).sum(axis=(1, 3)) / np.maximum(count, 1)
+    keep = (count > 0) & (count >= share * cells) & (spread_mean >= rule.depth_floor)
     blocks = np.where(keep, mean, np.nan)
     rows, cols = view.samples(west, north, 3 * CELL)
     inside = (rows[:, None] < by) & (cols[None, :] < bx)

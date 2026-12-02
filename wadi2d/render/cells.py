@@ -1,7 +1,7 @@
 """One saved map drawn by its cell values: a view so far out that a cell is a few screen pixels, or a run with no pixels.
 
 The numbers are the cell slider's (:func:`wadi2d.products.time_slider.cell_frame`): the depth at a cell's deepest point,
-its speed, and the class those two give; a cell under the depth floor is dry. Where a screen pixel covers several cells
+its speed, and the class those two give; a cell whose mean depth is under the depth floor is dry. Where a screen pixel covers several cells
 it takes them as the reduced copies of the rasters do (W108): wet by the share of its cells that are wet, holding their
 mean (``outputs.slider.wet_share``).
 """
@@ -65,8 +65,11 @@ def draw_cells(xp, source: RunSource, frame: int, view: View, field: str, rule: 
         return nothing, dx * n
     data = source.window(frame, rows, cols)
     depth, speed = xp.asarray(data["depth"]), xp.asarray(data["speed"])
+    mean_depth = xp.asarray(data["mean_depth"])
     domain = xp.asarray(source.mask[rows[0] : rows[1], cols[0] : cols[1]])
-    wet = (depth >= rule.depth_floor) & domain
+    # wet by the cell's water spread over its area (his complaint of 2026-12-02): its lowest point held 0.1 m in 95 %
+    # of W1D T1's cells at the height of the rain, a rill each, where 15 % held it on average and the 2 m maps 16 %
+    wet = (mean_depth >= rule.depth_floor) & domain
     if field == DEPTH:
         value = depth
     elif field == SPEED:
@@ -77,7 +80,7 @@ def draw_cells(xp, source: RunSource, frame: int, view: View, field: str, rule: 
     if field == HAZARD_FIELD:
         wet = wet & ~xp.isnan(value)
     if n > 1:
-        value = _pooled(xp, value, depth, wet, domain, n, rule, share, field == HAZARD_FIELD)
+        value = _pooled(xp, value, mean_depth, wet, domain, n, rule, share, field == HAZARD_FIELD)
     else:
         value = xp.where(wet, value, xp.nan).astype(xp.float32)
     size = dx * n
