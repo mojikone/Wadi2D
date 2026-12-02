@@ -53,8 +53,13 @@ BANDS = (("depth", "Depth, m"), ("speed", "Speed, m/s"), ("hazard", "Hazard clas
 MS_PER_S = 1000.0
 MORE_AFTER_MS = 150
 """A drawing made while ground was still being read asks for the finer one this much later."""
-MORE_TIMES = 40
+MORE_TIMES = 60
 """At most this many such asks in a row, so a read that never ends cannot keep QGIS drawing."""
+MORE_GROWTH = 1.25
+MORE_LONGEST_MS = 3000
+"""Each ask in a row waits longer than the last, up to this (W115): the first view of an area of a run with aligned
+cells takes 30 to 40 s, which 40 asks 150 ms apart gave up on, each ask redrawing the layer, a blink each time. Now
+about three minutes of asks, fewer the longer the wait."""
 _alive: dict[int, QgsRasterDataProvider] = {}
 """The providers and the copies made for QGIS's drawings. Python must hold them: one handed to C++ and let go here
 stops answering, and QGIS then draws nothing (seen on 3.44.8). Each leaves when QGIS deletes it."""
@@ -101,7 +106,8 @@ class Repainter(QObject):
         self.asked: dict[str, int] = {}
 
     def _later(self, uri: str) -> None:
-        QTimer.singleShot(MORE_AFTER_MS, lambda: self._repaint(uri))
+        delay = min(MORE_AFTER_MS * MORE_GROWTH ** max(self.asked.get(uri, 1) - 1, 0), MORE_LONGEST_MS)
+        QTimer.singleShot(int(delay), lambda: self._repaint(uri))
 
     def _repaint(self, uri: str) -> None:
         for layer in QgsProject.instance().mapLayers().values():
