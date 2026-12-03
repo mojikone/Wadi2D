@@ -166,7 +166,12 @@ class LatticeWindow:
         self.strip_cells = None if listed is None else np.flatnonzero(listed)
 
     def close(self) -> None:
-        self.held.close()
+        from contextlib import suppress
+
+        from rasterio.errors import EnvError
+
+        with suppress(EnvError):  # rasterio's per-thread environment, gone with another window's close: handles closed
+            self.held.close()
 
     @property
     def empty(self) -> bool:
@@ -219,6 +224,7 @@ animation steps from frame to frame at the map pixel instead of flashing the cel
 AHEAD = 4
 """Frames worked ahead of the one drawn, for the animation's next steps."""
 POINT_WAIT_S = 30.0
+CLOSE_WAIT_S = 10.0
 """Longest a value under the cursor waits for a window not worked yet; the cell's own value is given after it."""
 
 
@@ -284,12 +290,26 @@ class LatticeDetail:
             LatticeWindow(s.cfg, self.tables.result(), s.run, (x - 1.0, y - 1.0, x + 1.0, y + 1.0), self.xp, self.shared).close()
 
     def close(self) -> None:
+        """The windows' readers closed on the thread that opened them: GDAL's environment is the thread's own, and a
+        close from another thread raised "No GDAL environment exists" as the slider closed."""
+        from concurrent.futures import TimeoutError as Waited
+        from contextlib import suppress
+
+        def shut() -> None:
+            from rasterio.errors import EnvError
+
+            for window in reversed(list(self.windows.values())):
+                if window.done() and window.exception() is None:
+                    window.result().close()
+            for held in self.shared.values():
+                with suppress(EnvError):
+                    held.close()
+
+        for queued in list(self.frames.values()):
+            queued.cancel()
+        with suppress(Waited, RuntimeError):  # still working past the wait, or already shut: the process ends anyway
+            self.pool.submit(shut).result(timeout=CLOSE_WAIT_S)
         self.pool.shutdown(wait=False, cancel_futures=True)
-        for window in self.windows.values():
-            if window.done() and window.exception() is None:
-                window.result().close()
-        for held in self.shared.values():
-            held.close()
 
     def _key(self, view, step: float) -> tuple:
         """The window round a view at a pixel: its cells snapped outward to ``SNAP_CELLS``."""
