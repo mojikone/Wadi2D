@@ -27,6 +27,9 @@ FRAME_TOLERANCE_S = 0.5
 FIELDS = ("depth", "mean_depth", "speed")
 CHUNK = 128
 """Cells along a chunk of a saved map."""
+HELD_BYTES = 512 * 1024**2
+"""Most memory the frames read from the file may hold: a whole frame of W1D T1, its three fields over the lattice, is
+about 100 MB (W115)."""
 READ_AHEAD = 4
 """Frames read ahead of the one drawn, held beside ``outputs.slider.frames_held``: four, for the first playback, whose
 maps come off the disk at 2 to 3 s each (0.3 s once the file is in memory)."""
@@ -149,10 +152,15 @@ class RunSource:
             with self._lock:
                 self._held.pop(frame, None)
                 self._held[frame] = held
-                while len(self._held) > self.cfg.outputs.slider.frames_held + READ_AHEAD:
+                while len(self._held) > 1 and (
+                    len(self._held) > self.cfg.outputs.slider.frames_held + READ_AHEAD or self._held_bytes() > HELD_BYTES
+                ):
                     self._held.pop(next(iter(self._held)))
         (r0, _), (c0, _), data = held
         return {name: a[rows[0] - r0 : rows[1] - r0, cols[0] - c0 : cols[1] - c0] for name, a in data.items()}
+
+    def _held_bytes(self) -> int:
+        return sum(a.nbytes for _r, _c, data in self._held.values() for a in data.values())
 
     def _paint_strip(self, group, data: dict[str, np.ndarray], r: tuple[int, int], c: tuple[int, int]) -> None:
         """The aligned cells' values of one frame onto the squares they replaced inside rows ``r`` and columns ``c``."""
@@ -171,30 +179,13 @@ def _config(run: Path) -> RunConfig:
     return read_resolved(run)
 
 
-def _cached_tables(cfg: RunConfig, cache: Path):
-    """The tables of a uniform grid straight from the cache, without the domain mask a fresh build needs first."""
-    from wadi2d.io.cache import cache_path, load_tables
-    from wadi2d.run import grid_key, grid_window
-    from wadi2d.terrain import RasterBed
-    from wadi2d.terrain.sections import with_tables
-
-    full = with_tables(cfg)
-    with RasterBed(full.terrain.dem, full.terrain.pixel_stride) as bed:
-        key = grid_key(full, bed, grid_window(full, bed))
-    return load_tables(cache_path(cache, key), key)
-
-
 def _pixel_tables(source: RunSource, say: Callable[[str], None]) -> PixelTables:
     from wadi2d.products.ground import face_sills
     from wadi2d.products.pixels import kept_cells
-    from wadi2d.run import prepare_grid
+    from wadi2d.render.pack import slider_tables
 
-    cfg, run = source.cfg, source.run
-    cache = Path(cfg.grid.cache_dir) if cfg.grid.cache_dir else run / "cache"
-    tables = _cached_tables(cfg, cache)
-    if tables is None:
-        say("The tables of this run are not in its cache: building them again, which takes as long as it did before the run.")
-        tables, _crs = prepare_grid(cfg, cache)
+    cfg = source.cfg
+    tables = slider_tables(cfg, source.run, source.shape, source.x0, source.y0, source.dx, say)  # the run's pack (W115)
     grid = tables.grid
     same = grid.shape == source.shape and abs(grid.x0 - source.x0) < 1e-6 and abs(grid.y0 - source.y0) < 1e-6
     if not same or abs(grid.dx - source.dx) > 1e-9:

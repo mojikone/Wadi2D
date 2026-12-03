@@ -1243,6 +1243,12 @@ def _write_outputs(cfg, tables, monitor: Monitor, results: Results, out: Path, c
         also = paint_strip(maps, strip_maxima, where, tables.strip.mesh.zmin)
         save_strip_lattice(out, where)  # the time slider draws the aligned cells from it
     write_cell_maps(out / "maps", maps, grid, crs, tags, also, cfg.outputs.pixels.cell_depth_floor)  # W101
+    try:  # what the time slider draws with, so it never builds the tables again (W115)
+        from wadi2d.render.pack import write_pack
+
+        write_pack(out, tables)
+    except OSError as error:
+        progress.emit("warn", message=f"The time slider's pack was not written: {error}. The slider builds it when opened.")
     for make in monitor.extra_products:
         kind, path = make(out / "maps", crs)
         progress.emit("output", kind=kind, path=str(path))

@@ -266,15 +266,12 @@ class LatticeDetail:
         return max(fits) if fits else self.steps[0]
 
     def _read_tables(self):
-        from wadi2d.run import prepare_grid
+        """The run's slider pack (W115: 0.4 s and 169 MB for W1D T1, where its full tables were 7 s and 3.1 GB from
+        the cache, 631 s when built again), written once from the full tables for a run made before it."""
+        from wadi2d.render.pack import slider_tables
 
-        cfg = self.source.cfg
-        cache = Path(cfg.grid.cache_dir) if cfg.grid.cache_dir else self.source.run / "cache"
-        tables, _crs = prepare_grid(cfg, cache)
-        grid, source = tables.grid, self.source
-        if grid.shape != source.shape or abs(grid.x0 - source.x0) > 1e-6 or abs(grid.y0 - source.y0) > 1e-6:
-            raise ValueError("the tables built from this run's job do not lie on its saved maps")
-        return tables
+        s = self.source
+        return slider_tables(s.cfg, s.run, s.shape, s.x0, s.y0, s.dx)
 
     def _warm(self) -> None:
         """The aligned cells laid out at the map pixel as soon as the tables are read, on a window of one cell, so the

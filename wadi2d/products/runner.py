@@ -95,6 +95,12 @@ def remake(run: Path, backend: str | None = None, echo: bool = False) -> int:
             cache = Path(cfg.grid.cache_dir) if cfg.grid.cache_dir else run / "cache"
             tables, crs = prepare_grid(cfg, cache, progress)
             _cell_maps(run, tables, crs, progress)
+            try:  # the time slider's pack, for a run made before it (W115)
+                from wadi2d.render.pack import write_pack
+
+                write_pack(run, tables)
+            except OSError as error:
+                progress.emit("warn", message=f"The time slider's pack was not written: {error}")
             outcome = make_after_run(cfg, tables, crs, run, backend, progress, (), None)
         except InvalidJob as error:
             progress.emit("error", code=EXIT_INVALID, message=str(error))
