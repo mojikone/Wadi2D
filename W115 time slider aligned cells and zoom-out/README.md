@@ -112,6 +112,29 @@ Real dock, his run, a step drawn as QGIS draws it (`dock_playback_w1d.py`, `logs
 
 The first step after a new view, a jump, took up to 259 ms.
 
+## Dragging the slider: a buffer per view (his word: seamless, as if streaming, on QGIS's own settings)
+
+A drag jumps to frames nobody prepared, and the cells drawn while a frame was worked flipped the picture to 20 m blocks
+and back. Now (`wadi2d/render/buffer.py`) one worker draws every saved map of the view on screen, the frame under the
+slider first, then outward, ahead before behind, and holds them (`outputs.slider.buffer`, `buffer_mb` 2048 across the
+last three views, `buffer_wait_s` 0.05). A request takes its own frame when it is ready within 50 ms, else the nearest
+frame drawn at the same detail, told pending so the layer asks again; never a blank, never a coarser picture once the
+view holds a frame. Going back to one of the last three views is answered from memory and its filling resumes. The
+older look-ahead (four frames after each frame asked for, both in the aligned-cells window and the frame reads) is off
+while the buffer drives the order: it queued frames the slider had already left.
+
+Real dock on his run (`dock_drag_w1d.py`, `logs/dock_drag_w1d.txt`), each step drawn as QGIS draws it:
+
+| | 1:3,667 (2 m) | 1:39,000 (10 m) |
+|---|---|---|
+| First view at the pixel | 1.8 s | 3.2 s |
+| Fast drag, three frames every 100 ms | 70 to 91 ms a step, the frame shown 3 to 9 behind | 68 to 99 ms, 3 to 9 behind |
+| Whole view buffered | 28 s, 505 MB | 39 s, 505 MB |
+| Jumps once buffered | 8 to 13 ms, each its own frame | 8 to 15 ms, each its own frame |
+
+Test: `test_a_drag_is_answered_from_the_view_s_buffer_and_never_blank` (a buffered drag gives each frame's own numbers
+to the digit, in under 50 ms).
+
 ## Checks
 
 - Real dock in a throwaway QGIS on his run, read only, 8 of 8 (`logs/dock_slider_w1d.txt`): the button gone, the pixel
