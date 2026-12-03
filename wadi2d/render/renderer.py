@@ -40,6 +40,13 @@ class Drawn:
     """Tiles of ground still being read for a finer drawing of this view."""
 
 
+def _served(drawn: Drawn) -> Drawn:
+    """A held frame as a drawing is answered: float32, as drawn (it is held at half precision)."""
+    if drawn.values.dtype == np.float32:
+        return drawn
+    return replace(drawn, values=drawn.values.astype(np.float32))
+
+
 class FrameRenderer:
     def __init__(self, source: RunSource, backend: str = "auto") -> None:
         self.source = source
@@ -61,6 +68,10 @@ class FrameRenderer:
         """The view being filled now; ``buffers`` holds the last few by their view and field."""
         self.buffers: dict = {}
         self.worker = ThreadPoolExecutor(1, thread_name_prefix="buffer")
+        from wadi2d.render.buffer import budget_bytes
+
+        self.buffer_bytes = budget_bytes(self.slider.buffer_mb)
+        """All views' frames together, sized once from the memory free as the slider starts (W115)."""
         self.lattice = None
         if source.strip is not None:  # aligned cells: the map pixel from the products' own drawing (W115)
             from wadi2d.render.lattice_window import LatticeDetail
@@ -122,7 +133,7 @@ class FrameRenderer:
             if buffer is not None:
                 buffer.cancel()  # its frames stay; it is filled again when it is shown again
             buffer = self.buffers.pop(key, None)
-            budget = self.slider.buffer_mb * 1024.0**2 / VIEWS_KEPT
+            budget = self.buffer_bytes / VIEWS_KEPT
             if buffer is None:
                 buffer = ViewBuffer(key, len(self.source.names), budget)
             buffer.resume()
@@ -137,16 +148,18 @@ class FrameRenderer:
         if wait_s is None:  # asked to wait for the detail however long it takes, as a drawing was
             found = buffer.take_final(frame, None)
             if found is not None:
-                return found
+                return _served(found)
         found = buffer.take(frame, self.slider.buffer_wait_s)
         if found is not None and frame in buffer.final:
-            return found
+            return _served(found)
         near = buffer.nearest(frame)
         if near is None:  # a new view: its first frame, drawn at once by the worker
             near = buffer.take(frame, None if wait_s is None else max(wait_s, 1.0) + 30.0)
             if near is None:
                 return self.locked_draw(t_s, view, field, wait_s)
-        return replace(near, pending=max(near.pending, 1)) if near.frame != frame or frame not in buffer.final else near
+        if near.frame != frame or frame not in buffer.final:
+            near = replace(near, pending=max(near.pending, 1))
+        return _served(near)
 
     def _draw(self, t_s, view: View, field: str, wait_s, aside: bool) -> Drawn:
         source = self.source

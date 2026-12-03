@@ -17,17 +17,57 @@ host, within ``outputs.slider.buffer_mb`` across the views kept.
 
 from __future__ import annotations
 
+import os
 import threading
 from dataclasses import replace
 
 import numpy as np
 
+FREE_SHARE = 0.25
+"""The buffers take at most this share of the memory free when the slider starts (``buffer_mb`` stays the ceiling): a
+PC of 16 GB with 6 GB free gives them 1.5 GB."""
+HELD = np.float16
+"""Frames are held at half precision: a depth of 10 m to about 1 cm, of 1 m to a millimetre, a class exactly; half the
+memory. A value read under the cursor is drawn apart, at full precision."""
 VIEWS_KEPT = 3
 QUICK_WAIT_S = 0.4
 """The first frame of a view drawn with no more wait for its detail than a drawing had before (the cells of a run
 with aligned cells, say, while its window is worked): something on screen at once, the exact frame following."""
 RETRY_PAUSE_S = 0.5
 """A frame whose detail was still coming is drawn again after this, once every other frame is drawn."""
+
+
+def free_bytes() -> float:
+    """The memory free now, bytes; infinity when it cannot be read."""
+    try:
+        import psutil
+
+        return float(psutil.virtual_memory().available)
+    except ImportError:
+        pass
+    try:
+        import ctypes
+
+        class Status(ctypes.Structure):
+            _fields_ = [("length", ctypes.c_ulong), ("load", ctypes.c_ulong)] + [
+                (name, ctypes.c_ulonglong) for name in ("total", "free", "page", "page_free", "virtual", "virtual_free", "extended")
+            ]  # fmt: skip
+
+        status = Status()
+        status.length = ctypes.sizeof(Status)
+        if ctypes.WinDLL("kernel32").GlobalMemoryStatusEx(ctypes.byref(status)):
+            return float(status.free)
+    except (AttributeError, OSError):
+        pass
+    try:
+        return float(os.sysconf("SC_AVPHYS_PAGES") * os.sysconf("SC_PAGE_SIZE"))
+    except (AttributeError, ValueError, OSError):
+        return float("inf")
+
+
+def budget_bytes(ceiling_mb: float) -> float:
+    """What the buffers of all views kept may hold: the setting, or a share of the memory free, the less."""
+    return min(ceiling_mb * 1024.0**2, FREE_SHARE * free_bytes())
 
 
 class ViewBuffer:
@@ -135,7 +175,7 @@ def fill(renderer, buffer: ViewBuffer, view, field: str) -> None:
             from wadi2d.products.pixels import to_host
 
             values = to_host(values)
-        buffer.put(frame, replace(drawn, values=np.ascontiguousarray(values, np.float32)), drawn.pending == 0)
+        buffer.put(frame, replace(drawn, values=np.ascontiguousarray(values, HELD)), drawn.pending == 0)
 
 
 __all__ = ["ViewBuffer", "fill"]

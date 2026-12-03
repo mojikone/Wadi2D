@@ -24,9 +24,16 @@ PEAK_FRAME = 5
 
 @pytest.fixture(scope="module")
 def renderer(finished: Finished):
-    made = FrameRenderer(open_run(finished.run), "cpu")
+    made = drawing_alone(FrameRenderer(open_run(finished.run), "cpu"))
     yield made
     made.close()
+
+
+def drawing_alone(made: FrameRenderer) -> FrameRenderer:
+    """The drawing itself, not through the view's buffer (W115), which holds frames at half precision: these tests
+    hold the rule to its digits; the buffer has its own."""
+    made.slider = made.slider.model_copy(update={"buffer": False})
+    return made
 
 
 def native(extent, pixel: float = PIXEL) -> View:
@@ -80,7 +87,7 @@ def test_the_highest_of_the_frames_is_the_record_where_its_peak_is_a_saved_frame
     folder, _peak = peak_from_a_frame
     record_depth, extent = read_record(folder, step.DEPTH_FILE)
     record_speed, _ = read_record(folder, step.SPEED_FILE)
-    made = FrameRenderer(open_run(folder), "cpu")
+    made = drawing_alone(FrameRenderer(open_run(folder), "cpu"))
     try:
         highest = {"depth": np.full(record_depth.shape, np.nan, np.float32), "speed": np.full(record_depth.shape, np.nan, np.float32)}
         for t in made.source.times:
@@ -211,8 +218,7 @@ def test_a_point_reads_the_native_pixel(finished, renderer) -> None:
 
 
 def test_ground_not_read_yet_draws_cells_first_and_the_pixels_when_it_is_here(finished) -> None:
-    made = FrameRenderer(open_run(finished.run), "cpu")
-    made.slider = made.slider.model_copy(update={"buffer": False})  # the drawing itself, as each frame of a buffer is
+    made = drawing_alone(FrameRenderer(open_run(finished.run), "cpu"))
     try:
         store = made.store
         read = store._read
@@ -250,7 +256,7 @@ def test_gpu_and_cpu_draw_the_same(finished, renderer) -> None:
     pytest.importorskip("cupy")
     if array_module("auto") is np:
         pytest.skip("no GPU")
-    on_gpu = FrameRenderer(open_run(finished.run), "gpu")
+    on_gpu = drawing_alone(FrameRenderer(open_run(finished.run), "gpu"))
     try:
         assert on_gpu.backend == "gpu"
         t = float(renderer.source.times[PEAK_FRAME])
@@ -280,7 +286,7 @@ def test_a_mesh_or_aligned_cells_draw_cell_values_and_say_so(finished, tmp_path,
     config = json.loads((finished.run / "config.resolved.json").read_text(encoding="utf-8"))
     config[part]["enabled"] = True
     (tmp_path / "config.resolved.json").write_text(json.dumps(config), encoding="utf-8")
-    made = FrameRenderer(open_run(tmp_path), "cpu")
+    made = drawing_alone(FrameRenderer(open_run(tmp_path), "cpu"))
     try:
         assert made.source.detail == CELLS and made.store is None
         assert ("mesh" if part == "mesh" else "aligned") in made.source.note
@@ -294,14 +300,13 @@ def test_a_mesh_or_aligned_cells_draw_cell_values_and_say_so(finished, tmp_path,
 def test_a_drag_is_answered_from_the_view_s_buffer_and_never_blank(finished) -> None:
     """W115: every frame of the view is drawn in the background, nearest the slider first; a frame asked for before it
     is drawn is answered at once by the nearest drawn one, told pending, then by its own; once the view is buffered a
-    drag anywhere is answered from memory with the frame's own numbers."""
+    drag anywhere is answered from memory with the frame's own numbers, held at half precision."""
     made = FrameRenderer(open_run(finished.run), "cpu")
     try:
         source = made.source
         view = native(source.extent())
         frames = len(source.names)
-        alone = FrameRenderer(open_run(finished.run), "cpu")
-        alone.slider = alone.slider.model_copy(update={"buffer": False})
+        alone = drawing_alone(FrameRenderer(open_run(finished.run), "cpu"))
         try:
             exact = {n: to_host(alone.draw(float(source.times[n]), view, "depth", None).values) for n in range(frames)}
         finally:
@@ -318,7 +323,9 @@ def test_a_drag_is_answered_from_the_view_s_buffer_and_never_blank(finished) -> 
             got = made.draw(float(source.times[n]), view, "depth", 0.4)
             assert time.perf_counter() - start < 0.05
             assert got.frame == n and got.pending == 0
-            np.testing.assert_array_equal(to_host(got.values), exact[n])
+            held, own = to_host(got.values), exact[n]  # held at half precision: within its rounding
+            np.testing.assert_array_equal(np.isnan(held), np.isnan(own))
+            np.testing.assert_allclose(held[~np.isnan(held)], own[~np.isnan(own)], rtol=1e-3, atol=1e-4)
         other = View.of(view_extent := source.extent(), view.width // 2, view.height // 2)
         assert other.width < view.width and view_extent
         made.buffer.cancel()
