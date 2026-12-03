@@ -152,6 +152,36 @@ bench found and fixed the close fault (`5cbc971`). What it does not cover: a run
 cells, the slider process 5 to 6 GB on this PC), a run opened on a PC without its grid cache (the tables built again,
 631 s for W1D T1 here), a PC with 8 to 16 GB.
 
+## Other PCs: the slider pack and memory sized from what is free
+
+What the bench left open, built on his go: a run opened without a matching grid cache (another PC, or code newer than
+the cache) built its full tables before its first 2 m view, 631 s on W1D T1; and the slider held 5 to 6 GB.
+
+- **The slider pack** (`wadi2d/render/pack.py`, `slider_pack.h5` in the run folder, 182 MB for W1D T1): the fields the
+  drawing reads, found by taking every table field away and giving back only what it reached for (the grid, each cell's
+  lowest ground, the two face grounds of the sills, the aligned cells' geometry with ten of their mesh fields, and each
+  ring's area and centre by the geometry's own loop), checked against the code of every path. Plain arrays in HDF5,
+  rebuilt into the engine's own classes with every other field absent, so a folder from another PC runs no code and a
+  drawing reaching for a missing field fails loudly. Written at the end of every run and by `wadi2d products`; a run
+  made before it gets it once, the first time the slider opens it. Frames drawn from it equal those drawn from the full
+  tables to the digit (three windows of W1D T1, and `tests/render/test_pack.py`).
+- **Memory:** the buffers take at most a quarter of the memory free at start (`buffer_mb` the ceiling), frames held at
+  half precision (a value under the cursor is still drawn at full precision), and the frames read from the file at
+  most 512 MB.
+
+W1D T1, the slider opened cold and a 2 m view asked for at once:
+
+| | Full tables (before) | Pack, GPU | Pack, CPU |
+|---|---|---|---|
+| First 2 m view | 24 s (631 s with a stale cache) | 5.0 s | 5.0 s |
+| View buffered (192 frames) | 72 s | 53 s | 62 s |
+| Slider memory, peak | 3.7 GB (5 to 6 GB in QGIS before) | 2.8 GB | 2.2 GB |
+
+Real dock again with the pack (`logs/dock_drag_w1d_pack.txt`): 8 of 8; first 2 m view 2.0 s, a view's 192 frames 253 MB
+at half precision (505 MB before), every drag step under 100 ms. Full suite on the branch (2026-12-03): 3,529 tests,
+3 failed, the three known ones that read his live Block 2 HMS project (changed since W111), 10 skipped; the pass
+count line was not captured (3,516 by difference).
+
 ## Checks
 
 - Real dock in a throwaway QGIS on his run, read only, 8 of 8 (`logs/dock_slider_w1d.txt`): the button gone, the pixel

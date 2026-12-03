@@ -1,0 +1,25 @@
+    0.0 script loaded
+    4.0 PASS plugin from this checkout D:\Mojtaba\Renardet\Wadi2D\plugin\wadi2d_qgis\__init__.py
+    4.6 PASS engine found Engine ready.
+    4.7 dock says: Starting the drawing process for this run...
+   13.2 dock says: Use the Temporal Controller to step through the flood: 192 saved maps, about every 15 min; each step shows the last saved map at or before its time. Drawn one value a cell. This run has cells aligned with breaklines. Zoomed in, it is drawn at the map pixel as the maps of record are, once its tables 
+   14.5 1:3,667 (2 m): first view at the pixel after 2.0 s
+   19.5 1:3,667 (2 m), fast drag (frame asked, ms, frame shown, detail): [(40, 21, 40, 'pixel'), (43, 90, 40, 'pixel'), (46, 83, 40, 'pixel'), (49, 76, 40, 'pixel'), (52, 86, 46, 'pixel'), (55, 81, 46, 'pixel'), (58, 89, 52, 'pixel'), (61, 81, 55, 'pixel'), (64, 87, 55, 'pixel'), (67, 85, 61, 'pixel'), (70, 95, 61, 'pixel'), (73, 88, 67, 'pixel'), (76, 80, 67, 'pixel'), (79, 83, 73, 'pixel'), (82, 76, 76, 'pixel'), (85, 88, 76, 'pixel'), (88, 79, 82, 'pixel'), (91, 88, 82, 'pixel'), (94, 81, 88, 'pixel'), (97, 88, 91, 'pixel'), (100, 81, 91, 'pixel'), (103, 87, 97, 'pixel'), (106, 80, 100, 'pixel'), (109, 91, 100, 'pixel'), (112, 81, 106, 'pixel'), (115, 68, 109, 'pixel'), (118, 81, 115, 'pixel'), (121, 73, 115, 'pixel'), (124, 83, 118, 'pixel'), (127, 76, 121, 'pixel'), (130, 87, 121, 'pixel'), (133, 77, 127, 'pixel'), (136, 84, 130, 'pixel'), (139, 79, 130, 'pixel'), (142, 73, 136, 'pixel'), (145, 82, 139, 'pixel'), (148, 76, 139, 'pixel'), (151, 84, 145, 'pixel'), (154, 91, 148, 'pixel'), (157, 82, 154, 'pixel'), (160, 79, 154, 'pixel'), (163, 81, 157, 'pixel'), (166, 77, 160, 'pixel'), (169, 90, 166, 'pixel'), (172, 77, 166, 'pixel'), (175, 89, 169, 'pixel'), (178, 83, 172, 'pixel'), (181, 75, 178, 'pixel'), (184, 82, 178, 'pixel'), (187, 74, 181, 'pixel')]
+   19.5 PASS 1:3,667 (2 m): every drag step drawn within 250 ms []
+   19.5 PASS 1:3,667 (2 m): never a coarser picture while dragging []
+   43.6 1:3,667 (2 m): 192 of 192 frames held, 252.6 MB
+   43.6 1:3,667 (2 m): buffered after 31 s from the first view
+   43.7 1:3,667 (2 m), jumps once buffered (frame asked, ms, frame shown): [(191, 12, 191), (3, 11, 3), (120, 13, 120), (60, 19, 60), (150, 11, 150), (10, 9, 10), (90, 19, 90), (180, 14, 180), (30, 13, 30), (0, 13, 0)]
+   43.7 PASS 1:3,667 (2 m): a jump once buffered is its own frame within 250 ms [(191, 12, 191), (3, 11, 3), (120, 13, 120), (60, 19, 60), (150, 11, 150), (10, 9, 10), (90, 19, 90), (180, 14, 180), (30, 13, 30), (0, 13, 0)]
+   47.0 1:39,000 (10 m): first view at the pixel after 3.3 s
+   52.1 1:39,000 (10 m), fast drag (frame asked, ms, frame shown, detail): [(40, 161, 40, 'pixel'), (43, 70, 41, 'pixel'), (46, 79, 41, 'pixel'), (49, 73, 41, 'pixel'), (52, 66, 41, 'pixel'), (55, 80, 49, 'pixel'), (58, 76, 49, 'pixel'), (61, 86, 49, 'pixel'), (64, 83, 55, 'pixel'), (67, 92, 55, 'pixel'), (70, 90, 64, 'pixel'), (73, 100, 64, 'pixel'), (76, 93, 64, 'pixel'), (79, 88, 70, 'pixel'), (82, 81, 70, 'pixel'), (85, 90, 76, 'pixel'), (88, 83, 76, 'pixel'), (91, 76, 85, 'pixel'), (94, 87, 85, 'pixel'), (97, 78, 85, 'pixel'), (100, 89, 91, 'pixel'), (103, 84, 91, 'pixel'), (106, 94, 97, 'pixel'), (109, 88, 97, 'pixel'), (112, 81, 103, 'pixel'), (115, 86, 103, 'pixel'), (118, 99, 109, 'pixel'), (121, 78, 109, 'pixel'), (124, 72, 118, 'pixel'), (127, 82, 118, 'pixel'), (130, 92, 124, 'pixel'), (133, 92, 124, 'pixel'), (136, 85, 130, 'pixel'), (139, 80, 130, 'pixel'), (142, 74, 136, 'pixel'), (145, 83, 136, 'pixel'), (148, 74, 142, 'pixel'), (151, 71, 142, 'pixel'), (154, 81, 148, 'pixel'), (157, 82, 148, 'pixel'), (160, 84, 154, 'pixel'), (163, 75, 154, 'pixel'), (166, 93, 160, 'pixel'), (169, 71, 160, 'pixel'), (172, 81, 166, 'pixel'), (175, 72, 166, 'pixel'), (178, 71, 166, 'pixel'), (181, 81, 172, 'pixel'), (184, 77, 172, 'pixel'), (187, 83, 178, 'pixel')]
+   52.1 PASS 1:39,000 (10 m): every drag step drawn within 250 ms []
+   52.1 PASS 1:39,000 (10 m): never a coarser picture while dragging []
+   88.2 1:39,000 (10 m): 192 of 192 frames held, 252.6 MB
+   88.2 1:39,000 (10 m): buffered after 45 s from the first view
+   88.4 1:39,000 (10 m), jumps once buffered (frame asked, ms, frame shown): [(191, 18, 191), (3, 9, 3), (120, 14, 120), (60, 18, 60), (150, 13, 150), (10, 10, 10), (90, 16, 90), (180, 12, 180), (30, 10, 30), (0, 12, 0)]
+   88.4 PASS 1:39,000 (10 m): a jump once buffered is its own frame within 250 ms [(191, 18, 191), (3, 9, 3), (120, 14, 120), (60, 18, 60), (150, 13, 150), (10, 10, 10), (90, 16, 90), (180, 12, 180), (30, 10, 30), (0, 12, 0)]
+   88.4 SUMMARY 8 passed, 0 failed 
+   88.4 DONE
+   88.4 SUMMARY 8 passed, 0 failed 
+   88.4 DONE
