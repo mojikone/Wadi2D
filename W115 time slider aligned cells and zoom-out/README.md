@@ -135,6 +135,23 @@ Real dock on his run (`dock_drag_w1d.py`, `logs/dock_drag_w1d.txt`), each step d
 Test: `test_a_drag_is_answered_from_the_view_s_buffer_and_never_blank` (a buffered drag gives each frame's own numbers
 to the digit, in under 50 ms).
 
+## Other PCs: the bench (`slider_bench.py`, no data needed)
+
+A synthetic valley 6 x 3 km on a 1 m terrain, a winding wadi with a corridor of aligned cells, 10 m cells (about
+180,000), 4 h simulated, 48 maps; then the slider timed as the plugin uses it.
+
+| | This PC, CPU forced (32 threads, 126 GB) | Office PC, CPU (i7-13700, 24 threads, 31.7 GB; GT 730 unusable) |
+|---|---|---|
+| Run (8 h simulated here, 4 h there) | 828 s | 1,144 s |
+| Whole valley: first view, buffered, drag step, jump | 1.5 s, 6 s, under 76 ms, 0 ms | 2.9 s, 7.0 s, under 75 ms, 0 ms |
+| Zoomed in (1 m): first view, buffered, drag step, jump | 0.8 s, 12 s, under 77 ms, 0 ms | 0.8 s, 13.5 s, under 77 ms, 0 ms |
+| Peak memory of the slider | (not read: fixed after) | 1.81 GB |
+
+Office PC report of 2026-12-02 by its own session (branch at `3172689`, `pip install -e ".[mesh]"`, no errors). The
+bench found and fixed the close fault (`5cbc971`). What it does not cover: a run the size of Block 2 or W1D T1 (4.8 M
+cells, the slider process 5 to 6 GB on this PC), a run opened on a PC without its grid cache (the tables built again,
+631 s for W1D T1 here), a PC with 8 to 16 GB.
+
 ## Checks
 
 - Real dock in a throwaway QGIS on his run, read only, 8 of 8 (`logs/dock_slider_w1d.txt`): the button gone, the pixel
