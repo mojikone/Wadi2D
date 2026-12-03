@@ -328,7 +328,7 @@ class LatticeDetail:
             self.frames.popitem(last=False)
         return found, window
 
-    def draw(self, frame: int, view, field: str, wait_s: float | None):
+    def draw(self, frame: int, view, field: str, wait_s: float | None, ahead: bool = True):
         """(values on the view, metres a value covers), or None while the frame is being worked or cannot be."""
         if self.failed:
             return None
@@ -342,7 +342,7 @@ class LatticeDetail:
         wait = POINT_WAIT_S if wait_s is None else wait_s
         if window.done():
             wait = max(wait, FRAME_WAIT_S)
-        for later in range(frame + 1, min(frame + 1 + AHEAD, len(self.source.names))):
+        for later in range(frame + 1, min(frame + 1 + (AHEAD if ahead else 0), len(self.source.names))):
             if (key, later) not in self.frames:
                 self._frame(key, later)
                 self.frames.move_to_end((key, frame))  # the one drawn stays the newest held

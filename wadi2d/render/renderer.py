@@ -9,7 +9,7 @@ shows the last saved map at or before the time asked for.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -52,6 +52,15 @@ class FrameRenderer:
             self.store = GroundStore(source.cfg, source.tables.grid, source.tables.datum, cache)
         self.windows: dict[tuple, WindowPixels] = {}
         self.note = ""
+        import threading
+        from concurrent.futures import ThreadPoolExecutor
+
+        self.draw_lock = threading.RLock()
+        """One drawing at a time: the buffer's worker and a request drawing for itself share the windows and the card."""
+        self.buffer = None
+        """The view being filled now; ``buffers`` holds the last few by their view and field."""
+        self.buffers: dict = {}
+        self.worker = ThreadPoolExecutor(1, thread_name_prefix="buffer")
         self.lattice = None
         if source.strip is not None:  # aligned cells: the map pixel from the products' own drawing (W115)
             from wadi2d.render.lattice_window import LatticeDetail
@@ -63,6 +72,9 @@ class FrameRenderer:
         return CPU if self.xp is np else GPU
 
     def close(self) -> None:
+        for buffer in self.buffers.values():
+            buffer.cancel()
+        self.worker.shutdown(wait=False, cancel_futures=True)
         if self.store is not None:
             self.store.close()
         if self.lattice is not None:
@@ -83,13 +95,58 @@ class FrameRenderer:
             raise ValueError(f"no field {field!r}: one of {', '.join(FIELDS)}")
         if view.width * view.height > self.slider.max_pixels:
             raise ValueError(f"a drawing of {view.width} x {view.height} pixels is over outputs.slider.max_pixels")
-        try:
-            return self._draw(t_s, view, field, wait_s, aside)
-        except Exception as error:
-            if self.xp is np or type(error).__name__ != "OutOfMemoryError":
-                raise
-            self._to_host()
-            return self._draw(t_s, view, field, wait_s, aside)
+        if aside or not self.slider.buffer:
+            return self.locked_draw(t_s, view, field, wait_s, aside)
+        return self._buffered(t_s, view, field, wait_s)
+
+    def locked_draw(self, t_s, view: View, field: str, wait_s, aside: bool = False) -> Drawn:
+        """One drawing made now, one at a time."""
+        with self.draw_lock:
+            try:
+                return self._draw(t_s, view, field, wait_s, aside)
+            except Exception as error:
+                if self.xp is np or type(error).__name__ != "OutOfMemoryError":
+                    raise
+                self._to_host()
+                return self._draw(t_s, view, field, wait_s, aside)
+
+    def _buffered(self, t_s, view: View, field: str, wait_s) -> Drawn:
+        """The frame from the view's buffer (W115): its own when ready within ``buffer_wait_s``, else the nearest
+        drawn, told ``pending``; the first frame of a new view is waited for."""
+        from wadi2d.render.buffer import VIEWS_KEPT, ViewBuffer, fill
+
+        frame = self.source.frame_at(t_s)
+        key = (view, field)
+        buffer = self.buffer
+        if buffer is None or buffer.key != key:
+            if buffer is not None:
+                buffer.cancel()  # its frames stay; it is filled again when it is shown again
+            buffer = self.buffers.pop(key, None)
+            budget = self.slider.buffer_mb * 1024.0**2 / VIEWS_KEPT
+            if buffer is None:
+                buffer = ViewBuffer(key, len(self.source.names), budget)
+            buffer.resume()
+            self.buffers[key] = buffer
+            while len(self.buffers) > VIEWS_KEPT:
+                self.buffers.pop(next(iter(self.buffers))).cancel()
+            self.buffer = buffer
+            buffer.aim(frame)
+            self.worker.submit(fill, self, buffer, view, field)
+        else:
+            buffer.aim(frame)
+        if wait_s is None:  # asked to wait for the detail however long it takes, as a drawing was
+            found = buffer.take_final(frame, None)
+            if found is not None:
+                return found
+        found = buffer.take(frame, self.slider.buffer_wait_s)
+        if found is not None and frame in buffer.final:
+            return found
+        near = buffer.nearest(frame)
+        if near is None:  # a new view: its first frame, drawn at once by the worker
+            near = buffer.take(frame, None if wait_s is None else max(wait_s, 1.0) + 30.0)
+            if near is None:
+                return self.locked_draw(t_s, view, field, wait_s)
+        return replace(near, pending=max(near.pending, 1)) if near.frame != frame or frame not in buffer.final else near
 
     def _draw(self, t_s, view: View, field: str, wait_s, aside: bool) -> Drawn:
         source = self.source
@@ -107,12 +164,12 @@ class FrameRenderer:
                 values = window.draw(source.window(frame, rows, cols), view, source.x0, source.y0, field)
                 return Drawn(values, frame, at, PIXEL, window.pixel, pending)
         if self.lattice is not None and self.lattice.step_for(view.screen_m) is not None:
-            found = self.lattice.draw(frame, view, field, None if aside else wait_s)
+            found = self.lattice.draw(frame, view, field, None if aside else wait_s, ahead=not self.slider.buffer)
             if found is not None:
                 return Drawn(found[0], frame, at, PIXEL, found[1])
             pending = 0 if self.lattice.failed else 1  # the frame at the map pixel is being worked: ask again
         values, size = draw_cells(self.xp, source, frame, view, field, self.rule, self.slider.wet_share)
-        if not aside:
+        if not aside and not self.slider.buffer:  # the buffer reads ahead itself, in the order it wants (W115)
             rows, cols = view.cells(source.x0, source.y0, source.dx, source.shape)
             n = max(int(np.ceil(view.screen_m / source.dx - 1e-6)), 1)  # the rows draw_cells reads, its blocks whole
             rows = (rows[0] // n * n, min(-(-rows[1] // n) * n, source.shape[0]))

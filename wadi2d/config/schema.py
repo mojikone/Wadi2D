@@ -958,6 +958,22 @@ class Slider(_Part):
     max_pixels: int = Field(
         16_000_000, ge=10_000, le=400_000_000, description="Most pixels one drawing may hold; a larger one is refused"
     )
+    buffer: bool = Field(
+        True,
+        description="Every saved map of the view on screen drawn in the background and held, nearest the slider "
+        "first, as a video player buffers (W115): a drag on the slider is answered from memory, or by the nearest "
+        "frame drawn until its own is, never a blank",
+    )
+    buffer_mb: float = Field(
+        2048.0, ge=16.0, le=262144.0, description="Most memory the frames of the view on screen may hold, MB"
+    )
+    buffer_wait_s: float = Field(
+        0.05,
+        ge=0.0,
+        le=10.0,
+        description="Longest a request waits for its own frame before the nearest one drawn is shown; QGIS shows a "
+        "layer empty past 250 ms of drawing",
+    )
     wet_share: float = Field(
         0.5,
         ge=0.0,

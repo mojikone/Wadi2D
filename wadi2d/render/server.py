@@ -128,6 +128,11 @@ class Server:
             "ground_reads": store.read_count if store is not None else 0,
             "backend": self.renderer.backend,
         }
+        buffer = self.renderer.buffer
+        if buffer is not None:  # the view on screen: how many of its frames are drawn with their detail (W115)
+            found["buffered"] = len(buffer.final)
+            found["buffer_mb"] = round(buffer.held / 1024.0**2, 1)
+        found["frames_total"] = len(self.renderer.source.names)
         return found, b""
 
     def answer(self, request: dict) -> tuple[dict, bytes]:

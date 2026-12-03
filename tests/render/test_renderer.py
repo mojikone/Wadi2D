@@ -212,6 +212,7 @@ def test_a_point_reads_the_native_pixel(finished, renderer) -> None:
 
 def test_ground_not_read_yet_draws_cells_first_and_the_pixels_when_it_is_here(finished) -> None:
     made = FrameRenderer(open_run(finished.run), "cpu")
+    made.slider = made.slider.model_copy(update={"buffer": False})  # the drawing itself, as each frame of a buffer is
     try:
         store = made.store
         read = store._read
@@ -286,5 +287,45 @@ def test_a_mesh_or_aligned_cells_draw_cell_values_and_say_so(finished, tmp_path,
         west, south, east, north = made.source.extent()
         drawn = made.draw(None, native((west, south, east, north), PIXEL), "depth")
         assert drawn.detail == CELLS and drawn.pixel_m == CELL and (np.nan_to_num(to_host(drawn.values)) > 0).any()
+    finally:
+        made.close()
+
+
+def test_a_drag_is_answered_from_the_view_s_buffer_and_never_blank(finished) -> None:
+    """W115: every frame of the view is drawn in the background, nearest the slider first; a frame asked for before it
+    is drawn is answered at once by the nearest drawn one, told pending, then by its own; once the view is buffered a
+    drag anywhere is answered from memory with the frame's own numbers."""
+    made = FrameRenderer(open_run(finished.run), "cpu")
+    try:
+        source = made.source
+        view = native(source.extent())
+        frames = len(source.names)
+        alone = FrameRenderer(open_run(finished.run), "cpu")
+        alone.slider = alone.slider.model_copy(update={"buffer": False})
+        try:
+            exact = {n: to_host(alone.draw(float(source.times[n]), view, "depth", None).values) for n in range(frames)}
+        finally:
+            alone.close()
+        first = made.draw(float(source.times[0]), view, "depth", None)
+        assert first.frame == 0 and first.pending == 0
+        buffer = made.buffer
+        deadline = time.perf_counter() + 120.0
+        while len(buffer.final) < frames and time.perf_counter() < deadline:
+            time.sleep(0.05)
+        assert len(buffer.final) == frames
+        for n in (frames - 1, 2, frames // 2, 0, frames - 3):  # a drag back and forth
+            start = time.perf_counter()
+            got = made.draw(float(source.times[n]), view, "depth", 0.4)
+            assert time.perf_counter() - start < 0.05
+            assert got.frame == n and got.pending == 0
+            np.testing.assert_array_equal(to_host(got.values), exact[n])
+        other = View.of(view_extent := source.extent(), view.width // 2, view.height // 2)
+        assert other.width < view.width and view_extent
+        made.buffer.cancel()
+        fresh = made.draw(float(source.times[frames - 1]), other, "depth", 0.4)  # a new view: its first frame
+        assert fresh.frame == frames - 1
+        jump = made.draw(float(source.times[0]), other, "depth", 0.4)  # far from anything drawn yet
+        assert not np.all(np.isnan(to_host(jump.values))) or jump.frame == 0
+        assert jump.frame == 0 or jump.pending > 0
     finally:
         made.close()

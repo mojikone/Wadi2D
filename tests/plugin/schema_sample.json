@@ -3234,6 +3234,9 @@
             "ground_workers": 0,
             "frames_held": 3,
             "max_pixels": 16000000,
+            "buffer": true,
+            "buffer_mb": 2048.0,
+            "buffer_wait_s": 0.05,
             "wet_share": 0.5
           }
         },
@@ -4306,6 +4309,28 @@
           "minimum": 10000,
           "title": "Max Pixels",
           "type": "integer"
+        },
+        "buffer": {
+          "default": true,
+          "description": "Every saved map of the view on screen drawn in the background and held, nearest the slider first, as a video player buffers (W115): a drag on the slider is answered from memory, or by the nearest frame drawn until its own is, never a blank",
+          "title": "Buffer",
+          "type": "boolean"
+        },
+        "buffer_mb": {
+          "default": 2048.0,
+          "description": "Most memory the frames of the view on screen may hold, MB",
+          "maximum": 262144.0,
+          "minimum": 16.0,
+          "title": "Buffer Mb",
+          "type": "number"
+        },
+        "buffer_wait_s": {
+          "default": 0.05,
+          "description": "Longest a request waits for its own frame before the nearest one drawn is shown; QGIS shows a layer empty past 250 ms of drawing",
+          "maximum": 10.0,
+          "minimum": 0.0,
+          "title": "Buffer Wait S",
+          "type": "number"
         },
         "wet_share": {
           "default": 0.5,
@@ -6190,6 +6215,9 @@
           "workers": 0
         },
         "slider": {
+          "buffer": true,
+          "buffer_mb": 2048.0,
+          "buffer_wait_s": 0.05,
           "cell_pixels": 4.0,
           "frames_held": 3,
           "ground_cache_mb": 2048.0,
