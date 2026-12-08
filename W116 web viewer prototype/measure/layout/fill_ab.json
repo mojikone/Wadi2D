@@ -1,0 +1,6 @@
+{"note": "measure_fill.py, each run on a server just started, this PC, 3 workers, interleaved before/after twice; before = 4498eab (engine and viewer), after = the layout build (f27618a, 4d5c717 and the viewer commit after them)",
+ "fresh_2m_view_fill_s": {"before": [16.1, 16.0], "after": [15.9, 15.8]},
+ "half_screen_pan_fill_s": {"before": [10.1, 9.9], "after": [9.9, 9.9]},
+ "workers_busy_fresh": {"before": [0.86, 0.86], "after": [0.86, 0.86]},
+ "first_window_draws_ms_fresh": {"before": [[1793.9, 1837.2, 1873.2], [1766.8, 1858.9, 1859.6]], "after": [[1584.4, 1666.3, 1696.0], [1499.8, 1648.9, 1691.3]]},
+ "draw_ms_median_fresh": {"before": [176.4, 175.0], "after": [178.9, 178.1]}}

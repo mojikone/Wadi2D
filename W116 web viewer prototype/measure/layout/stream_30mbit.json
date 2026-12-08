@@ -1,0 +1,144 @@
+{
+ "label": "30mbit",
+ "mbit": 30.0,
+ "levels": {
+  "2m": {
+   "play": {
+    "first_sharp_s": 1.31,
+    "pictures": 47,
+    "sharp_share": 0.893,
+    "own_share": 0.893,
+    "preview_share": 0.088,
+    "older_share": 0,
+    "blank_share": 0.025,
+    "stalls": 0,
+    "stalled_s": 0,
+    "requests": 69,
+    "mb": 36.3
+   },
+   "drag": {
+    "sharp_after_letting_go_s": 0.0,
+    "pictures": 30,
+    "sharp_share": 1,
+    "own_share": 1,
+    "preview_share": 0,
+    "older_share": 0,
+    "blank_share": 0,
+    "stalls": 0,
+    "stalled_s": 0,
+    "requests": 12,
+    "mb": 6
+   },
+   "pan": {
+    "sharp_after_each_move_s": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "pictures": 50,
+    "sharp_share": 0.836,
+    "own_share": 0.836,
+    "preview_share": 0.164,
+    "older_share": 0,
+    "blank_share": 0.008,
+    "stalls": 1,
+    "stalled_s": 0.21,
+    "requests": 355,
+    "mb": 20.2
+   },
+   "errors": 0
+  },
+  "8m": {
+   "play": {
+    "first_sharp_s": 2.56,
+    "pictures": 52,
+    "sharp_share": 0.535,
+    "own_share": 0.535,
+    "preview_share": 0.463,
+    "older_share": 0,
+    "blank_share": 0.021,
+    "stalls": 0,
+    "stalled_s": 0,
+    "requests": 30,
+    "mb": 20.9
+   },
+   "drag": {
+    "sharp_after_letting_go_s": 1.0,
+    "pictures": 32,
+    "sharp_share": 0.089,
+    "own_share": 0.089,
+    "preview_share": 0.911,
+    "older_share": 0,
+    "blank_share": 0,
+    "stalls": 0,
+    "stalled_s": 0,
+    "requests": 10,
+    "mb": 5.9
+   },
+   "pan": {
+    "sharp_after_each_move_s": [
+     2.23,
+     0.0,
+     0.0
+    ],
+    "pictures": 70,
+    "sharp_share": 0.455,
+    "own_share": 0.455,
+    "preview_share": 0.529,
+    "older_share": 0,
+    "blank_share": 0.016,
+    "stalls": 3,
+    "stalled_s": 1.16,
+    "requests": 73,
+    "mb": 6.7
+   },
+   "errors": 0
+  },
+  "16m": {
+   "play": {
+    "first_sharp_s": 5.87,
+    "pictures": 56,
+    "sharp_share": 0.384,
+    "own_share": 0.384,
+    "preview_share": 0.616,
+    "older_share": 0,
+    "blank_share": 0.006,
+    "stalls": 0,
+    "stalled_s": 0,
+    "requests": 22,
+    "mb": 12.4
+   },
+   "drag": {
+    "sharp_after_letting_go_s": 1.12,
+    "pictures": 31,
+    "sharp_share": 0.03,
+    "own_share": 0.03,
+    "preview_share": 0.97,
+    "older_share": 0,
+    "blank_share": 0,
+    "stalls": 0,
+    "stalled_s": 0,
+    "requests": 11,
+    "mb": 4.7
+   },
+   "pan": {
+    "sharp_after_each_move_s": [
+     2.04,
+     0.0,
+     0.0
+    ],
+    "pictures": 61,
+    "sharp_share": 0.363,
+    "own_share": 0.363,
+    "preview_share": 0.626,
+    "older_share": 0,
+    "blank_share": 0.016,
+    "stalls": 2,
+    "stalled_s": 0.92,
+    "requests": 64,
+    "mb": 5.2
+   },
+   "errors": 0
+  }
+ }
+}

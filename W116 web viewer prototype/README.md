@@ -17,7 +17,9 @@ his domain omanfp.com later (the sewer app's way: this PC, a Cloudflare named tu
   reprojected under it. The browser buffers every frame of the view, the slider's first then outward (two ahead for
   each behind), and keeps 96 coloured frames nearest the slider; a frame not ready shows the nearest one at full detail.
 - Engine changes for it: the renderer's buffer choice under a lock (requests from many threads), and frames a request
-  waits for in full drawn before those merely near the focus (an early one waited 62 s).
+  waits for in full drawn before those merely near the focus (an early one waited 62 s); since his "Speed up", what
+  every window of a run shares worked once a run, and a view inside a window already laid out drawn on it
+  (`reuse_ratio`, set by the viewer only; see "A new area's layout").
 
 ### Tiles, second build (his "build tiles for both", 2026-12-08)
 
@@ -166,8 +168,9 @@ of 30 frames in 1.5 s, three half-screen pans while playing; on this PC and on a
 
 Found first:
 - A 2 m frame of the view's 15 pieces: 0.2 s to draw, 0.05 to 0.14 s to pack in the 16-bit form. A new area: 1.4 s
-  alone to lay out its window at 2 m (three quarters of it the terrain objects' edits, engine code shared with the
-  maps of record: not touched), 4.7 to 7 s at 8 and 16 m, each worker its own; then 0.55 to 0.7 s a frame there.
+  alone to lay out its window at 2 m (engine code shared with the maps of record, not touched in this step; my
+  reading then, "three quarters of it the terrain objects' edits", was wrong: they cost 0.001 to 0.03 s a window, see
+  "A new area's layout" below), 4.7 to 7 s at 8 and 16 m, each worker its own; then 0.55 to 0.7 s a frame there.
 - This PC uploads at 141 Mbit/s (Cloudflare's speed test): a viewer's own link sets the pace over the internet.
 - The stall at the start of play: on this PC the browser opens six connections to the server (HTTP/1.1), and the six
   frame requests waiting on a new area's layout held them all, so the preview (66 ms when it got through) queued
@@ -229,6 +232,57 @@ Checked last (`measure/final/`, `measure/longplay_*.json`):
   frame 1.9 s (was 5.5 s), no loaded frame dropped, no error; 208 draws of 0.27 s median over three workers are 19 s of
   it. So the 45.5 s was mostly workers left idle, not drawing [Likely: one run each].
 
+### A new area's layout (his "Speed up", 2026-12-08)
+
+Found, timing one window's lay-out stage by stage on W1D T1:
+- Each new window worked again what is the same for the whole run: the strip's join with the squares (0.17 s), the
+  face sills (0.07 to 0.08 s), the ground over the datum, the terrain objects' edit in the cell reader (0.09 s), the
+  strip's extent (0.07 s), and a test of every square of the join against the window (0.08 s); at each coarser pixel
+  the first window also searched the strip's node slots (about 1 s).
+- The terrain objects' edits themselves: 0.001 to 0.03 s a window. My earlier "three quarters of it" was wrong.
+- The engine keeps 96 DEM chunks open; a window at 4 or 10 m spans about 180, so it opened chunk files 436 times.
+- Three workers each read on 16 threads, 48 threads on 16 cores, and a lay-out waited on them.
+- Pieces first on the screen at different moments were asked for in one request, and the engine laid out their union
+  as a third window: about half the lay-outs during pans.
+
+Built:
+- Engine (`f27618a`, shared with the QGIS slider; the maps of record build as before): the run-wide parts worked once
+  a run and held; the node slots taken from the rings when no ring holds a node twice (checked against the search on
+  every slot); the strip's extent worked once; the join tested only near the window. Every pixel identical to the bit
+  (63 arrays at 2, 4 and 10 m).
+- Engine (`4d5c717`): `reuse_ratio`, off by default (QGIS as before): a view inside a window already laid out at the
+  same pixel is drawn on it up to that many times its own area; the viewer sets 4. Same pixels (checked at 2, 4, 10 m).
+- Viewer: 2 reading threads a worker (1 was no better), 2,048 DEM chunks mapped, each coarser pixel's set-up made
+  before the server says ready, and a frame's request never joins two batches of pieces.
+
+One window's lay-out alone: 2 m 0.92 to 1.20 s to 0.38 to 0.70 s, 4 m 1.0 to 2.7 s to 0.47 s, 10 m 1.3 to 2.8 s to
+0.58 to 0.65 s. `measure_stream.py`, the build before (`4498eab`, engine and viewer) and this one, each on a server
+just started (`measure/layout/`):
+
+| | before, this PC | after | before, 30 Mbit/s | after |
+|---|---|---|---|---|
+| 2 m, Play: first sharp | 2.1 s | 1.3 s | 2.1 s | 1.3 s |
+| 2 m, share of play sharp | 83 % | 90 % | 83 % | 89 % |
+| 2 m, pans while playing: share sharp | 69 % | 86 % | 66 % | 84 % |
+| 8 m, Play: first sharp | 7.3 s | 2.7 s | 8.4 s | 2.6 s |
+| 8 m, share of play sharp | 30 % | 60 % | 21 % | 54 % |
+| 8 m, pans while playing: share sharp | 0 % | 35 % | 0 % | 46 % |
+| 16 m, Play: first sharp | 9.0 s | 4.0 s | 10.0 s | 5.9 s |
+| 16 m, share of play sharp | 17 % | 54 % | 10 % | 38 % |
+| 16 m, pans while playing: share sharp | 0 % | 17 % | 0 % | 36 % |
+| 8 / 16 m, drag: sharp after letting go | 1.4 / 1.6 s | 0.8 / 1.2 s | 1.3 / 1.3 s | 1.0 / 1.1 s |
+
+No stalls in any run. A fresh 2 m view filled while paused is drawing-bound and unchanged (16.1 and 16.0 s against 15.9
+and 15.8 s; a half-screen pan 10.1 and 9.9 s against 9.9 and 9.9 s; interleaved, `fill_ab.json`); 60 s of play at 2 m
+192 requests for 192 frames, none cancelled, 83 % sharp in the first 5 s (31 to 79 % before), sharp after. One run by
+mistake on a server that had laid the same areas out gave a first sharp frame in 0.4 to 0.6 s at every zoom (not
+kept): what is left at 8 and 16 m is still lay-out and drawing, not the network [Likely].
+
+Left, each a choice: every one of the three workers still lays out its own copy of each new area (sending an area's
+frames to the worker holding it trades against spreading them); an 8 m screen is drawn at the 4 m pixel (four times
+its pixels) and 16 m at 10 m, because the pixels are the map pixel times divisors of the cell (a 5 or 8 m step is an
+engine rule); about 0.2 s of every window's lay-out is fixed.
+
 ## Measured (`measure.py`, a fresh headless Chrome, 1366 x 768, his W1D T1 run, this PC's RTX 5080)
 
 | | Whole run (cells, 100 m) | 1:39,000 (10 m) | 1:3,667 on a wadi (2 m) |
@@ -258,8 +312,7 @@ render process beside it, as QGIS has it. `measure/`: `measure.json`, screenshot
 
 ## Not done
 
-Hazard and arrival time (his approval first); a preview for speed and hazard; a new area's layout (1.4 s at 2 m,
-5 s and more at 8 and 16 m, each worker its own; three quarters of it the terrain objects' edits in the engine, his
-call: it is shared with the maps of record); playing sharp at 8 and 16 m (the engine's drawing there is under the play
-rate); the bytes of a 2 m view on the internet (63 MB for 12 s of play at 2 m in 8 bits); the tunnel timed from
+Hazard and arrival time (his approval first); a preview for speed and hazard; a new area's layout (0.4 to 0.7 s a
+window since his "Speed up", each of the three workers its own copy); playing sharp at 8 and 16 m (54 to 60 % of play
+on this PC; drawn at the 4 and 10 m pixels); the bytes of a 2 m view on the internet (63 MB for 12 s of play at 2 m in 8 bits); the tunnel timed from
 outside; a phone layout check.
