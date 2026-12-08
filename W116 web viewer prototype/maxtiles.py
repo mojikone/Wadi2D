@@ -27,10 +27,15 @@ def pack(values: np.ndarray, field: str) -> bytes:
     values = np.asarray(values, np.float32)
     dry = ~np.isfinite(values)
     code = np.clip(np.rint(np.nan_to_num(values) * SCALE[field]), 1, 65535).astype(np.uint16)
-    rgba = np.zeros(values.shape + (4,), np.uint8)
+    return pack_codes(np.where(dry, 0, code).astype(np.uint16))
+
+
+def pack_codes(code: np.ndarray) -> bytes:
+    """(h, w) uint16 already in the units sent, 0 dry, to the same PNG as :func:`pack`."""
+    rgba = np.zeros(code.shape + (4,), np.uint8)
     rgba[..., 0] = code >> 8
     rgba[..., 1] = code & 255
-    rgba[..., 3] = np.where(dry, 0, 255)
+    rgba[..., 3] = np.where(code == 0, 0, 255)
     out = io.BytesIO()
     Image.fromarray(rgba, "RGBA").save(out, format="PNG", compress_level=6)  # 19 ms for 1366 x 768
     return out.getvalue()

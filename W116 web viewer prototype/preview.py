@@ -137,6 +137,22 @@ def read(path: str, level: int, rows: tuple[int, int], cols: tuple[int, int]) ->
     return gzip.compress(np.ascontiguousarray(data, "<u2").tobytes(), compresslevel=1, mtime=0)
 
 
+def slab_tile(path: str, level: int, tx: int, ty: int, slab: int, side: int) -> tuple[bytes, int, int]:
+    """One tile of one level, ``side`` of its pixels a side from the grid's corner (dry past the run's edge), for the 16
+    frames of one slab, with its first frame and frame count: gzip of the little-endian uint16 (frames, side, side)
+    shuffled, every low byte first, then every high byte (a wet 10 km tile of W1D T1: 1.56 MB against 2.07 unshuffled)."""
+    data = _file(path)[f"level{level}"]
+    frames, ny, nx = data.shape
+    t0, t1 = slab * SLAB, min((slab + 1) * SLAB, frames)
+    r0, c0 = ty * side, tx * side
+    r1, c1 = min(r0 + side, ny), min(c0 + side, nx)
+    codes = np.zeros((max(t1 - t0, 0), side, side), "<u2")
+    if t1 > t0 and r1 > r0 and c1 > c0:
+        codes[:, : r1 - r0, : c1 - c0] = data[t0:t1, r0:r1, c0:c1]
+    shuffled = np.ascontiguousarray(codes.view(np.uint8).reshape(-1, 2).T)
+    return gzip.compress(shuffled.tobytes(), compresslevel=4, mtime=0), t0, max(t1 - t0, 0)
+
+
 def window(attrs: dict, xmin: float, ymin: float, xmax: float, ymax: float, res: float, cap: int):
     """The level and cells a view of pixel ``res`` reads: no finer than its pixel nor the cell, at most ``cap`` cells a
     frame; None when it covers no cell."""

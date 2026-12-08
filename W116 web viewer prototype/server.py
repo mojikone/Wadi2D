@@ -50,6 +50,17 @@ PREVIEW_CAP = 150_000
 """Most cells a frame of a view's preview holds: a coarser level past it (a whole view 1.4 to 1.9 MB on W1D T1)."""
 TILES_KEPT = 4096
 """Tiles held in memory once served (about 10 kB each), for a second browser or a reload."""
+PART = 320
+"""Side in pixels of a piece of the animation, kept by the browser by its place so a pan or a zoom asks only for pieces
+not yet loaded (W116, his go of 2026-12-08 on fixed tiles: 640 m at 2 m on W1D T1). Tiles of 128 cells drawn whole were
+tried first: four under a 2 m screen covered six times its area, and a new view took 76 s and 395 MB."""
+UNDER_CELLS = 128
+"""Side in cells of a preview tile under the pieces when zoomed in (one request holds 16 frames of it)."""
+PREVIEW_SIDE = 512
+"""Largest side of a preview tile in the preview's own pixels at its level (zoomed out; zoomed in the page asks for
+tiles of one animation tile, 128); one request holds 16 frames (the preview's chunks)."""
+PTILES_KEPT_BYTES = 400e6
+ptile_cache: OrderedDict = OrderedDict()
 MAX_KEPT = 64
 max_cache: dict = {}
 ACCESS_TEAM = "https://keyvanlu-m.cloudflareaccess.com"
@@ -96,7 +107,7 @@ lock = threading.Lock()
 tile_cache: OrderedDict = OrderedDict()
 frame_cache: OrderedDict = OrderedDict()
 frame_lock = threading.Lock()
-EXPOSED = "X-Frame, X-Detail, X-Pixel-M, X-Pending, X-Draw-Ms, X-Total-Ms, X-Held, X-Level-M, X-Rows, X-Cols, X-Extent, X-Frames"
+EXPOSED = "X-Frame, X-Detail, X-Pixel-M, X-Pending, X-Draw-Ms, X-Total-Ms, X-Held, X-Level-M, X-Rows, X-Cols, X-Extent, X-Frames, X-Dry"
 
 
 @app.get("/api/info")
@@ -113,6 +124,9 @@ def info() -> JSONResponse:
         "note": source.note,
         "backend": state["backend"],
         "draw_workers": len(state["draw"]),
+        "shape": list(source.shape),
+        "part": PART,
+        "preview": {"side": PREVIEW_SIDE, "under": UNDER_CELLS, "levels": preview.LEVELS, "slab": preview.SLAB},
         "max_fields": [name for name, f in MAX_FILES.items() if (source.run / "pixels" / f).is_file()],
         "grid": grid(),
     })  # fmt: skip
@@ -161,6 +175,87 @@ def frame(
     headers = {**head, "X-Held": held_now, "X-Total-Ms": f"{(time.perf_counter() - start) * 1000:.1f}",
                "Cache-Control": "no-store", "Access-Control-Expose-Headers": EXPOSED}  # fmt: skip
     return Response(body, media_type="image/png", headers=headers)
+
+
+def _keep(cache: OrderedDict, key, value: tuple[bytes, dict], total: str, most: float) -> None:
+    with frame_lock:
+        cache[key] = value
+        state[total] = state.get(total, 0) + len(value[0])
+        while state[total] > most and len(cache) > 1:
+            _old, (gone, _h) = cache.popitem(last=False)
+            state[total] -= len(gone)
+
+
+@app.get("/api/parts")
+def anim_parts(r: float, t: float, want: str, field: str = "depth") -> Response:
+    """Pieces of one saved map at full detail, ``want`` their columns and rows on the grid of ``PART`` pixels at pixel
+    ``r`` ("col.row,..."): those not in memory drawn by the engine in one go (the box round them, by the worker whose
+    turn the frame is), each sent as a PNG, empty where dry. The body: a little-endian uint32 giving the length of a
+    JSON head ({"parts": [[col, row, offset, length], ...]}), the head, then the PNGs one after another."""
+    import struct
+
+    start = time.perf_counter()
+    source = state["source"]
+    index = source.frame_at(t)
+    wanted = [tuple(int(v) for v in w.split(".")) for w in want.split(",") if w]
+    found, missing = {}, []
+    with frame_lock:
+        for col, row in wanted:
+            held = frame_cache.get(("part", field, round(r, 6), col, row, index))
+            if held is None:
+                missing.append((col, row))
+            else:
+                frame_cache.move_to_end(("part", field, round(r, 6), col, row, index))
+                found[(col, row)] = held[0]
+    head = {"X-Pending": "0", "X-Held": "1" if not missing else "0"}
+    if missing:
+        span, inset = PART * r, 1e-7  # inset: the box's own cells, not a row or column of the next
+        a, b = min(c for c, _ in missing), max(c for c, _ in missing)
+        c, d = min(w for _, w in missing), max(w for _, w in missing)
+        extent = (source.x0 + a * span + inset, source.y0 - (d + 1) * span + inset,
+                  source.x0 + (b + 1) * span - inset, source.y0 - c * span - inset)  # fmt: skip
+        workers = state["draw"]
+        offsets = [(col - a, row - c) for col, row in missing]
+        pngs, drawn = workers[index % len(workers)].submit(
+            drawer.parts, t, extent, (b - a + 1) * PART, (d - c + 1) * PART, PART, offsets, field
+        ).result()
+        head.update(drawn)
+        for place, png in zip(missing, pngs, strict=True):
+            found[place] = png
+            if drawn["X-Pending"] == "0":
+                _keep(frame_cache, ("part", field, round(r, 6), *place, index), (png, {}), "frame_bytes", FRAMES_KEPT_BYTES)
+    parts, at = [], 0
+    for col, row in wanted:
+        parts.append([col, row, at, len(found[(col, row)])])
+        at += len(found[(col, row)])
+    meta = json.dumps({"parts": parts}).encode()
+    body = struct.pack("<I", len(meta)) + meta + b"".join(found[place] for place in wanted)
+    headers = {**head, "X-Total-Ms": f"{(time.perf_counter() - start) * 1000:.1f}", "Cache-Control": "no-store",
+               "Access-Control-Expose-Headers": EXPOSED}  # fmt: skip
+    return Response(body, media_type="application/octet-stream", headers=headers)
+
+
+@app.get("/api/ptile")
+def preview_tile(k: int, side: int, tx: int, ty: int, s: int) -> Response:
+    """16 frames of one preview tile (``preview.slab_tile``), ``side`` pixels a side at level ``k``: the browser keeps
+    the answer, so a frame seen once is never asked for again."""
+    attrs = _preview_attrs()
+    if attrs is None:
+        return JSONResponse({"building": _preview_progress()}, status_code=503, headers={"Retry-After": "2"})
+    side = min(max(side, 16), PREVIEW_SIDE)
+    key = (k, side, tx, ty, s)
+    with frame_lock:
+        held = ptile_cache.get(key)
+        if held is not None:
+            ptile_cache.move_to_end(key)
+    if held is None:
+        path = str(preview.path_of(state["source"].run))
+        body, first, count = state["tiles"].submit(preview.slab_tile, path, k, tx, ty, s, side).result()
+        held = (body, {"X-First": str(first), "X-Frames": str(count)})
+        _keep(ptile_cache, key, held, "ptile_bytes", PTILES_KEPT_BYTES)
+    return Response(held[0], media_type="application/octet-stream", headers={
+        **held[1], "Content-Encoding": "gzip", "Cache-Control": "private, max-age=86400",
+        "Access-Control-Expose-Headers": "X-First, X-Frames"})  # fmt: skip
 
 
 def _preview_attrs() -> dict | None:

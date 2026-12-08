@@ -12,17 +12,24 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
+import numpy as np
 from maxtiles import pack
 
 _renderer = None
+WINDOWS_KEPT = 10
+"""Aligned-cell windows a worker keeps laid out (the engine keeps 2, for QGIS's one view): with the animation in pieces
+kept by place, a view's window and those of the strips a pan adds are each asked for again by the next frames (W116;
+about 230 MB of memory and 15 MB of card a 2.56 km window on W1D T1)."""
 
 
 def start(run: str, backend: str = "auto") -> dict:
     """Open the run and its renderer in this process; what the server needs to know of it."""
     global _renderer
+    from wadi2d.render import lattice_window
     from wadi2d.render.renderer import FrameRenderer
     from wadi2d.render.run_source import open_run
 
+    lattice_window.WINDOWS_KEPT = WINDOWS_KEPT
     source = open_run(Path(run))
     _renderer = FrameRenderer(source, backend)
     lattice, store = _renderer.lattice, _renderer.store
@@ -40,6 +47,28 @@ def frame(t: float, extent: tuple[float, float, float, float], w: int, h: int, f
     drew = time.perf_counter() - start_s
     body = pack(to_host(drawn.values), field)
     return body, {
+        "X-Frame": str(drawn.frame), "X-Detail": drawn.detail, "X-Pixel-M": f"{drawn.pixel_m:g}",
+        "X-Pending": str(drawn.pending), "X-Draw-Ms": f"{drew * 1000:.1f}",
+    }  # fmt: skip
+
+
+def parts(
+    t: float, extent: tuple[float, float, float, float], w: int, h: int, side: int, offsets: list, field: str
+) -> tuple[list[bytes], dict]:
+    """A box of the animation's pieces drawn at full detail in one go, then each piece wanted (its column and row in
+    the box) packed alone, or nothing where no water is in it."""
+    from wadi2d.products.pixels import to_host
+    from wadi2d.render.view import View
+
+    start_s = time.perf_counter()
+    drawn = _renderer.draw(t, View.of(extent, int(w), int(h)), field, None, aside=True)
+    drew = time.perf_counter() - start_s
+    values = to_host(drawn.values)
+    out = []
+    for col, row in offsets:
+        piece = values[row * side : (row + 1) * side, col * side : (col + 1) * side]
+        out.append(pack(piece, field) if np.isfinite(piece).any() else b"")
+    return out, {
         "X-Frame": str(drawn.frame), "X-Detail": drawn.detail, "X-Pixel-M": f"{drawn.pixel_m:g}",
         "X-Pending": str(drawn.pending), "X-Draw-Ms": f"{drew * 1000:.1f}",
     }  # fmt: skip

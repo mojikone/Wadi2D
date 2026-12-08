@@ -96,13 +96,49 @@ cells' map over the whole span between its first and last cell (a 1.3 km window'
 of a 140 ms frame); now only the chunks they fall in (1 to 2 ms). The run's maxima are read once, not per window (0.4 s
 of a 1.05 s window). The view's block on W1D T1 at 2 m: 0.265 to 0.20 s a frame.
 
-The cure proposed, his go needed: the animation in fixed tiles on the grid, each kept in the browser and on the server
-by its own place, so a pan or zoom asks only for tiles not yet loaded. Engine cost of a tile, W1D T1 at 2 m, after the
-fix: 64 cells (1.28 km, 640 px) 0.85 s to lay out, 0.05 s a frame; 128 cells (2.56 km) 0.9 s and 0.09 s; the view's
-block (9 areas of 64 cells) 1.6 s and 0.20 s. A tile costs more per area than the block (a fixed 0.03 s a frame), so a
-fresh view's 192 frames would take about 21 s (128-cell tiles) or 26 s (64) against about 13 s for the block
-(each worked out from the times above over three workers, not timed in a browser); a pan
-then loads only the new tiles, and a return loads nothing.
+The cure proposed: the animation in fixed tiles, each kept by its own place. His go the same evening: "Build 128-cell
+tiles". Built and measured (below); the 128-cell tile drawn and sent whole did not hold, and was changed.
+
+### Animation in pieces kept by place (his go of 2026-12-08, built the same evening)
+
+- First build, tiles of 128 cells (2.56 km, 1,280 pixels at 2 m) drawn and sent whole, each owned by one worker: pans
+  and returns asked for nothing, but four tiles under a 2 m screen covered six times its area, and a fresh 2 m view
+  took 76 s and 395 MB (a wet tile frame 510 kB, 0.10 s to draw and 0.07 s to pack; one worker held two of the four
+  tiles). The estimate of 21 s had counted the engine alone and not the area sent.
+- As built: the browser keeps pieces of 320 pixels on the grid at each level (640 m at 2 m, 1.28 km at 4 m, 2.56 km at
+  8 m, 5.12 km at 16 m), each by its place. For a frame it asks `/api/parts` for the pieces of the screen it lacks;
+  the server draws the box round them in one go (the worker whose turn the frame is: frames rotate over the three),
+  packs each piece alone, keeps them (1.5 GB), and sends them in one answer. Zoomed in, the preview's tile of the same
+  cells stands in until a piece comes (`/api/ptile`, 128 or 256 cells, 16 frames a request, gzip of the centimetres
+  byte-shuffled: a wet 10 km tile 1.56 MB against 2.07 MB plain). Zoomed out (32 m a pixel and wider) the animation
+  is the preview's own tiles of 512 pixels at the level no finer than the screen (one preview pixel 1 to 2 screen
+  pixels; the engine's coarse drawing before was at the screen pixel).
+- On screen, one source a piece so a dry pixel never shows water from under it: its own frame; else finer pieces of
+  this time covering it whole (a zoom out); else one source holding it (a coarser piece, the preview); else its own
+  older frame. Playback steps only to a frame every piece holds at full detail or, zoomed in, in the preview.
+- Workers keep 10 windows of aligned cells laid out (the engine keeps 2 for QGIS): about 230 MB of memory and 15 MB
+  of card a 2.56 km window.
+
+Measured (`measure_pans.py`, headless Chrome 1366 x 768, W1D T1, frame 91, server just started; `measure/pans*.json`,
+screenshots `measure/pans_*.png`):
+
+| Step | Pieces | Already in the browser | Own frame on screen | All 192 frames | Engine requests, MB |
+|---|---|---|---|---|---|
+| Whole run (preview 160 m) | 1 | 0 | 0.23 s | 0.09 s | 0 (12 preview) |
+| Wadi, 2 m | 15 | 0 | 3.0 s | 15.4 s | 192, 104 MB |
+| Pan half a screen east | 15 | 9 | 1.3 s | 8.6 s | 192, 30 MB |
+| Pan back | 15 | 15 | at once | at once | 0 |
+| Zoom out to 4 m | 15 | 0 | 3.2 s | 12.5 s | 192, 122 MB |
+| Zoom in to 2 m again | 15 | 15 | at once | at once | 0 |
+| Whole run, then the wadi at 2 m again | 1, 15 | all | at once | at once | 0 |
+| Wadi, 8 m / 16 m (a new page) | 20 / 20 | 0 | 3.4 / 5.5 s | 38.7 / 35.1 s | 192, 126 / 67 MB |
+| Wadi, 32 m (preview 40 m) | 4 | 0 | 0.24 s | 0.96 s | 0 (48 preview) |
+| 1 m, past the map pixel | 6 (2 m) | 0 | 0.11 s (from the server's memory) | | 63 |
+
+Playback: 8 frames a second on a view in the browser, 59 steps, every one on its own frames; 4 frames a second
+started at a new place, 47 steps, no wait (the first steps on the preview). No error in any step. Before (the view's
+block): a fresh 2 m view 18.8 s, a pan or zoom asked for all 192 frames again. `measure_tiles.py` and `measure.py`
+read the block page's internals and no longer run on this page.
 
 ## Measured (`measure.py`, a fresh headless Chrome, 1366 x 768, his W1D T1 run, this PC's RTX 5080)
 
@@ -134,4 +170,5 @@ render process beside it, as QGIS has it. `measure/`: `measure.json`, screenshot
 ## Not done
 
 Hazard and arrival time (his approval first); a preview for speed and hazard; the first 2 m frame of a
-new window (each worker lays the window out, 2.5 to 3.7 s); a phone layout check.
+new view (3 s: each worker lays out the window of its box); the bytes of a 2 m view on the internet (104 MB for its
+192 frames, timed only on this PC); a phone layout check.
