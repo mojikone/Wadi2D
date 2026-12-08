@@ -168,3 +168,23 @@ def test_windows_sharing_the_runs_setup_draw_what_each_draws_alone(striped) -> N
         for value in shared.values():
             value.close()
 
+
+def test_a_view_inside_a_kept_window_is_drawn_on_it_up_to_the_ratio() -> None:
+    """W116: with ``reuse_ratio`` a view whose cells a kept window at the same pixel holds is drawn on it, the smallest
+    such and none more than the ratio times the view's own area, never on one that failed; 0 (QGIS) never."""
+    from types import SimpleNamespace
+
+    from wadi2d.render.lattice_window import LatticeDetail
+
+    big, narrow, other_pixel = (0, 128, 0, 128, 4.0), (0, 64, 0, 192, 4.0), (0, 128, 0, 128, 2.0)
+
+    def detail(ratio, failed=()):
+        return SimpleNamespace(reuse_ratio=ratio, windows=dict.fromkeys([big, narrow, other_pixel]), window_failed=dict.fromkeys(failed))
+
+    view = (0, 64, 64, 128, 4.0)  # 4,096 cells; big holds it at 4 times, narrow at 3
+    assert LatticeDetail._holding(detail(0.0), view) == view
+    assert LatticeDetail._holding(detail(4.0), view) == narrow
+    assert LatticeDetail._holding(detail(4.0, [narrow]), view) == big
+    assert LatticeDetail._holding(detail(2.0), view) == view
+    assert LatticeDetail._holding(detail(4.0), (0, 64, 64, 128, 10.0)) == (0, 64, 64, 128, 10.0)
+    assert LatticeDetail._holding(detail(4.0), big) == big

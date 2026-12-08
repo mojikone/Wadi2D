@@ -313,6 +313,10 @@ class LatticeDetail:
         """A window whose drawing failed, by its key, and why: that area alone falls back to the cells (W116: one fault
         anywhere had switched the map pixel off for the whole run, unrecorded)."""
         self.shared: dict = {}
+        self.reuse_ratio = 0.0
+        """A window kept laid out serves a view inside it when it is at most this many times the view's own window's
+        area (W116: the web viewer asks for parts of an area it has laid out, each part's own lay-out 0.3 to 1.5 s);
+        0, as QGIS has it, lays every view's window out tight, so a zoom in draws its frames on the smaller window."""
         self.pool.submit(self._warm)
         from wadi2d.products.ground import bed_stride
         from wadi2d.terrain import RasterBed
@@ -384,6 +388,23 @@ class LatticeDetail:
         return (r0 // SNAP_CELLS * SNAP_CELLS, -(-r1 // SNAP_CELLS) * SNAP_CELLS,
                 c0 // SNAP_CELLS * SNAP_CELLS, -(-c1 // SNAP_CELLS) * SNAP_CELLS, step)  # fmt: skip
 
+    def _holding(self, key) -> tuple:
+        """The kept window, at the same pixel, that holds ``key``'s cells and is no more than ``reuse_ratio`` times its
+        area, the smallest such; ``key`` itself when it is kept, or when none does."""
+        if self.reuse_ratio <= 0.0 or key in self.windows:
+            return key
+        r0, r1, c0, c1, step = key
+        area = (r1 - r0) * (c1 - c0)
+        best, best_area = key, None
+        for k in self.windows:
+            holds = k[0] <= r0 and k[1] >= r1 and k[2] <= c0 and k[3] >= c1
+            if k[4] != step or k in self.window_failed or not holds:
+                continue
+            a = (k[1] - k[0]) * (k[3] - k[2])
+            if a <= self.reuse_ratio * area and (best_area is None or a < best_area):
+                best, best_area = k, a
+        return best
+
     def _window(self, key):
         found = self.windows.pop(key, None)
         if found is None:
@@ -423,7 +444,7 @@ class LatticeDetail:
         step = self.step_for(view.screen_m)
         if step is None:
             return None
-        key = self._key(view, step)
+        key = self._holding(self._key(view, step))
         if key in self.window_failed:
             return None
         found, window = self._frame(key, frame)
