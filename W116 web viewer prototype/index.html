@@ -201,8 +201,16 @@ function underOf(t) {   // the preview's tile of the cells under a piece, as wid
   const cx = (t.extent[0] + t.extent[2]) / 2, cy = (t.extent[1] + t.extent[3]) / 2;
   return getTile("p", 0, side, Math.floor((cx - ox) / span), Math.floor((oy - cy) / span));
 }
+let batches = 0;   // pieces first on the screen together are one batch: a frame's request never joins two (W116)
+function byBatch(list) {   // the engine lays a batch out once; a request spanning two made a third lay-out, their union
+  const groups = new Map();
+  for (const t of list) { if (!groups.has(t.batch)) groups.set(t.batch, []); groups.get(t.batch).push(t); }
+  return [...groups.values()];
+}
 function setScreen(s) {
   screen = s;
+  const fresh = s.list.filter(t => t.batch === undefined);
+  if (fresh.length) { batches++; for (const t of fresh) t.batch = batches; }
   const now = performance.now();
   onScreen = new Set();
   for (const t of [...s.list, ...s.under, ...s.coarse]) { t.lastUsed = now; onScreen.add(t.key); }
@@ -262,12 +270,15 @@ function pump() {
   if (screen.detail) {   // each frame of the screen's missing pieces asked for in one go, from the slider outward
     if (!playing) {   // the slider's frame first and past the cap: the server draws it before any frame read ahead
       const now = screen.list.filter(t => !t.raw.has(current) && !t.inflight.has(current) && !t.retry.has(current));
-      if (now.length && framesBusy < AHEAD + 1) fetchParts(current, now, 0);
+      for (const group of byBatch(now)) if (framesBusy < AHEAD + 1) fetchParts(current, group, 0);
     }
-    for (const i of fetchOrder()) {
+    frames: for (const i of fetchOrder()) {
       if (framesBusy >= AHEAD) break;
       const missing = screen.list.filter(t => !t.raw.has(i) && !t.inflight.has(i) && !t.retry.has(i));
-      if (missing.length) fetchParts(i, missing, 1);
+      for (const group of byBatch(missing)) {
+        if (framesBusy >= AHEAD) break frames;
+        fetchParts(i, group, 1);
+      }
     }
   }
   showStats();
