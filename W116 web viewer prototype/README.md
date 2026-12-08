@@ -37,6 +37,12 @@ His two faults: the animation drew coarse pixels zoomed in, and the max depth sh
   never kept.
 - Engine: frames a request waits for in full now come before the focus. Each frame the page asked for moved the
   focus, so the slider's own frame on a first 4 m zoom waited 46 s for its neighbours.
+- His test of it, the same day: the max depth good; the player ran on over frames not loaded after a zoom. Now it
+  steps only to a frame the view holds, otherwise waits with "Loading frames... k/n" beside the time and resumes when
+  1.5 s of frames ahead are in (as a video player rebuffers); while playing it fetches ahead only, round to the start;
+  a strip under the slider shows the frames the view holds. Found on the way: a 2 m or 4 m window touching no join
+  between aligned cells and squares crashed on reading the join's map (an empty cell list), so those areas were drawn
+  at the 20 m cells: fixed in the engine (`_strip_part`), no window fails now on the places that did.
 
 Measured (`measure_tiles.py`, headless Chrome 1366 x 768, W1D T1, server just started unless said):
 
@@ -47,7 +53,8 @@ Measured (`measure_tiles.py`, headless Chrome 1366 x 768, W1D T1, server just st
 | Own frame, back to a zoom or place seen, or 1 m past the map pixel | 0.0 s |
 | Whole 2 m view (192 frames) in the browser | 41 s (the block is 1,536 x 896, 1.3 x the screen); 2.9 s when the server already holds it |
 | Drawn at, zoomed in | 2 m (the map pixel); 4 m at 1:15,000; 4 m for an 8 m level, 10 m for 16 m |
-| Max depth tile in the browser | median 9 to 38 ms, slowest 77 ms; a new view complete in 0.06 to 0.2 s |
+| Max depth tile in the browser | median 9 to 51 ms, slowest 100 ms; a new view complete in 0.06 to 0.26 s |
+| Playback from a new place, a zoom to another new place mid-play | 4 fps: 71 steps, waits 2.5 and 3.2 s (start, zoom); 8 fps: 103 steps, four waits of 1.9 to 3.5 s; every step on a frame the screen showed but the one a zoom landed on |
 | Max depth, back to a zoom seen | no tile asked again |
 
 Screenshots `measure/tiles_*.png`, numbers `measure/tiles.json`.

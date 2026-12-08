@@ -48,7 +48,9 @@ def go(page, centre, resolution) -> float:
     if centre is None:
         page.evaluate("map.getView().fit(info.extent, { padding: [20, 20, 80, 20] })")
     else:
-        page.evaluate(f"map.getView().setCenter([{centre[0]}, {centre[1]}]); map.getView().setResolution({resolution})")
+        page.evaluate(
+            f"map.getView().setCenter([{centre[0]}, {centre[1]}]); map.getView().setResolution({resolution})"
+        )
     return page.evaluate("performance.now()")
 
 
@@ -59,7 +61,11 @@ def first_draw(page, mark: float) -> dict:
 
 def own_frame(page, mark: float) -> float:
     """Seconds from the move until the block on screen draws its own frame for the slider."""
-    found = wait(page, f"window.__w116.events.some(e => e.kind === 'draw' && e.at >= {mark} && e.shown === current)", 120)
+    found = wait(
+        page,
+        f"window.__w116.events.some(e => e.kind === 'draw' && e.at >= {mark} && e.shown === current)",
+        120,
+    )
     return found
 
 
@@ -69,11 +75,14 @@ def anim_step(page, out: Path, name: str, centre, resolution, results: list) -> 
     own = own_frame(page, mark)
     detail = page.evaluate("(() => { const r = block.raw.get(current); return r ? +r.pixel : null })()")
     row = {
-        "step": name, "screen_m": page.evaluate("map.getView().getResolution()"),
-        "block_level_m": page.evaluate("block.res"), "block_px": page.evaluate("block.size"),
+        "step": name,
+        "screen_m": page.evaluate("map.getView().getResolution()"),
+        "block_level_m": page.evaluate("block.res"),
+        "block_px": page.evaluate("block.size"),
         "first_draw_ms_after_move": round(first["at"] - mark, 1) if first else None,
         "first_draw_had_picture": bool(first and (first["shown"] >= 0 or first["under"] > 0)),
-        "own_frame_s": own, "drawn_at_m": detail,
+        "own_frame_s": own,
+        "drawn_at_m": detail,
     }
     results.append(row)
     page.screenshot(path=str(out / f"tiles_{name}.png"))
@@ -83,10 +92,45 @@ def anim_step(page, out: Path, name: str, centre, resolution, results: list) -> 
 def max_step(page, out: Path, name: str, centre, resolution, results: list) -> None:
     go(page, centre, resolution)
     seconds, count = settle_tiles(page)
-    row = {"step": name, "screen_m": page.evaluate("map.getView().getResolution()"), "tiles_fetched": count,
-           "settled_s": seconds}
+    row = {
+        "step": name,
+        "screen_m": page.evaluate("map.getView().getResolution()"),
+        "tiles_fetched": count,
+        "settled_s": seconds,
+    }
     results.append(row)
     page.screenshot(path=str(out / f"tiles_{name}.png"))
+    print(row, flush=True)
+
+
+def playback(page, out: Path, fps: int, results: dict) -> None:
+    """Play at ``fps`` from a place not seen yet, zoom out a level mid-play to another new place, and count the steps
+    the player took to a frame the screen did not show (his fault: it ran on over frames not loaded)."""
+    page.evaluate(f"document.getElementById('fps').value = '{fps}'")
+    mark = go(page, (WADI[0] + 4000.0, WADI[1] - 3000.0), 2.0)
+    page.evaluate("play(true)")
+    time.sleep(12)
+    go(page, (WADI[0] - 5000.0, WADI[1] + 4000.0), 4.0)
+    time.sleep(12)
+    page.evaluate("play(false)")
+    page.screenshot(path=str(out / f"tiles_playback_{fps}fps.png"))
+    events = page.evaluate(f"window.__w116.events.filter(e => e.at >= {mark})")
+    steps, wrong = 0, 0
+    for k, e in enumerate(events):
+        if e["kind"] != "asked":
+            continue
+        steps += 1
+        draw = next((d for d in events[k + 1 :] if d["kind"] == "draw"), None)
+        if draw is None or draw["shown"] != e["frame"]:
+            wrong += 1
+    stalls = [e for e in events if e["kind"] in ("stall", "resume")]
+    waits = [
+        round((r["at"] - s_["at"]) / 1000, 2)
+        for s_, r in zip(stalls[::2], stalls[1::2], strict=False)
+        if s_["kind"] == "stall" and r["kind"] == "resume"
+    ]
+    row = {"fps": fps, "steps": steps, "steps_onto_a_frame_not_shown": wrong, "waits_s": waits}
+    results.setdefault("playback", []).append(row)
     print(row, flush=True)
 
 
@@ -116,6 +160,8 @@ def main() -> None:
         anim_step(page, out, "whole_run_again", None, None, a)
         anim_step(page, out, "wadi_2m_third", WADI, 2.0, a)
         full = wait(page, "block.fullAt > 0", 300)
+        playback(page, out, 4, results)
+        playback(page, out, 8, results)
         results["wadi_2m_whole_view_s_after_third"] = full
         # the maximum depth tiles
         page.evaluate("document.querySelector('input[value=max]').click()")

@@ -22,7 +22,10 @@
   #bar { left: 12px; right: 12px; bottom: 16px; display: flex; align-items: center; gap: 12px; }
   #bar button { background: var(--accent); color: white; border: 0; border-radius: 6px; padding: 6px 12px; font-weight: 600; cursor: pointer; min-width: 64px; }
   #bar select, input[type=number] { background: #1d2633; color: var(--text); border: 1px solid #334; border-radius: 4px; padding: 3px; }
-  #slider { flex: 1; accent-color: var(--accent); }
+  #track { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+  #slider { width: 100%; margin: 0; accent-color: var(--accent); }
+  #loaded { width: 100%; height: 4px; border-radius: 2px; background: #2a3442; }
+  #status { min-width: 130px; color: #f0b44c; font-size: 12px; text-align: right; }
   #time { min-width: 150px; text-align: right; font-variant-numeric: tabular-nums; }
   #legend { left: 12px; bottom: 70px; }
   #legend .ramp { width: 220px; height: 10px; border-radius: 3px; margin: 4px 0 2px; }
@@ -52,7 +55,8 @@
 <div id="bar" class="panel">
   <button id="play">Play</button>
   <select id="fps"><option>1</option><option selected>2</option><option>4</option><option>8</option></select><span style="color:var(--muted)">frames/s</span>
-  <input id="slider" type="range" min="0" value="0" step="1">
+  <div id="track"><input id="slider" type="range" min="0" value="0" step="1"><canvas id="loaded" height="4"></canvas></div>
+  <div id="status"></div>
   <div id="time"></div>
 </div>
 <script>
@@ -106,7 +110,9 @@ async function colour(blob) {
 
 proj4.defs("EPSG:32640", "+proj=utm +zone=40 +datum=WGS84 +units=m +no_defs");
 ol.proj.proj4.register(proj4);
-let info = null, grid = null, BLOCK = 128, current = 0, mode = "anim", playing = null;
+let info = null, grid = null, BLOCK = 128, current = 0, mode = "anim";
+let playing = false, playTimer = null, stalled = false;
+const REBUFFER_S = 1.5;   // after a wait, playback resumes when this many seconds of frames ahead are in
 
 // ---- the animation: frames drawn by the engine for blocks on the shared grid. A block is the view's extent rounded
 // out to the grid at the level of the screen, so a small pan or a return to an earlier zoom finds its frames ready.
@@ -145,8 +151,9 @@ function useBlock(wanted) {
   return b;
 }
 
-function order() {   // the slider's frame, then outward, two ahead for each one behind
+function order() {   // the slider's frame, then outward, two ahead for each one behind; while playing, ahead only
   const n = info.frames, out = [current];
+  if (playing) { for (let j = 1; j < n; j++) out.push((current + j) % n); return out; }
   let ahead = current + 1, behind = current - 1;
   while (ahead < n || behind >= 0) {
     for (let k = 0; k < 2 && ahead < n; k++, ahead++) out.push(ahead);
@@ -306,14 +313,44 @@ function setFrame(i) {
   if (mode === "anim") { animSource.changed(); pump(); }
 }
 slider.addEventListener("input", () => setFrame(+slider.value));
-document.getElementById("play").addEventListener("click", () => {
-  if (playing) { clearInterval(playing); playing = null; document.getElementById("play").textContent = "Play"; return; }
-  document.getElementById("play").textContent = "Pause";
-  playing = setInterval(() => setFrame((current + 1) % info.frames), 1000 / +document.getElementById("fps").value);
-});
-document.getElementById("fps").addEventListener("change", () => { if (playing) { document.getElementById("play").click(); document.getElementById("play").click(); } });
+// Playback steps to the next frame only when this view holds it (his word: the player ran on over frames not loaded,
+// showing an older picture). Short of it, playback waits, says so, and resumes once REBUFFER_S of frames are in.
+function readyAhead(k) {
+  let n = 0;
+  for (let j = 0; j < k; j++) { if (!block || !block.raw.has((current + j) % info.frames)) break; n++; }
+  return n;
+}
+function tick() {
+  playTimer = null;
+  if (!playing) return;
+  const fps = +document.getElementById("fps").value, next = (current + 1) % info.frames;
+  if (mode === "anim") {
+    const need = Math.min(info.frames, Math.max(3, Math.round(fps * REBUFFER_S)));
+    if (!stalled && !(block && block.raw.has(current) && block.raw.has(next))) {
+      stalled = true; T.events.push({ kind: "stall", frame: current, at: performance.now() });
+    }
+    if (stalled) {
+      if (readyAhead(need) < need) { showStats(); playTimer = setTimeout(tick, 100); return; }
+      stalled = false; T.events.push({ kind: "resume", frame: current, at: performance.now() });
+    }
+    if (!block.coloured.has(current) || !block.coloured.has(next)) {   // in hand, being coloured: a few ms
+      ensureColoured(block, current); ensureColoured(block, next); playTimer = setTimeout(tick, 15); return;
+    }
+  }
+  setFrame(next);
+  playTimer = setTimeout(tick, 1000 / fps);
+}
+function play(on) {
+  playing = on; stalled = false;
+  clearTimeout(playTimer); playTimer = null;
+  document.getElementById("play").textContent = on ? "Pause" : "Play";
+  if (on) { pump(); tick(); }
+  showStats();
+}
+document.getElementById("play").addEventListener("click", () => play(!playing));
 document.querySelectorAll("input[name=layer]").forEach(r => r.addEventListener("change", () => {
   mode = document.querySelector("input[name=layer]:checked").value;
+  if (mode !== "anim") play(false);
   animLayer.setVisible(mode === "anim"); maxLayer.setVisible(mode === "max");
   document.getElementById("bar").style.visibility = mode === "anim" ? "visible" : "hidden";
   if (mode === "anim") { animSource.changed(); pump(); }
@@ -339,8 +376,30 @@ map.on("pointermove", e => {
 });
 map.on("moveend", showStats);
 
+function showLoaded() {
+  const strip = document.getElementById("loaded"), w = strip.clientWidth;
+  if (!w || !info) return;
+  if (strip.width !== w) strip.width = w;
+  const ctx = strip.getContext("2d"), n = info.frames, cw = w / n;
+  ctx.clearRect(0, 0, w, strip.height);
+  if (!block || mode !== "anim") return;
+  for (let i = 0; i < n; i++) {
+    const style = block.raw.has(i) ? "#7fa7d9" : block.inflight.has(i) ? "#46617f" : null;
+    if (style) { ctx.fillStyle = style; ctx.fillRect(Math.floor(i * cw), 0, Math.ceil(cw), strip.height); }
+  }
+}
+function showStatus() {
+  let text = "";
+  if (mode === "anim" && block) {
+    const need = Math.min(info.frames, Math.max(3, Math.round(+document.getElementById("fps").value * REBUFFER_S)));
+    if (playing && stalled) text = `Loading frames… ${readyAhead(need)}/${need}`;
+    else if (!block.coloured.has(current) && !block.raw.has(current)) text = "Loading this frame…";
+  }
+  document.getElementById("status").textContent = text;
+}
 function showStats() {
   if (!info) return;
+  showLoaded(); showStatus();
   let rows;
   if (mode === "anim" && block) {
     const last = T.fetches[T.fetches.length - 1], raw = block.raw.get(current) || [...block.raw.values()][0];
