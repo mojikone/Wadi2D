@@ -97,3 +97,17 @@ def test_two_frames_differ_and_neither_is_the_peak(striped, index) -> None:  # n
     finally:
         lw.close()
     assert not np.array_equal(np.nan_to_num(here["depth"]), np.nan_to_num(middle["depth"]))
+
+
+def test_a_window_touching_no_join_reads_an_empty_stack(tmp_path) -> None:
+    """W116: a window with no join cell raised on reading the join's map, and its area fell back to the cells."""
+    from wadi2d.render.lattice_window import STRIP_FIELDS, _strip_part
+
+    with h5py.File(tmp_path / "maps.h5", "w") as f:
+        group = f.create_group("map")
+        for field in STRIP_FIELDS:
+            group[field] = np.ones((1, 5), np.float32)
+        empty = _strip_part(group, np.array([], np.int64))
+        some = _strip_part(group, np.array([1, 3], np.int64))
+    assert empty.cells.size == 0 and all(v.shape == (1, 0) for v in empty.values)
+    assert all(v.shape == (1, 2) for v in some.values)

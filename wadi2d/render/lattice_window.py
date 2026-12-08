@@ -64,6 +64,8 @@ def _strip_part(group, cells: np.ndarray) -> Stack | None:
     """One saved map at aligned cells ``cells`` (rising), read over their span only."""
     if STRIP_FIELDS[0] not in group:
         return None
+    if cells.size == 0:  # a window touching no join (W116: it raised, and the area was drawn at the 20 m cells)
+        return Stack(cells, tuple(np.zeros((1, 0), np.float32) for _ in STRIP_FIELDS))
     lo, hi = int(cells[0]), int(cells[-1]) + 1
     values = tuple(np.asarray(group[field][0, lo:hi], np.float32)[cells - lo][None, :] for field in STRIP_FIELDS)
     return Stack(cells, values)
