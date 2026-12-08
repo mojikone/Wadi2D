@@ -138,6 +138,9 @@ class StripReader:
         keys = self.inc_cell.astype(np.int64) * nnodes + self.inc_node
         key_order = np.argsort(keys)
         sorted_keys = keys[key_order]
+        # no ring holds a node twice: then slot k of a cell is its ring's k-th incidence, which is what the search
+        # finds, and is taken as it stands (1.2 s of the reader's 1.3 s on W1D T1, W116)
+        once = sorted_keys.size < 2 or not bool(np.any(sorted_keys[1:] == sorted_keys[:-1]))
 
         def incidence_of(cells: np.ndarray, nodes: np.ndarray) -> np.ndarray:
             found = np.searchsorted(sorted_keys, cells.astype(np.int64) * nnodes + nodes)
@@ -151,7 +154,10 @@ class StripReader:
             on = np.flatnonzero(length == m)
             nodes = np.stack([self.ring_node[self.ring_start[on] + k] for k in range(m)], axis=1)
             self.cell_node[on, :m] = nodes
-            self.cell_inc[on, :m] = incidence_of(np.repeat(on, m), nodes.ravel()).reshape(-1, m)
+            if once:
+                self.cell_inc[on, :m] = (self.ring_start[on] - self.ring_start[0])[:, None] + np.arange(m)
+            else:
+                self.cell_inc[on, :m] = incidence_of(np.repeat(on, m), nodes.ravel()).reshape(-1, m)
             if m < width:
                 self.cell_inc[on, m:] = self.cell_inc[on, :1]
         inner = np.nonzero(mesh.right < n)[0]
@@ -187,7 +193,13 @@ class StripReader:
 
     def extent(self) -> tuple[int, int, int, int] | None:
         """(first row, last row, first column, last column) of the strip's pixels on the grid's pixel frame, None
-        when it has none: every pixel some ring holds is some cell's, so the cells that could reach an edge decide."""
+        when it has none: every pixel some ring holds is some cell's, so the cells that could reach an edge decide.
+        Worked once a reader (the slider's windows ask it each, W116)."""
+        if not hasattr(self, "_extent"):
+            self._extent = self._find_extent()
+        return self._extent
+
+    def _find_extent(self) -> tuple[int, int, int, int] | None:
         if self.n == 0:
             return None
         found = []

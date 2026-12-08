@@ -138,3 +138,33 @@ def test_a_window_reads_only_the_chunks_its_cells_fall_in_and_gets_what_the_span
     assert all(a % 128 == 0 and b <= n for a, b, _i, _j in runs)
     assert all(np.array_equal(v, s) for v, s in zip(read.values, span, strict=True))
     assert all(np.array_equal(v, s) for v, s in zip(whole.values, span, strict=True))
+
+
+def test_windows_sharing_the_runs_setup_draw_what_each_draws_alone(striped) -> None:  # noqa: F811
+    """W116: what every window of a run shares (the terrain objects' edit, the ground and face sills over the datum,
+    the strip's join) is worked once and held in ``shared``; a window drawn with it holds the pixels of the same window
+    drawn alone."""
+    cfg, tables, _crs, run = striped
+    cfg = _continuous(cfg)
+    g = tables.grid
+    ny, nx = tables.zmin.shape
+    west, south, east, north = g.x0, g.y0 - ny * g.dx, g.x0 + nx * g.dx, g.y0
+    halves = [(west, south, (west + east) / 2, north), ((west + east) / 2, south, east, north)]
+    index = len(frame_names(run / "results.h5")) // 2
+    shared: dict = {}
+    try:
+        for box in halves:
+            alone, held = LatticeWindow(cfg, tables, run, box, np), LatticeWindow(cfg, tables, run, box, np, shared)
+            try:
+                a, b = alone.frame(index), held.frame(index)
+            finally:
+                alone.close()
+                held.close()
+            assert np.isfinite(a["depth"]).any()
+            for field in a:
+                np.testing.assert_array_equal(a[field], b[field])
+        assert {key[0] for key in shared} >= {"edit", "below", "sills", "join"}
+    finally:
+        for value in shared.values():
+            value.close()
+

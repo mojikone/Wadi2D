@@ -356,3 +356,25 @@ def test_the_strip_and_the_squares_meet_without_a_step(striped, tmp_path) -> Non
     assert (both & across).sum() > 20
     at_join, inside = float(jump[both & across].mean()), float(jump[both & ~across].mean())
     assert at_join <= 2.0 * inside + 0.005
+
+
+def test_a_cells_node_slots_are_its_rings_incidences_as_the_search_finds_them(striped) -> None:
+    """W116: with no node twice in a ring, slot k of a cell is taken as its ring's k-th incidence, not searched for
+    among the strip's sorted keys; the two agree on every slot."""
+    from wadi2d.products.strip_pixels import StripReader
+
+    cfg, tables, _crs, _run = striped
+    reader = StripReader(cfg, tables, tables.strip, 0.0)
+    try:
+        keys = reader.inc_cell.astype(np.int64) * reader.nnodes + reader.inc_node
+        order = np.argsort(keys)
+        sorted_keys = keys[order]
+        assert not np.any(sorted_keys[1:] == sorted_keys[:-1])
+        cells = np.repeat(np.arange(reader.n), reader.length)
+        slots = np.concatenate([np.arange(m) for m in reader.length])
+        nodes = reader.cell_node[cells, slots]
+        found = order[np.minimum(np.searchsorted(sorted_keys, cells * reader.nnodes + nodes), sorted_keys.size - 1)]
+        assert cells.size > 0
+        np.testing.assert_array_equal(reader.cell_inc[cells, slots], found)
+    finally:
+        reader.close()

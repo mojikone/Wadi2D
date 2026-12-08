@@ -31,7 +31,7 @@ from wadi2d.products.blocks import (
     square_window_pixels,
 )
 from wadi2d.products.frames import FIELDS, STRIP_FIELDS, frame_names, run_maxima, strip_run_maxima
-from wadi2d.products.ground import CellReader, face_sills
+from wadi2d.products.ground import BUILD_EDIT, CellReader, face_sills
 from wadi2d.products.hazard import DRY
 from wadi2d.products.pixels import CELL_FILL, halo, kept_cells
 from wadi2d.products.step import (
@@ -150,7 +150,16 @@ class LatticeWindow:
         keep = keep_all & window_cells(keep_all.shape, grid.x0, grid.y0, grid.dx, window, halo(rule) + 1)
         self.held = ExitStack()
         cache = cache_folder(cfg, self.run)
-        reader = self.reader = self.held.enter_context(CellReader(cfg, tables, keep, datum=datum, cache=cache))
+        # what is the same for every window of the run is worked once and held in ``shared`` (W116: each new window
+        # of the web viewer worked it again, about half a second of every window's lay-out on W1D T1): the terrain
+        # objects' edit at this pixel, the ground and face sills over the datum, the strip's join
+        edit_key = ("edit", rule.pixel_m)
+        edit = shared[edit_key].value if shared is not None and edit_key in shared else BUILD_EDIT
+        reader = self.reader = self.held.enter_context(
+            CellReader(cfg, tables, keep, datum=datum, cache=cache, edit=edit)
+        )
+        if shared is not None and edit_key not in shared:
+            shared[edit_key] = _Kept(reader.edit)
         rows, cols, k = reader.rows, reader.cols, reader.k
         strips, extent = None, None
         strip_peak = None
@@ -190,7 +199,8 @@ class LatticeWindow:
         watch = Watch(lambda *_a, **_k: None, lambda: False, STAGES_RECORD)
         lattice = Lattice(
             xp, rule, watch, reader, strips, box, keep.shape,
-            (tables.zmin - reader.datum).astype(np.float32), face_sills(tables, reader.datum),
+            _held(shared, ("below", datum), lambda: (tables.zmin - datum).astype(np.float32)),
+            _held(shared, ("sills", datum), lambda: face_sills(tables, datum)),
             tuple(peak[name][rows, cols] for name in ("depth", "mean_depth", "speed", "hazard")),
             strip_peak, 1, sum(len(blocks) for _band, blocks in bands),
         )  # fmt: skip
@@ -199,7 +209,11 @@ class LatticeWindow:
         self.parts_held: dict = {}
         self.join_all = None
         if strips is not None and rule.surface != CELL_FILL:
-            _join_lattice(lattice, tables, keep, results, [])  # the join's cells; their one map read with each frame
+            from wadi2d.products.strip_join import strip_join
+
+            whole = _held(shared, ("join", datum), lambda: strip_join(tables, datum))
+            # the join's cells; their one map read with each frame
+            _join_lattice(lattice, tables, keep, results, [], whole)
             self.join_all = lattice.join_stack
         self.lattice = lattice
         self.jobs = [(n, block) for n, (_band, blocks) in enumerate(bands) for block in blocks]

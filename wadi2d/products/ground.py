@@ -43,6 +43,10 @@ READ_CACHE_MB = 256
 and closing the handles freed it at 1.2 s a handle: 21 s of Block 2's 32 s (W50)."""
 
 
+BUILD_EDIT = object()
+"""``CellReader``'s ``edit`` when it is to make the terrain objects' edit itself."""
+
+
 @dataclass
 class CellPixels:
     """The kept cells and their pixels; ``ground`` is (cells, k * k), rows south, over ``datum``."""
@@ -134,7 +138,10 @@ class CellReader:
         scale: int = 1,
         datum: float | None = None,
         cache: str | Path | None = None,
+        edit=BUILD_EDIT,
     ) -> None:
+        """``edit`` is the terrain objects' pixel edit already made at this reader's pixel (the slider's windows share
+        one, W116; None when the job has no objects); left out, it is made here."""
         grid = tables.grid
         self._stack = ExitStack()
         with RasterBed(cfg.terrain.dem) as probe:
@@ -145,8 +152,10 @@ class CellReader:
             self.k = bed.pixels_per_cell(grid.dx * scale)
             self.pixel = bed.pixel
             bed.bind(grid.x0, grid.y0)
-            objects = with_tables(cfg).terrain.objects
-            self.edit = apply_objects(grid, objects, bed.pixel, cfg.terrain, Ground(bed, grid.x0, grid.y0)).edit
+            if edit is BUILD_EDIT:
+                objects = with_tables(cfg).terrain.objects
+                edit = apply_objects(grid, objects, bed.pixel, cfg.terrain, Ground(bed, grid.x0, grid.y0)).edit
+            self.edit = edit
             self.rows, self.cols = np.nonzero(keep)
             if datum is None:
                 datum = float(tables.zmin[keep].min()) if self.rows.size else 0.0

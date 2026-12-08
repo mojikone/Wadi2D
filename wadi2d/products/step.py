@@ -627,23 +627,36 @@ def seal_rasters(copies, writers: list, watch: Watch) -> None:
         writer.commit()
 
 
-def _join_lattice(lattice: Lattice, tables: GridTables, keep: np.ndarray, results: Path, names: list[str]) -> None:
+def _join_lattice(
+    lattice: Lattice, tables: GridTables, keep: np.ndarray, results: Path, names: list[str], whole=None
+) -> None:
     """The strip's join with the squares on the continuous surface (W100): the replaced squares beside a kept square
-    and the saved maps of their strip cells, read once."""
+    and the saved maps of their strip cells, read once. ``whole`` is ``strip_join(tables, datum)`` already made (the
+    slider's windows share it, W116); it is read, never changed."""
+    from dataclasses import replace
+
     from wadi2d.products.strip_join import strip_join
 
     datum = lattice.reader.datum
-    join = strip_join(tables, datum)
+    join = strip_join(tables, datum) if whole is None else whole
     if join is None or join.rows.size == 0:
         return
     near = np.zeros(join.rows.size, bool)
     ny, nx = keep.shape
-    for dj in (-1, 0, 1):
-        for di in (-1, 0, 1):
-            r, c = join.rows + dj, join.cols + di
-            ok = (r >= 0) & (r < ny) & (c >= 0) & (c < nx)
-            near[ok] |= keep[r[ok], c[ok]]
-    join.rows, join.cols, join.cells = join.rows[near], join.cols[near], join.cells[near]
+    kept_rows, kept_cols = np.flatnonzero(keep.any(axis=1)), np.flatnonzero(keep.any(axis=0))
+    if kept_rows.size:  # only a square within a cell of the kept cells' box can touch one (W116: a slider window
+        # tested every square of the join, 0.07 s a window on W1D T1)
+        look = np.flatnonzero(
+            (join.rows >= kept_rows[0] - 1) & (join.rows <= kept_rows[-1] + 1)
+            & (join.cols >= kept_cols[0] - 1) & (join.cols <= kept_cols[-1] + 1)
+        )  # fmt: skip
+        rows0, cols0 = join.rows[look], join.cols[look]
+        for dj in (-1, 0, 1):
+            for di in (-1, 0, 1):
+                r, c = rows0 + dj, cols0 + di
+                ok = (r >= 0) & (r < ny) & (c >= 0) & (c < nx)
+                near[look[ok]] |= keep[r[ok], c[ok]]
+    join = replace(join, rows=join.rows[near], cols=join.cols[near], cells=join.cells[near])
     lattice.join = join
     # how far past a block the strip cells it works can open onto a square: its rings of the widest strip cells
     from wadi2d.products.strip_pixels import rings
