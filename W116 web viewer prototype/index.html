@@ -267,7 +267,7 @@ async function fetchParts(i, list) {
     }
     if (rawBytes > RAW_BYTES) trimRaw();
     T.fetches.push({ i, parts: list.length, at: performance.now(), ms: performance.now() - t0, server: +resp.headers.get("X-Total-Ms"),
-                     bytes: buf.byteLength, held: resp.headers.get("X-Held") === "1" });
+                     draw: +(resp.headers.get("X-Draw-Ms") || 0), bytes: buf.byteLength, held: resp.headers.get("X-Held") === "1" });
     for (const t of list) arrived(t, i);
   } catch (e) {
     T.events.push({ kind: "error", i, message: String(e) });

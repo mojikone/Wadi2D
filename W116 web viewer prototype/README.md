@@ -140,6 +140,15 @@ started at a new place, 47 steps, no wait (the first steps on the preview). No e
 block): a fresh 2 m view 18.8 s, a pan or zoom asked for all 192 frames again. `measure_tiles.py` and `measure.py`
 read the block page's internals and no longer run on this page.
 
+Moving while it loads (`measure_moving.py`, server just restarted; `measure/moving.json`, `moving_*.png`): a fresh 2 m
+view shows the 20 m preview of the same time in 0.05 s and its own 2 m frame in 5.5 s (`moving_2m_stand_in.png`,
+`moving_2m_own.png`). Moving 3 s into a new place, a half-screen pan, a zoom out to 4 m and back to 2 m, each before
+the last had loaded: no loaded frame was ever dropped (8, 31, 53, 72 frames of pieces kept, then 2,320), every step
+on its own frame or the preview and none blank, the view back at 2 m whole 45.5 s after the zoom back
+(`moving_final.png`), no error. The engine drew 203 boxes, median 272 ms; 10 took over 0.8 s, the longest 4.5 s (a
+new box shape lays out its aligned cells once). The 16 m stand-in was not caught: the server held that view's frames
+from the run before and drew them at once.
+
 ## Measured (`measure.py`, a fresh headless Chrome, 1366 x 768, his W1D T1 run, this PC's RTX 5080)
 
 | | Whole run (cells, 100 m) | 1:39,000 (10 m) | 1:3,667 on a wadi (2 m) |

@@ -1,0 +1,87 @@
+{
+ "16m": {
+  "stand_in_on_screen_s": NaN,
+  "own_frame_s": 0.0
+ },
+ "2m": {
+  "stand_in_on_screen_s": 0.05,
+  "own_frame_s": 5.47
+ },
+ "moving": {
+  "steps": [
+   {
+    "at": "3 s into the new place",
+    "kept_frames": 8,
+    "draw": {
+     "own": 1,
+     "previewed": 19,
+     "older": 0,
+     "waiting": 0
+    },
+    "pieces": 20,
+    "already_in": 1
+   },
+   {
+    "at": "2 s after a pan of half a screen",
+    "kept_frames": 31,
+    "draw": {
+     "own": 3,
+     "previewed": 17,
+     "older": 0,
+     "waiting": 0
+    },
+    "pieces": 20,
+    "already_in": 14
+   },
+   {
+    "at": "2 s after a zoom out to 4 m",
+    "kept_frames": 53,
+    "draw": {
+     "own": 0,
+     "previewed": 15,
+     "older": 0,
+     "waiting": 0
+    },
+    "pieces": 15,
+    "already_in": 0
+   },
+   {
+    "at": "0.5 s after zooming back to 2 m",
+    "kept_frames": 72,
+    "draw": {
+     "own": 14,
+     "previewed": 6,
+     "older": 0,
+     "waiting": 0
+    },
+    "pieces": 20,
+    "already_in": 20
+   },
+   {
+    "at": "whole view in",
+    "kept_frames": 2320,
+    "draw": {
+     "own": 20,
+     "previewed": 0,
+     "older": 0,
+     "waiting": 0
+    },
+    "pieces": 20,
+    "already_in": 20
+   }
+  ],
+  "kept_frames_never_dropped": true,
+  "final_view_complete_s_after_zoom_back": 45.46,
+  "engine_draws": 203,
+  "draw_ms_median": 272,
+  "draws_over_800_ms": 10,
+  "draw_ms_largest": [
+   1833,
+   1926,
+   1975.4,
+   4513.2,
+   4620.3
+  ],
+  "errors": []
+ }
+}
