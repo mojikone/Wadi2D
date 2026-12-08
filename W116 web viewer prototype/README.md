@@ -112,5 +112,5 @@ render process beside it, as QGIS has it. `measure/`: `measure.json`, screenshot
 
 ## Not done
 
-Hazard and arrival time (his approval first); the preview for the max depth's sister fields; the first 2 m frame of a
+Hazard and arrival time (his approval first); a preview for speed and hazard; the first 2 m frame of a
 new window (each worker lays the window out, 2.5 to 3.7 s); a phone layout check.
