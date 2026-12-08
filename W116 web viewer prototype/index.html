@@ -134,7 +134,10 @@ let info = null, grid = null, current = 0, mode = "anim";
 let playing = false, playTimer = null, stalled = false, previewBuilding = false;
 const REBUFFER_S = 1.5;   // after a wait, playback resumes when this many seconds of frames ahead are in
 const START_HOLD_S = 2.5; // Play waits up to this long for sharp frames before it starts, as a video does
+const START_HOLD_MAX_S = 8; // and, with no sharp frame in hand yet, up to this long (W116: starting to move at 2.5 s
+// cancelled a new 16 m area's first frames just before they came, 2.5 s lost)
 let holdUntil = 0;        // while Play waits for sharp frames: until when
+let holdLast = 0;         // the latest it waits when no sharp frame has come
 
 // ---- the animation in tiles fixed on the run's grid (his go of 2026-12-08: a pan or a zoom had dropped every 2 m
 // frame loaded and asked for the whole view again). Zoomed in, pieces of 320 pixels drawn by the engine at full detail,
@@ -295,6 +298,9 @@ function prune() {   // requests of no more use cancelled (the server drops them
 }
 async function fetchParts(i, list, prio = 1) {
   const t0 = performance.now(), r = list[0].level, req = { i, list, ctrl: new AbortController() };
+  // pieces with no frame yet: the engine lays their area out first, so this wait says nothing of the frames after it
+  // (W116: a new area's first 2.8 s set the read-ahead 13 frames past the ones just drawn)
+  const fresh = list.every(t => t.raw.size === 0);
   for (const t of list) t.inflight.add(i);
   framesBusy++; live.add(req);
   if (viewState) viewState.asked += list.length;
@@ -313,7 +319,7 @@ async function fetchParts(i, list, prio = 1) {
     const n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
     const base = 4 + n, detail = resp.headers.get("X-Detail"), pixel = resp.headers.get("X-Pixel-M");
     const enc = +(resp.headers.get("X-Enc") || 16), held = resp.headers.get("X-Held") === "1";
-    if (!held) { const s = (performance.now() - t0) / 1000, old = latency.get(r); latency.set(r, old === undefined ? s : 0.7 * old + 0.3 * s); }
+    if (!held && !fresh) { const s = (performance.now() - t0) / 1000, old = latency.get(r); latency.set(r, old === undefined ? s : 0.7 * old + 0.3 * s); }
     for (const [tx, ty, off, len] of head.parts) {
       const t = getTile("d", r, info.part, tx, ty);
       const blob = len ? new Blob([new Uint8Array(buf, base + off, len)], { type: "image/png" }) : null;
@@ -614,8 +620,10 @@ function tick() {
   if (mode === "anim" && holdUntil) {   // Play's start: sharp frames for as long as one takes to come, or the time up
     const k = Math.max(2, Math.ceil((latency.get(screen ? screen.r : 0) ?? 1.0) * fps));
     const r = grid.resolutions[levelFor(map.getView().getResolution() || 1e9)];   // the view asked for, maybe not drawn yet
-    const waiting = r < info.dx * (1 - 1e-9) && (!screen || !screen.detail || screen.r !== r || sharpAhead(k) < k);
-    if (waiting && performance.now() < holdUntil) { showStats(); playTimer = setTimeout(tick, 50); return; }
+    const other = !screen || !screen.detail || screen.r !== r;
+    const waiting = r < info.dx * (1 - 1e-9) && (other || sharpAhead(k) < k), none = waiting && (other || sharpAhead(1) < 1);
+    const now = performance.now();
+    if (waiting && (now < holdUntil || (none && now < holdLast))) { showStats(); playTimer = setTimeout(tick, 50); return; }
     holdUntil = 0; T.events.push({ kind: "started", frame: current, at: performance.now() });
   }
   if (mode === "anim") {
@@ -638,6 +646,7 @@ function play(on) {
   clearTimeout(playTimer); playTimer = null;
   document.getElementById("play").textContent = on ? "Pause" : "Play";
   holdUntil = on && mode === "anim" ? performance.now() + START_HOLD_S * 1000 : 0;
+  holdLast = holdUntil ? performance.now() + START_HOLD_MAX_S * 1000 : 0;
   if (on) { pump(); tick(); }
   showStats();
 }

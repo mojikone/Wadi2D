@@ -290,6 +290,43 @@ frames to the worker holding it trades against spreading them); an 8 m screen is
 its pixels) and 16 m at 10 m, because the pixels are the map pixel times divisors of the cell (a 5 or 8 m step is an
 engine rule); about 0.2 s of every window's lay-out is fixed.
 
+### Play's start on a new area (his "Your recommendation", 2026-12-08)
+
+My recommendation was a coarser drawing pixel at 8 and 16 m; measured, it is withdrawn. The engine's frame times on
+an 8 m screen: 0.30 s at the 4 m pixel, 0.24 s at 5 m, 0.13 s at 10 m. On a 16 m screen: 0.30 s at 10 m, 0.62 s at
+5 m. The cost is per cell, not per pixel, so a coarser pixel buys about 20 % at 8 m and nothing at 16 m.
+
+A timed trace of Play on a new area found the start, not the drawing:
+- At 8 m the three workers each lay the same new area out at once, 1.3 s each against about 0.6 s alone. The first
+  sharp frame came at 2.89 s.
+- At 16 m Play stopped waiting at 2.5 s and moved on. `prune()` then cancelled frames 40 to 43 and 46 to 49 just
+  before they arrived, and the first sharp frame came at 5.34 s.
+- The read-ahead's latency took the first request's wait, lay-out included, as a frame's time. The lead jumped
+  about 13 frames, past the frames just drawn.
+
+The fix, in the page only (`index.html`):
+- Play waits up to 8 s while no sharp frame has come (`START_HOLD_MAX_S`), and 2.5 s as before once one has.
+- A request whose pieces hold no frame yet stays out of the latency estimate.
+
+Measured on CPU servers only, because the four W117 runs hold the GPU. The old and new pages alternated, each on a
+fresh server, by `measure/start/trace_measure.py`; logs are `measure/start/cpu_*.log`.
+
+| First sharp frame on Play (share of 12 s of play sharp) | Old page, run 1 | Old page, run 2 | New page, run 1 | New page, run 2 |
+|---|---|---|---|---|
+| 2 m | 1.37 s (90 %) | 1.13 s (92 %) | 1.21 s (90 %) | 1.29 s (91 %) |
+| 8 m | none in 12 s (0 %) | none (0 %) | 4.23 s (5 %) | 3.36 s (4 %) |
+| 16 m | none (0 %) | none (0 %) | 5.91 s (4 %) | none (0 %) |
+
+On the CPU the old page never shows a sharp frame at 8 or 16 m within 12 s; the new one does at 8 m every time. Play
+after the start is drawing-bound on the CPU (4 to 5 % sharp) and says nothing about the GPU.
+
+The GPU comparison is not done. One old-page run on the GPU, `stream_before_local_1.json`, gave a first sharp frame at
+2.73 s at 8 m and 5.46 s at 16 m. The new page's GPU run hung for 2.4 h inside the measuring harness, with its output
+discarded, and was stopped. Four traced reruns, two of each page, then finished in 84 to 107 s each, so [Likely] a stalled
+headless Chrome or Playwright call, not the page. The GPU comparison waits for the end of W117.
+
+The live server reads `index.html` on every request, so https://wadi2d.omanfp.com has served this page since the edit.
+
 ## Measured (`measure.py`, a fresh headless Chrome, 1366 x 768, his W1D T1 run, this PC's RTX 5080)
 
 | | Whole run (cells, 100 m) | 1:39,000 (10 m) | 1:3,667 on a wadi (2 m) |
