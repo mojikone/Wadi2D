@@ -156,6 +156,56 @@ draw; `measure/standin.json`, `standin_*.png`): at the wadi and at a view lying 
 `measure_moving.py` did not catch it (its 16 m row reads no stand-in and an own frame at 0.0 s): its wait for a
 screen of stand-ins only timed out after 30 s, by when the own frames had come; the cause of that is not established.
 
+### Streaming, as the QGIS slider (his word of 2026-12-08: "feel like streaming as you did in QGIS")
+
+Read as two numbers: how soon a move (Play, a drag, a pan) shows a sharp picture, and how much of playing is sharp.
+`measure_stream.py`: on a server just started, at 2, 8 and 16 m, Play at 4 frames a second on arrival (12 s), a drag
+of 30 frames in 1.5 s, three half-screen pans while playing; on this PC and on a link held to 30 Mbit/s down
+(`measure/stream_*.json`).
+
+Found first:
+- A 2 m frame of the view's 15 pieces: 0.2 s to draw, 0.05 to 0.14 s to pack in the 16-bit form. A new area: 1.4 s
+  alone to lay out its window at 2 m (three quarters of it the terrain objects' edits, engine code shared with the
+  maps of record: not touched), 4.7 to 7 s at 8 and 16 m, each worker its own; then 0.55 to 0.7 s a frame there.
+- This PC uploads at 141 Mbit/s (Cloudflare's speed test): a viewer's own link sets the pace over the internet.
+- The stall at the start of play: on this PC the browser opens six connections to the server (HTTP/1.1), and the six
+  frame requests waiting on a new area's layout held them all, so the preview (66 ms when it got through) queued
+  behind them for seconds. Through the tunnel the browser speaks HTTP/2 and has no such limit.
+- My earlier guess for the 45.5 s after moving (leftover requests) was wrong: the page held at most 6 in flight.
+
+Built (viewer only; engine untouched):
+- The server's one queue for the drawing workers (`Dispatch`): a job goes to the first worker free, the frame on the
+  screen now first, and one whose browser has gone (a move, a cancel) is dropped before it is drawn (4 of 4 in the
+  check). Starlette's `is_disconnected()` never fires under the access middleware; the request's own messages are read.
+- The page: while playing it asks for the frames the playhead will reach when they can arrive (recent wait x frames a
+  second ahead) and cancels those passed or off the screen; paused, the slider's frame goes first, past the cap. On
+  this PC 4 frame and 2 preview requests at once; through the tunnel 6 and 6.
+- Play waits up to 2.5 s for sharp frames before it starts ("Starting…"), as a video does; then plays on the preview.
+- Pieces in 8 bits: depth on a log scale from 0.01 to 60 m, 255 steps of 3.5 % (3.5 mm at 0.1 m), a grey PNG: 27 to
+  38 % fewer bytes and a quarter of the packing time; the browser reads the codes back exactly (checked); the threshold
+  cuts in the same units, as centimetres did. Hazard, the max-depth tiles and the value under the cursor unchanged; a
+  tab opened before gets the 16-bit form.
+- Stand-ins drawn smoothed, not as 20 m blocks; at 8 m and wider a preview four times coarser (a tile or two a
+  screen) comes first, then the 20 m one, which there is a tile a piece.
+- The workers lay out the run's aligned cells before the server says ready.
+
+| | before, this PC | after | before, 30 Mbit/s | after |
+|---|---|---|---|---|
+| 2 m, Play on arrival: first sharp | 2.7 s, after a 2.7 s stall | 1.9 to 2.0 s, no stall | 2.0 s, 2.3 s stall | 2.1 to 2.4 s, no stall |
+| 2 m, share of play sharp | 97 % (after the stall) | 85 to 93 % | 53 % | 83 to 89 % |
+| 2 m, drag, sharp after letting go | at once | at once | 1.2 s | at once |
+| 2 m, pans while playing: share sharp | 58 % | 67 to 70 % | 53 % | 68 % |
+| 8 / 16 m, stalls at the start of play | 4.7 / 7.7 s | none | 7.6 / 10.2 s | none |
+| 8 / 16 m, share of play sharp | 0 / 0 % | 26 to 27 / 12 to 26 % | 77 / 16 % (stalled) | 17 to 22 / 4 to 10 % |
+| 8 / 16 m, drag, sharp after letting go | 1.9 / 3.5 s | 0.9 to 1.4 s | 1.9 / 2.9 s | 1.2 s |
+
+Shares before and in the first build are of pictures drawn; with the coarse stand-in they are of time on screen
+(the blank share, of pictures 7 to 31 %, is 0 to 2 % of the time). At 8 and 16 m playing stays mostly on the
+smoothed preview: the engine draws a screen there in 0.55 to 0.7 s, under the play rate, and lays out each new area
+in 5 s or more. Five workers did not help on this PC (only 4 requests leave the browser at once; each worker lays out
+its own copy of every new area): 2 m 80 %, 8 m 17 %; three kept. Not tested: the tunnel itself (HTTP/2) from outside,
+a phone, his own eye on the feel.
+
 ## Measured (`measure.py`, a fresh headless Chrome, 1366 x 768, his W1D T1 run, this PC's RTX 5080)
 
 | | Whole run (cells, 100 m) | 1:39,000 (10 m) | 1:3,667 on a wadi (2 m) |
@@ -185,6 +235,8 @@ render process beside it, as QGIS has it. `measure/`: `measure.json`, screenshot
 
 ## Not done
 
-Hazard and arrival time (his approval first); a preview for speed and hazard; the first 2 m frame of a
-new view (3 s: each worker lays out the window of its box); the bytes of a 2 m view on the internet (104 MB for its
-192 frames, timed only on this PC); a phone layout check.
+Hazard and arrival time (his approval first); a preview for speed and hazard; a new area's layout (1.4 s at 2 m,
+5 s and more at 8 and 16 m, each worker its own; three quarters of it the terrain objects' edits in the engine, his
+call: it is shared with the maps of record); playing sharp at 8 and 16 m (the engine's drawing there is under the play
+rate); the bytes of a 2 m view on the internet (63 MB for 12 s of play at 2 m in 8 bits); the tunnel timed from
+outside; a phone layout check.
