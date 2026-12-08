@@ -1,0 +1,10 @@
+﻿python.exe : D:\Mojtaba\Renardet\Wadi2D\.venv\Lib\site-packages\cupy\_environment.py:286: UserWarning: CUDA path could 
+not be detected. Set CUDA_PATH environment variable if CuPy fails to load.
+At D:\Mojtaba\Renardet\Wadi2D\W117 Block 2 return periods\run_all.ps1:15 char:5
++     & $py $preview $out *> (Join-Path $logs "preview_$name.txt"); Sta ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (D:\Mojtaba\Rena... fails to load.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  warnings.warn(
+D:\Mojtaba\Renardet\Wadi2D\W117 Block 2 return periods\runs\HybridLumped_100yr\web_preview.h5 in 29 s, 29 MB
