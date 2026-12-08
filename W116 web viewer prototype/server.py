@@ -30,7 +30,7 @@ import drawer
 import maxtiles
 import numpy as np
 import preview
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from maxtiles import MAX_FILES, pack
 
@@ -107,7 +107,8 @@ lock = threading.Lock()
 tile_cache: OrderedDict = OrderedDict()
 frame_cache: OrderedDict = OrderedDict()
 frame_lock = threading.Lock()
-EXPOSED = "X-Frame, X-Detail, X-Pixel-M, X-Pending, X-Draw-Ms, X-Total-Ms, X-Held, X-Level-M, X-Rows, X-Cols, X-Extent, X-Frames, X-Dry"
+EXPOSED = ("X-Frame, X-Detail, X-Pixel-M, X-Pending, X-Draw-Ms, X-Total-Ms, X-Held, X-Level-M, X-Rows, X-Cols, X-Extent, "
+           "X-Frames, X-Dry, X-Pack-Ms, X-Queue-Ms, X-Wait-Ms, X-Enc")
 
 
 @app.get("/api/info")
@@ -186,44 +187,124 @@ def _keep(cache: OrderedDict, key, value: tuple[bytes, dict], total: str, most: 
             state[total] -= len(gone)
 
 
+async def _gone(request) -> None:
+    """Returns when the browser has gone (the request cancelled, the page closed)."""
+    while (await request.receive())["type"] != "http.disconnect":
+        pass
+
+
+class Dispatch:
+    """The drawing workers' one queue (W116, his word of 2026-12-08: as smooth as the QGIS slider). A job goes to a
+    worker only when it is free, so what waits stays here, where it can be put in order and dropped: the frame on the
+    screen now (priority 0) before frames read ahead (1), the newest first among those on screen now, and a job whose
+    browser has gone (the map moved, the request cancelled) dropped before it is drawn. Run on the server's event loop
+    only, so it needs no lock."""
+
+    def __init__(self, workers: list) -> None:
+        self.workers = workers
+        self.free = list(range(len(workers)))
+        self.queue: list = []
+        self.count = 0
+
+    async def run(self, request, priority: int, fn, *args):
+        import asyncio
+        import heapq
+
+        loop = asyncio.get_running_loop()
+        self.count += 1
+        order = -self.count if priority == 0 else self.count  # the newest slider frame first; reads ahead in turn
+        job = {"fn": fn, "args": args, "done": loop.create_future(), "started": False, "dropped": False,
+               "at": time.perf_counter(), "waited": 0.0}  # fmt: skip
+        heapq.heappush(self.queue, (priority, order, id(job), job))
+        self._next(loop)
+        gone = asyncio.ensure_future(_gone(request))  # Starlette's is_disconnected() never sees a disconnect under
+        # the access middleware (it cancels its own read at once), so the request's messages are read here instead
+        try:
+            await asyncio.wait({job["done"], gone}, return_when=asyncio.FIRST_COMPLETED)
+            if job["done"].done():
+                return job["done"].result(), job["waited"]
+            job["dropped"] = not job["started"]
+            if job["dropped"]:
+                return None, job["waited"]
+            return await job["done"], job["waited"]  # begun already: its pieces are kept for the next asking
+        except asyncio.CancelledError:  # the request ended under us (the browser went): not drawn if not begun
+            job["dropped"] = not job["started"]
+            raise
+        finally:
+            gone.cancel()
+
+    def _next(self, loop) -> None:
+        import heapq
+
+        while self.free and self.queue:
+            _p, _o, _i, job = heapq.heappop(self.queue)
+            if job["dropped"]:
+                state["dropped"] = state.get("dropped", 0) + 1
+                continue
+            worker = self.free.pop(0)
+            job["started"], job["waited"] = True, time.perf_counter() - job["at"]
+            future = self.workers[worker].submit(job["fn"], *job["args"])
+            future.add_done_callback(lambda f, w=worker, j=job: loop.call_soon_threadsafe(self._finish, loop, w, j, f))
+
+    def _finish(self, loop, worker: int, job: dict, future) -> None:
+        self.free.append(worker)
+        if not job["done"].done():
+            error = future.exception()
+            if error is None:
+                job["done"].set_result(future.result())
+            else:
+                job["done"].set_exception(error)
+        self._next(loop)
+
+
 @app.get("/api/parts")
-def anim_parts(r: float, t: float, want: str, field: str = "depth") -> Response:
+async def anim_parts(
+    request: Request, r: float, t: float, want: str, field: str = "depth", enc: int = 16, p: int = 1
+) -> Response:  # fmt: skip
     """Pieces of one saved map at full detail, ``want`` their columns and rows on the grid of ``PART`` pixels at pixel
-    ``r`` ("col.row,..."): those not in memory drawn by the engine in one go (the box round them, by the worker whose
-    turn the frame is), each sent as a PNG, empty where dry. The body: a little-endian uint32 giving the length of a
-    JSON head ({"parts": [[col, row, offset, length], ...]}), the head, then the PNGs one after another."""
+    ``r`` ("col.row,..."): those not in memory drawn by the engine in one go (the box round them, by the first worker
+    free, in the order :class:`Dispatch` keeps), each sent as a PNG, empty where dry; ``enc`` 8 sends depth and speed
+    in 8 bits (``maxtiles.pack8``), ``p`` 0 marks the frame on the screen now. The body: a little-endian uint32 giving
+    the length of a JSON head ({"parts": [[col, row, offset, length], ...]}), the head, then the PNGs one after
+    another."""
     import struct
 
     start = time.perf_counter()
     source = state["source"]
     index = source.frame_at(t)
+    enc = 8 if enc == 8 and field in ("depth", "speed") else 16
     wanted = [tuple(int(v) for v in w.split(".")) for w in want.split(",") if w]
     found, missing = {}, []
     with frame_lock:
         for col, row in wanted:
-            held = frame_cache.get(("part", field, round(r, 6), col, row, index))
+            held = frame_cache.get(("part", field, enc, round(r, 6), col, row, index))
             if held is None:
                 missing.append((col, row))
             else:
-                frame_cache.move_to_end(("part", field, round(r, 6), col, row, index))
+                frame_cache.move_to_end(("part", field, enc, round(r, 6), col, row, index))
                 found[(col, row)] = held[0]
-    head = {"X-Pending": "0", "X-Held": "1" if not missing else "0"}
+    head = {"X-Pending": "0", "X-Held": "1" if not missing else "0", "X-Enc": str(enc)}
     if missing:
         span, inset = PART * r, 1e-7  # inset: the box's own cells, not a row or column of the next
         a, b = min(c for c, _ in missing), max(c for c, _ in missing)
         c, d = min(w for _, w in missing), max(w for _, w in missing)
         extent = (source.x0 + a * span + inset, source.y0 - (d + 1) * span + inset,
                   source.x0 + (b + 1) * span - inset, source.y0 - c * span - inset)  # fmt: skip
-        workers = state["draw"]
         offsets = [(col - a, row - c) for col, row in missing]
-        pngs, drawn = workers[index % len(workers)].submit(
-            drawer.parts, t, extent, (b - a + 1) * PART, (d - c + 1) * PART, PART, offsets, field
-        ).result()
+        done, waited = await state["dispatch"].run(
+            request, 0 if p == 0 else 1, drawer.parts, t, extent, (b - a + 1) * PART, (d - c + 1) * PART, PART,
+            offsets, field, enc, time.time(),
+        )  # fmt: skip
+        if done is None:  # the browser went before a worker was free: nothing drawn
+            return Response(status_code=204)
+        pngs, drawn = done
         head.update(drawn)
+        head["X-Wait-Ms"] = f"{waited * 1000:.1f}"
         for place, png in zip(missing, pngs, strict=True):
             found[place] = png
             if drawn["X-Pending"] == "0":
-                _keep(frame_cache, ("part", field, round(r, 6), *place, index), (png, {}), "frame_bytes", FRAMES_KEPT_BYTES)
+                key = ("part", field, enc, round(r, 6), *place, index)
+                _keep(frame_cache, key, (png, {}), "frame_bytes", FRAMES_KEPT_BYTES)
     parts, at = [], 0
     for col, row in wanted:
         parts.append([col, row, at, len(found[(col, row)])])
@@ -352,6 +433,7 @@ def stats() -> JSONResponse:
     found = {
         "frames": len(state["source"].names), "frames_held": len(frame_cache),
         "frames_held_mb": round(state.get("frame_bytes", 0) / 1024**2, 1), "draw_workers": len(state["draw"]),
+        "dropped_before_drawn": state.get("dropped", 0),
         "preview": "ready" if _preview_attrs() is not None else {"building": _preview_progress()},
     }  # fmt: skip
     return JSONResponse(found)
@@ -386,6 +468,7 @@ def main() -> None:
             target=preview.build, args=(source.run, args.backend, Path(state["preview_progress"])), daemon=True)  # fmt: skip
         state["preview_build"].start()
     state["draw"] = [ProcessPoolExecutor(1) for _ in range(max(args.workers, 1))]
+    state["dispatch"] = Dispatch(state["draw"])
     started = [worker.submit(drawer.start, str(source.run), args.backend) for worker in state["draw"]]
     ready = [s.result() for s in started]  # every worker up before the first visit
     first = ready[0]

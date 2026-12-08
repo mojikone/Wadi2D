@@ -65,26 +65,32 @@
 const DEPTH_STOPS = [[0.0, 190, 225, 255, 0], [0.05, 165, 210, 250, 110], [0.5, 70, 140, 225, 190],
                      [2.0, 20, 75, 175, 225], [5.0, 8, 30, 100, 245]];
 const CODE_MAX = 65535, PER_M = 100;   // depth in cm, packed in red and green
+const ENC = 8, LOG8 = [0.01, 60.0];    // pieces asked for in 8 bits: 0 dry, 1 to 255 on a log scale (server maxtiles.LOG8)
 let AHEAD = 6;                         // frames asked of the engine at once: two for each drawing worker
-const SLABS_AT_ONCE = 6;               // preview requests at once (16 frames of one tile each)
+let SLABS_AT_ONCE = 6;                 // preview requests at once (16 frames of one tile each)
 const RAW_BYTES = 900e6;               // engine frames held packed, all tiles together: the tiles seen longest ago go first
 const SLAB_BYTES = 400e6;              // preview frames held unpacked (the browser's own cache keeps them packed besides)
 const COLOURED_BYTES = 600e6;          // frames held coloured, ready to draw
 const T = { events: [], fetches: [], draws: [], tiles: [], slabs: [] };   // timings, read by the test
 window.__w116 = T;
-let lut = new Uint32Array(CODE_MAX + 1), threshold = 0.1, lutVersion = 0;
+let lut = new Uint32Array(CODE_MAX + 1), lut8 = new Uint32Array(256), threshold = 0.1, lutVersion = 0;
+const latency = new Map();             // seconds from asking for a frame to having it, by pixel size (recent mean)
 
 function buildLut(cutM) {
   const littleEndian = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
   const cut = Math.round(cutM * PER_M);
-  for (let code = 0; code <= CODE_MAX; code++) {
-    const d = code / PER_M;
-    if (code < cut || code === 0) { lut[code] = 0; continue; }
+  const colourOf = d => {
     let i = 0; while (i < DEPTH_STOPS.length - 1 && d > DEPTH_STOPS[i + 1][0]) i++;
     const a = DEPTH_STOPS[i], b = DEPTH_STOPS[Math.min(i + 1, DEPTH_STOPS.length - 1)];
     const f = b[0] > a[0] ? Math.min(Math.max((d - a[0]) / (b[0] - a[0]), 0), 1) : 0;
     const c = [1, 2, 3, 4].map(k => Math.round(a[k] + (b[k] - a[k]) * f));
-    lut[code] = littleEndian ? (c[3] << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0 : (c[0] << 24 | c[1] << 16 | c[2] << 8 | c[3]) >>> 0;
+    return littleEndian ? (c[3] << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0 : (c[0] << 24 | c[1] << 16 | c[2] << 8 | c[3]) >>> 0;
+  };
+  for (let code = 0; code <= CODE_MAX; code++) lut[code] = code < cut || code === 0 ? 0 : colourOf(code / PER_M);
+  // an 8-bit code cut as a centimetre is: kept when it is at or above the threshold's own code, rounded
+  const cut8 = cutM > LOG8[0] ? Math.round(1 + 254 * Math.log(Math.min(cutM, LOG8[1]) / LOG8[0]) / Math.log(LOG8[1] / LOG8[0])) : 1;
+  for (let code = 0; code < 256; code++) {
+    lut8[code] = code === 0 || code < cut8 ? 0 : colourOf(LOG8[0] * (LOG8[1] / LOG8[0]) ** ((code - 1) / 254));
   }
   lutVersion++;
   const g = DEPTH_STOPS.map(s => `rgba(${s[1]},${s[2]},${s[3]},${(s[4] / 255).toFixed(2)}) ${(s[0] / 5 * 100).toFixed(0)}%`);
@@ -101,11 +107,13 @@ async function pixelsOf(blob) {
   raw.close();
   return scratchCtx.getImageData(0, 0, scratch.width, scratch.height);
 }
-async function colour(blob) {   // an engine frame: centimetres in red and green, alpha clear where dry
+async function colour(blob, enc) {   // an engine frame: centimetres in red and green, alpha clear where dry; or,
+  // enc 8, one grey code (0 dry)
   const t0 = performance.now();
   const img = await pixelsOf(blob);
   const px = new Uint32Array(img.data.buffer), src = img.data;
-  for (let i = 0, j = 0; i < px.length; i++, j += 4) px[i] = src[j + 3] ? lut[(src[j] << 8) | src[j + 1]] : 0;
+  if (enc === 8) for (let i = 0, j = 0; i < px.length; i++, j += 4) px[i] = lut8[src[j]];
+  else for (let i = 0, j = 0; i < px.length; i++, j += 4) px[i] = src[j + 3] ? lut[(src[j] << 8) | src[j + 1]] : 0;
   const out = await createImageBitmap(img);
   T.draws.push(performance.now() - t0);
   return out;
@@ -125,6 +133,8 @@ ol.proj.proj4.register(proj4);
 let info = null, grid = null, current = 0, mode = "anim";
 let playing = false, playTimer = null, stalled = false, previewBuilding = false;
 const REBUFFER_S = 1.5;   // after a wait, playback resumes when this many seconds of frames ahead are in
+const START_HOLD_S = 2.5; // Play waits up to this long for sharp frames before it starts, as a video does
+let holdUntil = 0;        // while Play waits for sharp frames: until when
 
 // ---- the animation in tiles fixed on the run's grid (his go of 2026-12-08: a pan or a zoom had dropped every 2 m
 // frame loaded and asked for the whole view again). Zoomed in, pieces of 320 pixels drawn by the engine at full detail,
@@ -177,10 +187,13 @@ function screenFor(extent, resolution) {
   const r = grid.resolutions[levelFor(resolution)];
   if (r < info.dx * (1 - 1e-9)) {
     const list = tilesOver("d", r, info.part, extent);
-    return { detail: true, r, list, under: list.map(underOf) };
+    // further out (8 and 16 m on W1D T1) the 20 m preview under the pieces is a tile a piece, as heavy as the frames:
+    // a preview four times coarser, a tile or two a screen, comes first so no piece waits blank
+    const coarse = r >= info.dx / 4 ? tilesOver("p", Math.min(previewLevelFor(r) + 2, info.preview.levels - 1), info.preview.side, extent) : [];
+    return { detail: true, r, list, under: list.map(underOf), coarse };
   }
   const k = previewLevelFor(r);
-  return { detail: false, r, k, list: tilesOver("p", k, info.preview.side, extent), under: [] };
+  return { detail: false, r, k, list: tilesOver("p", k, info.preview.side, extent), under: [], coarse: [] };
 }
 function underOf(t) {   // the preview's tile of the cells under a piece, as wide as the piece at least (holding it
   // whole on W1D T1: 128 cells under the pieces of 2, 4 and 8 m, 256 under those of 16 m)
@@ -192,12 +205,13 @@ function setScreen(s) {
   screen = s;
   const now = performance.now();
   onScreen = new Set();
-  for (const t of [...s.list, ...s.under]) { t.lastUsed = now; onScreen.add(t.key); }
+  for (const t of [...s.list, ...s.under, ...s.coarse]) { t.lastUsed = now; onScreen.add(t.key); }
   const keys = s.list.map(t => t.key).sort().join(" ");
   if (!viewState || viewState.keys !== keys) {
     const ready = s.list.filter(complete).length;
     viewState = { keys, started: now, firstAt: 0, fullAt: 0, tiles: s.list.length, ready, asked: 0 };
     T.events.push({ kind: "view", at: now, tiles: s.list.length, ready, detail: s.detail, r: s.r });
+    prune();
     setTimeout(pump, 0);
   }
 }
@@ -217,6 +231,17 @@ function order() {   // the slider's frame, then outward, two ahead for each one
   }
   return out;
 }
+function leadFrames() {   // playing: the frames that pass while a frame asked for now is drawn and sent
+  const fps = +document.getElementById("fps").value, lat = latency.get(screen ? screen.r : 0) ?? 1.0;
+  return Math.min(Math.floor(info.frames / 2), Math.max(1, Math.ceil((lat + 0.25) * fps)));
+}
+function fetchOrder() {   // paused: as order(); playing: from the frame the playhead reaches when one asked for now
+  // comes, onward (the frames before it are shown on the preview: asking for them would only bring them too late)
+  if (!playing || holdUntil) return order();
+  const n = info.frames, out = [];
+  for (let j = leadFrames(); j < n; j++) out.push((current + j) % n);
+  return out;
+}
 function slabOrder() {
   const n = Math.ceil(info.frames / info.preview.slab), s = slabOf(current), out = [s];
   if (playing) { for (let j = 1; j < n; j++) out.push((s + j) % n); return out; }
@@ -225,7 +250,7 @@ function slabOrder() {
 }
 function pump() {
   if (!info || mode !== "anim" || !screen) return;
-  const previews = screen.detail ? [...new Set(screen.under)] : screen.list;
+  const previews = screen.detail ? [...screen.coarse, ...new Set(screen.under)] : screen.list;
   outer: for (const s of slabOrder()) {
     for (const t of previews) {
       if (slabsBusy >= SLABS_AT_ONCE) break outer;
@@ -233,23 +258,38 @@ function pump() {
     }
   }
   if (screen.detail) {   // each frame of the screen's missing pieces asked for in one go, from the slider outward
-    for (const i of order()) {
+    if (!playing) {   // the slider's frame first and past the cap: the server draws it before any frame read ahead
+      const now = screen.list.filter(t => !t.raw.has(current) && !t.inflight.has(current) && !t.retry.has(current));
+      if (now.length && framesBusy < AHEAD + 1) fetchParts(current, now, 0);
+    }
+    for (const i of fetchOrder()) {
       if (framesBusy >= AHEAD) break;
       const missing = screen.list.filter(t => !t.raw.has(i) && !t.inflight.has(i) && !t.retry.has(i));
-      if (missing.length) fetchParts(i, missing);
+      if (missing.length) fetchParts(i, missing, 1);
     }
   }
   showStats();
 }
 
-async function fetchParts(i, list) {
-  const t0 = performance.now(), r = list[0].level;
+const live = new Set();   // the piece requests out: { i, list, ctrl }
+function prune() {   // requests of no more use cancelled (the server drops them if no worker has begun them): every
+  // piece of theirs off the screen, or, playing, their frame already passed by the playhead
+  const n = info.frames;
+  for (const req of live) {
+    const off = !req.list.some(t => onScreen.has(t.key)), passed = playing && (req.i - current + n) % n > n / 2;
+    if (off || passed) req.ctrl.abort();
+  }
+}
+async function fetchParts(i, list, prio = 1) {
+  const t0 = performance.now(), r = list[0].level, req = { i, list, ctrl: new AbortController() };
   for (const t of list) t.inflight.add(i);
-  framesBusy++;
+  framesBusy++; live.add(req);
   if (viewState) viewState.asked += list.length;
   try {
     const want = list.map(t => `${t.tx}.${t.ty}`).join(",");
-    const resp = await fetch(`/api/parts?${new URLSearchParams({ r, t: info.frames_s[i], want })}`);
+    const query = new URLSearchParams({ r, t: info.frames_s[i], want, enc: ENC, p: prio });
+    const resp = await fetch(`/api/parts?${query}`, { signal: req.ctrl.signal });
+    if (resp.status === 204) return;   // cancelled here and dropped there before it was drawn
     if (!resp.ok) { T.events.push({ kind: "error", i, status: resp.status }); return; }
     const buf = await resp.arrayBuffer();
     if (+resp.headers.get("X-Pending") > 0) {   // not yet this frame at full detail: asked again shortly, never kept
@@ -259,21 +299,25 @@ async function fetchParts(i, list) {
     }
     const n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
     const base = 4 + n, detail = resp.headers.get("X-Detail"), pixel = resp.headers.get("X-Pixel-M");
+    const enc = +(resp.headers.get("X-Enc") || 16), held = resp.headers.get("X-Held") === "1";
+    if (!held) { const s = (performance.now() - t0) / 1000, old = latency.get(r); latency.set(r, old === undefined ? s : 0.7 * old + 0.3 * s); }
     for (const [tx, ty, off, len] of head.parts) {
       const t = getTile("d", r, info.part, tx, ty);
       const blob = len ? new Blob([new Uint8Array(buf, base + off, len)], { type: "image/png" }) : null;
-      t.raw.set(i, blob); t.detail = detail; t.pixel = pixel;
+      t.raw.set(i, blob); t.detail = detail; t.pixel = pixel; t.enc = enc;
       if (blob) { t.bytes += len; rawBytes += len; }
     }
     if (rawBytes > RAW_BYTES) trimRaw();
     T.fetches.push({ i, parts: list.length, at: performance.now(), ms: performance.now() - t0, server: +resp.headers.get("X-Total-Ms"),
-                     draw: +(resp.headers.get("X-Draw-Ms") || 0), bytes: buf.byteLength, held: resp.headers.get("X-Held") === "1" });
+                     draw: +(resp.headers.get("X-Draw-Ms") || 0), wait: +(resp.headers.get("X-Wait-Ms") || 0),
+                     pack: +(resp.headers.get("X-Pack-Ms") || 0), bytes: buf.byteLength, held, prio, r });
     for (const t of list) arrived(t, i);
   } catch (e) {
-    T.events.push({ kind: "error", i, message: String(e) });
+    if (e.name === "AbortError") T.events.push({ kind: "cancelled", i, at: performance.now() });
+    else T.events.push({ kind: "error", i, message: String(e) });
   } finally {
     for (const t of list) t.inflight.delete(i);
-    framesBusy--;
+    framesBusy--; live.delete(req);
     pump();
   }
 }
@@ -352,7 +396,7 @@ async function ensureColoured(t, i) {
   try {
     if (t.kind === "d") {
       const blob = t.raw.get(i);
-      if (blob) bitmap = await colour(blob);
+      if (blob) bitmap = await colour(blob, t.enc);
     } else {
       const slab = t.slabs.get(slabOf(i)), n = t.side * t.side, off = (i - slab.first) * n;
       if (anyWet(slab.codes, off, n)) bitmap = await colourCodes(slab.codes, off, t.side);
@@ -442,10 +486,12 @@ const animSource = new ol.source.ImageCanvas({
       const x0 = Math.round((e[0] - extent[0]) * sx), y0 = Math.round((extent[3] - e[3]) * sy);
       return [x0, y0, Math.round((e[2] - extent[0]) * sx) - x0, Math.round((extent[3] - e[1]) * sy) - y0];
     };
-    const put = (bitmap, e, clip) => {
+    const put = (bitmap, e, clip, smooth = false) => {   // smooth: a coarser stand-in blurred, not drawn as blocks
       if (!bitmap) return;   // dry
       if (clip) { ctx.save(); ctx.beginPath(); ctx.rect(...box(clip)); ctx.clip(); }
+      ctx.imageSmoothingEnabled = smooth;
       ctx.drawImage(bitmap, ...box(e));
+      ctx.imageSmoothingEnabled = false;
       if (clip) ctx.restore();
     };
     const drew = { own: 0, previewed: 0, older: 0, waiting: 0 };
@@ -458,7 +504,7 @@ const animSource = new ol.source.ImageCanvas({
       const bits = pieces(t);
       if (bits.whole) { for (const o of bits.chosen) put(o.coloured.get(current), o.extent, t.extent); drew.previewed++; return; }
       const alt = standIn(t, screen.under[j]);
-      if (alt) { put(alt.coloured.get(current), alt.extent, t.extent); drew.previewed++; return; }
+      if (alt) { put(alt.coloured.get(current), alt.extent, t.extent, true); drew.previewed++; return; }
       const near = nearestColoured(t);
       if (near >= 0) { put(t.coloured.get(near), t.extent); drew.older++; return; }
       for (const o of bits.chosen) put(o.coloured.get(current), o.extent, t.extent);
@@ -543,10 +589,22 @@ function colouredFor(i) {   // every tile's picture of frame i made, those not y
   });
   return ok;
 }
+function sharpAhead(k) {   // frames from the slider on with every piece on screen at full detail, up to k
+  let n = 0;
+  for (let j = 0; j < k; j++) { if (!screen.list.every(t => has(t, (current + j) % info.frames))) break; n++; }
+  return n;
+}
 function tick() {
   playTimer = null;
   if (!playing) return;
   const fps = +document.getElementById("fps").value, next = (current + 1) % info.frames;
+  if (mode === "anim" && holdUntil) {   // Play's start: sharp frames for as long as one takes to come, or the time up
+    const k = Math.max(2, Math.ceil((latency.get(screen ? screen.r : 0) ?? 1.0) * fps));
+    const r = grid.resolutions[levelFor(map.getView().getResolution() || 1e9)];   // the view asked for, maybe not drawn yet
+    const waiting = r < info.dx * (1 - 1e-9) && (!screen || !screen.detail || screen.r !== r || sharpAhead(k) < k);
+    if (waiting && performance.now() < holdUntil) { showStats(); playTimer = setTimeout(tick, 50); return; }
+    holdUntil = 0; T.events.push({ kind: "started", frame: current, at: performance.now() });
+  }
   if (mode === "anim") {
     const need = Math.min(info.frames, Math.max(3, Math.round(fps * REBUFFER_S)));
     if (!stalled && !(frameReady(current) && frameReady(next))) {
@@ -559,12 +617,14 @@ function tick() {
     if (!colouredFor(next)) { playTimer = setTimeout(tick, 15); return; }   // in hand, being coloured: a few ms
   }
   setFrame(next);
+  prune();
   playTimer = setTimeout(tick, 1000 / fps);
 }
 function play(on) {
   playing = on; stalled = false;
   clearTimeout(playTimer); playTimer = null;
   document.getElementById("play").textContent = on ? "Pause" : "Play";
+  holdUntil = on && mode === "anim" ? performance.now() + START_HOLD_S * 1000 : 0;
   if (on) { pump(); tick(); }
   showStats();
 }
@@ -616,6 +676,7 @@ function showStatus() {
   if (mode === "anim" && screen) {
     const need = Math.min(info.frames, Math.max(3, Math.round(+document.getElementById("fps").value * REBUFFER_S)));
     if (previewBuilding && !lastDraw.own) text = "Building the preview (once for this run)…";
+    else if (playing && holdUntil) text = "Starting…";
     else if (playing && stalled) text = `Loading frames… ${readyAhead(need)}/${need}`;
     else if (screen.detail && lastDraw.previewed) text = `Preview at ${info.dx} m · full detail loading ${fullFrames()}/${info.frames}`;
     else if (lastDraw.older || lastDraw.waiting) text = "Loading this frame…";
@@ -657,6 +718,11 @@ function showStats() {
   buildLut(threshold);
   info = await (await fetch("/api/info")).json();
   grid = info.grid; AHEAD = 2 * (info.draw_workers || 3);
+  // over HTTP/1.1 (this PC) the browser opens 6 connections to a site: frames waiting on a new area's layout held all
+  // six and the preview queued behind them for seconds; two kept for the preview (through the tunnel it is HTTP/2)
+  const proto = (performance.getEntriesByType("navigation")[0] || {}).nextHopProtocol || "";
+  if (!/^h[23]/.test(proto)) { AHEAD = Math.min(AHEAD, 4); SLABS_AT_ONCE = 2; }
+  T.protocol = proto;
   document.getElementById("run").textContent = `· ${info.run}`;
   slider.max = info.frames - 1;
   const finest = grid.resolutions[grid.resolutions.length - 1];

@@ -30,6 +30,24 @@ def pack(values: np.ndarray, field: str) -> bytes:
     return pack_codes(np.where(dry, 0, code).astype(np.uint16))
 
 
+LOG8 = (0.01, 60.0)
+"""The 8-bit form's range (depth m, speed m/s): 0 dry, codes 1 to 255 spaced evenly on a log scale from the low end to
+the high end, 3.5 % a step (3.5 mm at 0.1 m). The browser turns a code back with the same two numbers."""
+
+
+def pack8(values: np.ndarray) -> bytes:
+    """(h, w) float32, NaN dry, to an 8-bit grey PNG of :data:`LOG8` codes (W116: 40 % fewer bytes than :func:`pack`
+    and a quarter of its time; the value under the cursor is still read exact from the engine)."""
+    values = np.asarray(values, np.float32)
+    wet = np.isfinite(values)
+    low, high = LOG8
+    scaled = np.log(np.clip(np.where(wet, values, low), low, high) / low) * (254.0 / np.log(high / low))
+    code = np.where(wet, np.clip(np.rint(scaled) + 1, 1, 255), 0).astype(np.uint8)
+    out = io.BytesIO()
+    Image.fromarray(code, "L").save(out, format="PNG", compress_level=6)
+    return out.getvalue()
+
+
 def pack_codes(code: np.ndarray) -> bytes:
     """(h, w) uint16 already in the units sent, 0 dry, to the same PNG as :func:`pack`."""
     rgba = np.zeros(code.shape + (4,), np.uint8)

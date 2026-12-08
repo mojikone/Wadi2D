@@ -2,8 +2,8 @@
 (its own throwaway profile) on a server just started, at 2, 8 and 16 m, on this PC and on a link held to a set speed.
 
 For each pixel size, at a place not seen before:
-- play: Play pressed at 4 frames a second at once on arrival, 12 s: the share of pictures with every piece sharp (its
-  own frame, or the nearest sharp frame standing in), on the preview, older or blank, and the stalls;
+- play: Play pressed at 4 frames a second at once on arrival, 12 s: the share of the time every piece on screen is
+  sharp (its own frame), some on a preview, an older frame or blank, and the stalls;
 - drag: the slider dragged 30 frames in 1.5 s, then let go: how long until the frame under it is sharp;
 - pan: playing, the map moved half a screen three times, 4 s apart: the share sharp, and how long after each move
   until the screen is sharp again.
@@ -32,10 +32,10 @@ WEST = {2.0: 1, 8.0: -1, 16.0: -1}
 
 SUMMARY = """(from => {
   const d = window.__w116.events.filter(e => e.kind === 'draw' && e.at >= from && e.detail);
-  const n = d.length || 1, sharp = d.filter(e => e.own + (e.near || 0) === e.tiles).length;
-  const own = d.filter(e => e.own === e.tiles).length;
-  const preview = d.filter(e => e.previewed > 0).length, older = d.filter(e => e.older > 0).length;
-  const blank = d.filter(e => e.waiting > 0).length;
+  const end = performance.now(), held = d.map((e, k) => (k + 1 < d.length ? d[k + 1].at : end) - e.at);
+  const n = held.reduce((a, x) => a + x, 0) || 1, part = test => d.reduce((a, e, k) => a + (test(e) ? held[k] : 0), 0);
+  const sharp = part(e => e.own + (e.near || 0) === e.tiles), own = part(e => e.own === e.tiles);
+  const preview = part(e => e.previewed > 0), older = part(e => e.older > 0), blank = part(e => e.waiting > 0);
   const st = window.__w116.events.filter(e => (e.kind === 'stall' || e.kind === 'resume') && e.at >= from);
   let stalled = 0, open = null, stalls = 0;
   for (const e of st) { if (e.kind === 'stall') { open = e.at; stalls++; } else if (open !== null) { stalled += e.at - open; open = null; } }

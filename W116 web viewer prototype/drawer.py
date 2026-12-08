@@ -33,6 +33,8 @@ def start(run: str, backend: str = "auto") -> dict:
     source = open_run(Path(run))
     _renderer = FrameRenderer(source, backend)
     lattice, store = _renderer.lattice, _renderer.store
+    if lattice is not None:  # its tables read and its aligned cells laid out before the server says ready, so the
+        lattice.pool.submit(lambda: None).result()  # first visitor's first area waits only for its own cells (W116)
     pixel = lattice.map_pixel if lattice is not None else (store.pixel if store is not None else source.dx)
     return {"backend": _renderer.backend, "map_pixel": pixel}
 
@@ -53,24 +55,34 @@ def frame(t: float, extent: tuple[float, float, float, float], w: int, h: int, f
 
 
 def parts(
-    t: float, extent: tuple[float, float, float, float], w: int, h: int, side: int, offsets: list, field: str
-) -> tuple[list[bytes], dict]:
+    t: float, extent: tuple[float, float, float, float], w: int, h: int, side: int, offsets: list, field: str,
+    enc: int = 16, sent: float | None = None,
+) -> tuple[list[bytes], dict]:  # fmt: skip
     """A box of the animation's pieces drawn at full detail in one go, then each piece wanted (its column and row in
-    the box) packed alone, or nothing where no water is in it."""
+    the box) packed alone, or nothing where no water is in it. ``enc`` 8 packs depth and speed in 8 bits
+    (:func:`maxtiles.pack8`); ``sent`` the wall clock when the server handed the job over, for its wait."""
+    from maxtiles import pack8
+
     from wadi2d.products.pixels import to_host
     from wadi2d.render.view import View
 
     start_s = time.perf_counter()
+    waited = max(time.time() - sent, 0.0) if sent is not None else 0.0
     drawn = _renderer.draw(t, View.of(extent, int(w), int(h)), field, None, aside=True)
     drew = time.perf_counter() - start_s
     values = to_host(drawn.values)
     out = []
     for col, row in offsets:
         piece = values[row * side : (row + 1) * side, col * side : (col + 1) * side]
-        out.append(pack(piece, field) if np.isfinite(piece).any() else b"")
+        if not np.isfinite(piece).any():
+            out.append(b"")
+        else:
+            out.append(pack8(piece) if enc == 8 else pack(piece, field))
+    packed = time.perf_counter() - start_s - drew
     return out, {
         "X-Frame": str(drawn.frame), "X-Detail": drawn.detail, "X-Pixel-M": f"{drawn.pixel_m:g}",
-        "X-Pending": str(drawn.pending), "X-Draw-Ms": f"{drew * 1000:.1f}",
+        "X-Pending": str(drawn.pending), "X-Draw-Ms": f"{drew * 1000:.1f}", "X-Pack-Ms": f"{packed * 1000:.1f}",
+        "X-Queue-Ms": f"{waited * 1000:.1f}", "X-Enc": str(enc),
     }  # fmt: skip
 
 
