@@ -182,7 +182,9 @@ class FrameRenderer:
             found = self.lattice.draw(frame, view, field, None if aside else wait_s, ahead=not self.slider.buffer)
             if found is not None:
                 return Drawn(found[0], frame, at, PIXEL, found[1])
-            pending = 0 if self.lattice.failed else 1  # the frame at the map pixel is being worked: ask again
+            key = self.lattice._key(view, self.lattice.step_for(view.screen_m))
+            stopped = self.lattice.failed or key in self.lattice.window_failed
+            pending = 0 if stopped else 1  # the frame at the map pixel is being worked: ask again
         values, size = draw_cells(self.xp, source, frame, view, field, self.rule, self.slider.wet_share)
         if not aside and not self.slider.buffer:  # the buffer reads ahead itself, in the order it wants (W115)
             rows, cols = view.cells(source.x0, source.y0, source.dx, source.shape)

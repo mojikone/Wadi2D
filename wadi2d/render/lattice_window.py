@@ -243,6 +243,10 @@ class LatticeDetail:
         self.frames: OrderedDict = OrderedDict()
         self.tables = self.pool.submit(self._read_tables)
         self.failed: str = ""
+        """Set only when the run's tables cannot be had: then no window can be drawn at the map pixel."""
+        self.window_failed: dict = {}
+        """A window whose drawing failed, by its key, and why: that area alone falls back to the cells (W116: one fault
+        anywhere had switched the map pixel off for the whole run, unrecorded)."""
         self.shared: dict = {}
         self.pool.submit(self._warm)
         from wadi2d.products.ground import bed_stride
@@ -355,6 +359,8 @@ class LatticeDetail:
         if step is None:
             return None
         key = self._key(view, step)
+        if key in self.window_failed:
+            return None
         found, window = self._frame(key, frame)
         wait = POINT_WAIT_S if wait_s is None else wait_s
         if window.done():
@@ -367,10 +373,23 @@ class LatticeDetail:
             out = found.result(timeout=wait)
         except Waited:
             return None
-        except Exception as error:  # the tables or a window could not be had: the cells are drawn from here on
-            self.failed = f"{type(error).__name__}: {error}"
+        except Exception as error:  # the tables (every window) or this window could not be had: the cells instead
+            import sys
+            import traceback
+
+            said = f"{type(error).__name__}: {error}"
+            if self.tables.done() and self.tables.exception() is not None:
+                self.failed = said
+            else:
+                self.window_failed[key] = said
+                self.windows.pop(key, None)
+            print(f"map-pixel drawing failed for window {key}: {said}", file=sys.stderr, flush=True)
+            traceback.print_exception(error, file=sys.stderr)
             return None
         if out is None:
+            if window.done() and window.exception() is None and window.result().empty:  # no water can be here: drawn
+                nothing = np.full((view.height, view.width), np.nan, np.float32)  # empty at the map pixel, at once
+                return (nothing if self.xp is np else self.xp.asarray(nothing)), step
             return None
         lw = window.result()
         top, left, height, width = lw.box
