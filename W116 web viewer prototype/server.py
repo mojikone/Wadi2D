@@ -44,8 +44,9 @@ MAX_KEPT = 64
 max_cache: dict = {}
 ACCESS_TEAM = "https://keyvanlu-m.cloudflareaccess.com"
 """His Cloudflare Zero Trust team (the sewer app's): a request through the tunnel must carry a token it signed."""
-ACCESS_AUD = os.environ.get("WADI2D_ACCESS_AUD", "")
-"""The Access application's tag, pinned once his application exists; until then any token his team signed is taken."""
+ACCESS_AUD = os.environ.get("WADI2D_ACCESS_AUD", "c6fd6a245028a6e08ef2819c58e08b8191054c4f98a4aff4fb1cee7a664ff567")
+"""His Access application for wadi2d.omanfp.com (made 2026-12-08; its tag is in every sign-in redirect, not a secret):
+only its tokens are taken, not those of his other applications."""
 jwks = None
 app = FastAPI()
 
