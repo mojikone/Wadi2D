@@ -83,6 +83,27 @@ Measured (`measure_tiles.py`, headless Chrome 1366 x 768, W1D T1, server just st
 
 Screenshots `measure/tiles_*.png`, numbers `measure/tiles.json`.
 
+### Why a pan or zoom dropped the 2 m frames (his question, 2026-12-08)
+
+His word: as soon as he moves the map, every 2 m frame loaded disappears and everything loads again. The cause, in the
+page: the animation lives in one block the size of the view (rounded to 128 pixels). A pan past it makes a new block;
+its preview took the screen ahead of the old block's 2 m frames, and all 192 frames of the whole new view were asked
+for again, the part already loaded included (the server's frames are kept by view, so the overlap was drawn again too).
+A zoom does the same at its level. Nothing is lost on a return only while the old block is one of the last six.
+
+Found on the way, in the engine, and fixed (`fe0ebd5`, values unchanged, `tests/render`): a window read the aligned
+cells' map over the whole span between its first and last cell (a 1.3 km window's 400 cells spread over 575,000: 80 ms
+of a 140 ms frame); now only the chunks they fall in (1 to 2 ms). The run's maxima are read once, not per window (0.4 s
+of a 1.05 s window). The view's block on W1D T1 at 2 m: 0.265 to 0.20 s a frame.
+
+The cure proposed, his go needed: the animation in fixed tiles on the grid, each kept in the browser and on the server
+by its own place, so a pan or zoom asks only for tiles not yet loaded. Engine cost of a tile, W1D T1 at 2 m, after the
+fix: 64 cells (1.28 km, 640 px) 0.85 s to lay out, 0.05 s a frame; 128 cells (2.56 km) 0.9 s and 0.09 s; the view's
+block (9 areas of 64 cells) 1.6 s and 0.20 s. A tile costs more per area than the block (a fixed 0.03 s a frame), so a
+fresh view's 192 frames would take about 21 s (128-cell tiles) or 26 s (64) against about 13 s for the block
+(each worked out from the times above over three workers, not timed in a browser); a pan
+then loads only the new tiles, and a return loads nothing.
+
 ## Measured (`measure.py`, a fresh headless Chrome, 1366 x 768, his W1D T1 run, this PC's RTX 5080)
 
 | | Whole run (cells, 100 m) | 1:39,000 (10 m) | 1:3,667 on a wadi (2 m) |
