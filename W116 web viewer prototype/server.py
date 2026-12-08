@@ -16,13 +16,14 @@ from __future__ import annotations
 
 import argparse
 import io
+import os
 import threading
 import time
 from pathlib import Path
 
 import numpy as np
 import rasterio
-from fastapi import FastAPI, Query
+from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse, Response
 from PIL import Image
 from rasterio.enums import Resampling
@@ -41,7 +42,42 @@ SCALE = {"depth": 100.0, "speed": 100.0, "hazard": 1.0}
 
 MAX_KEPT = 64
 max_cache: dict = {}
+ACCESS_TEAM = "https://keyvanlu-m.cloudflareaccess.com"
+"""His Cloudflare Zero Trust team (the sewer app's): a request through the tunnel must carry a token it signed."""
+ACCESS_AUD = os.environ.get("WADI2D_ACCESS_AUD", "")
+"""The Access application's tag, pinned once his application exists; until then any token his team signed is taken."""
+jwks = None
 app = FastAPI()
+
+
+def _refused(reason: str) -> Response:
+    return Response(f"Sign in through Cloudflare Access first ({reason}).", status_code=403, media_type="text/plain")
+
+
+@app.middleware("http")
+async def access_gate(request, call_next):
+    """On this PC (no Cloudflare headers) open; through the tunnel only with a valid Access token of his team. The
+    tunnel is reachable before his Access application exists: then nobody gets a token and every request is refused."""
+    global jwks
+    import jwt
+
+    host = request.client.host if request.client else ""
+    if "cf-ray" not in request.headers and host in ("127.0.0.1", "::1"):
+        return await call_next(request)
+    token = request.headers.get("cf-access-jwt-assertion") or request.cookies.get("CF_Authorization")
+    if not token:
+        return _refused("no Access token")
+    try:
+        if jwks is None:
+            jwks = jwt.PyJWKClient(f"{ACCESS_TEAM}/cdn-cgi/access/certs", cache_keys=True)
+        key = jwks.get_signing_key_from_jwt(token).key
+        claims = jwt.decode(token, key, algorithms=["RS256"], issuer=ACCESS_TEAM, audience=ACCESS_AUD or None,
+                            options={"verify_aud": bool(ACCESS_AUD)})  # fmt: skip
+    except Exception as error:  # any fault in the token is a refusal
+        return _refused(type(error).__name__)
+    if not ACCESS_AUD:
+        print(f"access: aud {claims.get('aud')} for {claims.get('email', '?')}", flush=True)
+    return await call_next(request)
 state: dict = {}
 lock = threading.Lock()
 
