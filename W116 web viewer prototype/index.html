@@ -238,8 +238,8 @@ function leadFrames() {   // playing: the frames that pass while a frame asked f
 function fetchOrder() {   // paused: as order(); playing: from the frame the playhead reaches when one asked for now
   // comes, onward (the frames before it are shown on the preview: asking for them would only bring them too late)
   if (!playing || holdUntil) return order();
-  const n = info.frames, out = [];
-  for (let j = leadFrames(); j < n; j++) out.push((current + j) % n);
+  const n = info.frames, out = [];   // no further than half the run ahead: prune() takes a frame past that as passed
+  for (let j = leadFrames(); j < Math.ceil(n / 2); j++) out.push((current + j) % n);
   return out;
 }
 function slabOrder() {
