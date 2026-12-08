@@ -72,6 +72,11 @@ def own_frame(page, mark: float) -> float:
 def anim_step(page, out: Path, name: str, centre, resolution, results: list) -> None:
     mark = go(page, centre, resolution)
     first = first_draw(page, mark)
+    right = wait(
+        page,
+        f"window.__w116.events.some(e => e.kind === 'draw' && e.at >= {mark} && (e.shown === current || e.previewed))",
+        60,
+    )
     own = own_frame(page, mark)
     detail = page.evaluate("(() => { const r = block.raw.get(current); return r ? +r.pixel : null })()")
     row = {
@@ -81,6 +86,7 @@ def anim_step(page, out: Path, name: str, centre, resolution, results: list) -> 
         "block_px": page.evaluate("block.size"),
         "first_draw_ms_after_move": round(first["at"] - mark, 1) if first else None,
         "first_draw_had_picture": bool(first and (first["shown"] >= 0 or first["under"] > 0)),
+        "this_time_on_screen_s": right,
         "own_frame_s": own,
         "drawn_at_m": detail,
     }
@@ -115,13 +121,15 @@ def playback(page, out: Path, fps: int, results: dict) -> None:
     page.evaluate("play(false)")
     page.screenshot(path=str(out / f"tiles_playback_{fps}fps.png"))
     events = page.evaluate(f"window.__w116.events.filter(e => e.at >= {mark})")
-    steps, wrong = 0, 0
+    steps, wrong, previewed = 0, 0, 0
     for k, e in enumerate(events):
         if e["kind"] != "asked":
             continue
         steps += 1
         draw = next((d for d in events[k + 1 :] if d["kind"] == "draw"), None)
-        if draw is None or draw["shown"] != e["frame"]:
+        if draw is not None and draw.get("previewed") and draw["shown"] != e["frame"]:
+            previewed += 1
+        elif draw is None or draw["shown"] != e["frame"]:
             wrong += 1
     stalls = [e for e in events if e["kind"] in ("stall", "resume")]
     waits = [
@@ -129,7 +137,13 @@ def playback(page, out: Path, fps: int, results: dict) -> None:
         for s_, r in zip(stalls[::2], stalls[1::2], strict=False)
         if s_["kind"] == "stall" and r["kind"] == "resume"
     ]
-    row = {"fps": fps, "steps": steps, "steps_onto_a_frame_not_shown": wrong, "waits_s": waits}
+    row = {
+        "fps": fps,
+        "steps": steps,
+        "steps_on_the_preview": previewed,
+        "steps_onto_a_frame_not_shown": wrong,
+        "waits_s": waits,
+    }
     results.setdefault("playback", []).append(row)
     print(row, flush=True)
 

@@ -1,13 +1,14 @@
 """W116: a web viewer of a finished run, the prototype (his request of 2026-12-08: the depth animation streaming in a browser
 as it does in QGIS, and the 2 m maximum depth).
 
-The browser asks for a view and a time; the engine's own drawing process answers (the same ``FrameRenderer`` the QGIS
-slider uses: its buffer per view, its 2 m drawing on aligned cells, its slider pack). What goes over the wire is the
-depth itself, in millimetres packed into a PNG's red and green bytes, alpha clear where dry; the browser colours it, so
-the threshold and the colours change at once without asking again, and it buffers every frame of the view, as a video
-player does.
+The browser asks for a view and a time; the engine's own drawing answers (the same ``FrameRenderer`` the QGIS slider
+uses: its 2 m drawing on aligned cells, its slider pack), in several worker processes (``drawer.py``), each drawing its
+share of the frames. A preview of every frame at the cells and coarser (``preview.py``, built once per run) gives a new
+view all its frames in one request while the 2 m ones come. What goes over the wire is the depth itself, in centimetres
+packed into a PNG's red and green bytes, alpha clear where dry; the browser colours it, so the threshold and the colours
+change at once without asking again, and it holds every frame of the view, as a video player does.
 
-    python server.py <run folder> [--port 8765] [--backend auto|gpu|cpu]
+    python server.py <run folder> [--port 8790] [--backend auto|gpu|cpu] [--workers 3]
 
 Then open http://127.0.0.1:8790/ . It listens on this PC only (8765 is the sewer app's).
 """
@@ -15,23 +16,25 @@ Then open http://127.0.0.1:8790/ . It listens on this PC only (8765 is the sewer
 from __future__ import annotations
 
 import argparse
+import json
+import multiprocessing
 import os
+import tempfile
 import threading
 import time
 from collections import OrderedDict
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+import drawer
 import maxtiles
 import numpy as np
+import preview
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse, Response
 from maxtiles import MAX_FILES, pack
 
-from wadi2d.products.pixels import to_host
-from wadi2d.render.renderer import FrameRenderer
 from wadi2d.render.run_source import open_run
-from wadi2d.render.view import View
 
 HERE = Path(__file__).resolve().parent
 """Values to the 16 bits sent: depth and speed in centimetres (to 655 m, 655 m/s), hazard its class. Centimetres send a
@@ -39,6 +42,12 @@ HERE = Path(__file__).resolve().parent
 
 TILE = 256
 TILE_WORKERS = 2
+DRAW_WORKERS = 3
+"""Processes drawing frames, each with its own renderer and GPU context (about 1 to 3 GB of card each)."""
+FRAMES_KEPT_BYTES = 1.5e9
+"""Frames held in memory once drawn (a 2 m frame of W1D T1 100 to 900 kB), for a return, a second browser, a reload."""
+PREVIEW_CAP = 150_000
+"""Most cells a frame of a view's preview holds: a coarser level past it (a whole view 1.4 to 1.9 MB on W1D T1)."""
 TILES_KEPT = 4096
 """Tiles held in memory once served (about 10 kB each), for a second browser or a reload."""
 MAX_KEPT = 64
@@ -85,10 +94,9 @@ async def access_gate(request, call_next):
 state: dict = {}
 lock = threading.Lock()
 tile_cache: OrderedDict = OrderedDict()
-
-
-def view_of(xmin: float, ymin: float, xmax: float, ymax: float, w: int, h: int) -> View:
-    return View.of((xmin, ymin, xmax, ymax), int(w), int(h))
+frame_cache: OrderedDict = OrderedDict()
+frame_lock = threading.Lock()
+EXPOSED = "X-Frame, X-Detail, X-Pixel-M, X-Pending, X-Draw-Ms, X-Total-Ms, X-Held, X-Level-M, X-Rows, X-Cols, X-Extent, X-Frames"
 
 
 @app.get("/api/info")
@@ -103,7 +111,8 @@ def info() -> JSONResponse:
         "frames": len(names),
         "dx": source.dx,
         "note": source.note,
-        "backend": state["renderer"].backend,
+        "backend": state["backend"],
+        "draw_workers": len(state["draw"]),
         "max_fields": [name for name, f in MAX_FILES.items() if (source.run / "pixels" / f).is_file()],
         "grid": grid(),
     })  # fmt: skip
@@ -127,19 +136,65 @@ def frame(
     t: float, xmin: float, ymin: float, xmax: float, ymax: float, w: int, h: int,
     field: str = "depth", exact: int = 1,
 ) -> Response:  # fmt: skip
-    """One saved map over a view: exact waits for its own frame at full detail; otherwise the nearest drawn."""
-    renderer = state["renderer"]
+    """One saved map over a view at full detail, drawn by the worker whose share it is, or from memory."""
     start = time.perf_counter()
-    drawn = renderer.draw(t, view_of(xmin, ymin, xmax, ymax, w, h), field, None if exact else 0.05)
-    drew = time.perf_counter() - start
-    body = pack(to_host(drawn.values), field)
-    headers = {
-        "X-Frame": str(drawn.frame), "X-Detail": drawn.detail, "X-Pixel-M": f"{drawn.pixel_m:g}",
-        "X-Pending": str(drawn.pending), "X-Draw-Ms": f"{drew * 1000:.1f}",
-        "X-Total-Ms": f"{(time.perf_counter() - start) * 1000:.1f}", "Cache-Control": "no-store",
-        "Access-Control-Expose-Headers": "X-Frame, X-Detail, X-Pixel-M, X-Pending, X-Draw-Ms, X-Total-Ms",
-    }  # fmt: skip
+    index = state["source"].frame_at(t)
+    key = (field, index, round(xmin, 3), round(ymin, 3), round(xmax, 3), round(ymax, 3), int(w), int(h))
+    with frame_lock:
+        held = frame_cache.get(key)
+        if held is not None:
+            frame_cache.move_to_end(key)
+    if held is None:
+        workers = state["draw"]
+        body, head = workers[index % len(workers)].submit(drawer.frame, t, (xmin, ymin, xmax, ymax), w, h, field).result()
+        if head["X-Pending"] == "0":
+            with frame_lock:
+                frame_cache[key] = (body, head)
+                state["frame_bytes"] = state.get("frame_bytes", 0) + len(body)
+                while state["frame_bytes"] > FRAMES_KEPT_BYTES and len(frame_cache) > 1:
+                    _old, (gone, _h) = frame_cache.popitem(last=False)
+                    state["frame_bytes"] -= len(gone)
+        held_now = "0"
+    else:
+        body, head = held
+        held_now = "1"
+    headers = {**head, "X-Held": held_now, "X-Total-Ms": f"{(time.perf_counter() - start) * 1000:.1f}",
+               "Cache-Control": "no-store", "Access-Control-Expose-Headers": EXPOSED}  # fmt: skip
     return Response(body, media_type="image/png", headers=headers)
+
+
+def _preview_attrs() -> dict | None:
+    """The run's preview once it is whole; None while it is being built."""
+    found = state.get("preview_attrs")
+    if found is None and preview.is_current(state["source"].run):
+        found = state["preview_attrs"] = state["tiles"].submit(preview.info, str(preview.path_of(state["source"].run))).result()
+    return found
+
+
+@app.get("/api/preview")
+def preview_frames(xmin: float, ymin: float, xmax: float, ymax: float, res: float) -> Response:
+    """Every frame of a view at once, at the cells or coarser (``preview.py``): depth in centimetres as little-endian
+    16-bit integers, frames by rows by columns, gzip on the wire; its level and cell-aligned extent in the headers."""
+    attrs = _preview_attrs()
+    if attrs is None:
+        return JSONResponse({"building": _preview_progress()}, status_code=503, headers={"Retry-After": "2"})
+    found = preview.window(attrs, xmin, ymin, xmax, ymax, res, PREVIEW_CAP)
+    if found is None:
+        return Response(status_code=204)
+    level, size, rows, cols, extent = found
+    path = str(preview.path_of(state["source"].run))
+    body = state["tiles"].submit(preview.read, path, level, rows, cols).result()
+    return Response(body, media_type="application/octet-stream", headers={
+        "Content-Encoding": "gzip", "Cache-Control": "private, max-age=3600", "Access-Control-Expose-Headers": EXPOSED,
+        "X-Level-M": f"{size:g}", "X-Rows": str(rows[1] - rows[0]), "X-Cols": str(cols[1] - cols[0]),
+        "X-Frames": str(attrs["frames"]), "X-Extent": ",".join(f"{v:.3f}" for v in extent)})  # fmt: skip
+
+
+def _preview_progress() -> dict:
+    try:
+        return json.loads(Path(state["preview_progress"]).read_text())
+    except (KeyError, OSError, ValueError):
+        return {}
 
 
 def read_max(
@@ -193,20 +248,24 @@ def max_tile(z: int, x: int, y: int, field: str = "depth") -> Response:
 
 @app.get("/api/point")
 def point(t: float, x: float, y: float) -> JSONResponse:
-    return JSONResponse(state["renderer"].point(t, x, y))
+    return JSONResponse(state["draw"][0].submit(drawer.point, t, x, y).result())
 
 
 @app.get("/api/stats")
 def stats() -> JSONResponse:
-    renderer = state["renderer"]
-    buffer = renderer.buffer
-    return JSONResponse({
-        "buffered": 0 if buffer is None else len(buffer.final),
-        "frames": len(state["source"].names),
-        "buffer_mb": 0.0 if buffer is None else round(buffer.held / 1024**2, 1),
-        "map_pixel_failed": getattr(renderer.lattice, "failed", "") if renderer.lattice else "",
-        "windows_failed": len(getattr(renderer.lattice, "window_failed", {}) or {}) if renderer.lattice else 0,
-    })  # fmt: skip
+    """What the server holds; ``failures=1`` asks every worker for its map-pixel faults (after the frames queued)."""
+    found = {
+        "frames": len(state["source"].names), "frames_held": len(frame_cache),
+        "frames_held_mb": round(state.get("frame_bytes", 0) / 1024**2, 1), "draw_workers": len(state["draw"]),
+        "preview": "ready" if _preview_attrs() is not None else {"building": _preview_progress()},
+    }  # fmt: skip
+    return JSONResponse(found)
+
+
+@app.get("/api/failures")
+def failures() -> JSONResponse:
+    """Every worker's map-pixel faults (asked after the frames already queued with it)."""
+    return JSONResponse([worker.submit(drawer.failures).result() for worker in state["draw"]])
 
 
 @app.get("/")
@@ -222,13 +281,20 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8790)  # 8765 is the sewer app's
     parser.add_argument("--backend", default="auto", choices=("auto", "gpu", "cpu"))
     parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--workers", type=int, default=DRAW_WORKERS)
     args = parser.parse_args()
     source = open_run(Path(args.run))
     state["source"] = source
-    state["renderer"] = FrameRenderer(source, args.backend)
-    renderer = state["renderer"]
-    state["map_pixel"] = renderer.lattice.map_pixel if renderer.lattice else (
-        renderer.store.pixel if renderer.store is not None else source.dx)  # fmt: skip
+    if not preview.is_current(source.run):  # built once per run, beside the frames (74 s and 92 MB for W1D T1)
+        state["preview_progress"] = str(Path(tempfile.gettempdir()) / f"wadi2d_preview_{os.getpid()}.json")
+        state["preview_build"] = multiprocessing.Process(
+            target=preview.build, args=(source.run, args.backend, Path(state["preview_progress"])), daemon=True)  # fmt: skip
+        state["preview_build"].start()
+    state["draw"] = [ProcessPoolExecutor(1) for _ in range(max(args.workers, 1))]
+    started = [worker.submit(drawer.start, str(source.run), args.backend) for worker in state["draw"]]
+    ready = [s.result() for s in started]  # every worker up before the first visit
+    first = ready[0]
+    state["backend"], state["map_pixel"] = first["backend"], first["map_pixel"]
     state["tiles"] = ProcessPoolExecutor(TILE_WORKERS)
     for field, name in MAX_FILES.items():  # the workers started and the rasters opened before the first visit
         if (source.run / "pixels" / name).is_file():
@@ -236,7 +302,7 @@ def main() -> None:
                 state["tiles"].submit(
                     maxtiles.tile, str(source.run / "pixels" / name), field, source.x0, source.y0, 512.0, 1
                 )
-    print(f"ready: {source.run.name}, {len(source.names)} frames, drawn on {state['renderer'].backend}", flush=True)
+    print(f"ready: {source.run.name}, {len(source.names)} frames, drawn on {state['backend']} by {len(state['draw'])} workers", flush=True)
     uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
 
 

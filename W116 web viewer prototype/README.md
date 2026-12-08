@@ -44,6 +44,30 @@ His two faults: the animation drew coarse pixels zoomed in, and the max depth sh
   between aligned cells and squares crashed on reading the join's map (an empty cell list), so those areas were drawn
   at the 20 m cells: fixed in the engine (`_strip_part`), no window fails now on the places that did.
 
+### Preview and drawing workers (his "Build both", 2026-12-08)
+
+His word: the wait for a new view's frames too long; a coarser layer to show what to expect, with a note. Measured
+first: a 20 m frame drawn on demand was no faster than a 2 m one (200 to 500 ms against 260 to 370 ms), each reading
+the run's whole saved maps and aligned cells.
+- `preview.py`: every frame drawn once by the slider's own coarse rule (`draw_cells`: wet by a cell's mean depth, the
+  aligned cells on their squares; coarser levels wet by the share of their cells) and kept as centimetres at the cell
+  size and 2 to 32 times it, `web_preview.h5` in the run folder beside `slider_pack.h5`: W1D T1 in 74 s, 92 MB. Checked
+  against `draw_cells`: the same wet cells, depths within the 5 mm of the rounding. The server builds it by itself when
+  it is missing or older than the results (about 60 s while it serves; the page says so meanwhile).
+- `/api/preview`: all 192 frames of a view in one request at the cells or coarser (at most 150,000 cells a frame):
+  1.4 to 1.9 MB on the wire, read in 66 to 204 ms. The page shows a frame's preview (its own time) until its full
+  detail is in, with "Preview at 20 m · full detail loading k/192" beside the time, and the player plays on it.
+- `drawer.py`: the 2 m drawing in three worker processes, frame i to worker i modulo 3, each with its own renderer,
+  no buffer; the server holds 1.5 GB of drawn frames. Warm, 9.5 to 10.4 frames/s against 4.6 for one (the card is
+  shared: 6 at once gained 10 %); about 1.5 to 2.5 GB of card each.
+
+| | Before | Now |
+|---|---|---|
+| A new 2 m view: its time on screen | 1.5 to 3.3 s (the first 2 m frame) | 0.2 s (the preview) |
+| A new 2 m view: first 2 m frame | 1.7 to 2.5 s | 2.5 to 3.7 s (each worker lays out the window) |
+| A new 2 m view: all 192 frames at 2 m | 41 to 47 s | 18.8 s |
+| Playing from new places at 4 fps (a zoom mid-play) | 71 steps, waits 2.5 and 3.2 s | 93 steps, 22 on the preview, one wait of 0.11 s |
+
 Measured (`measure_tiles.py`, headless Chrome 1366 x 768, W1D T1, server just started unless said):
 
 | | Time |
@@ -88,5 +112,5 @@ render process beside it, as QGIS has it. `measure/`: `measure.json`, screenshot
 
 ## Not done
 
-Hazard and arrival time (his approval first); the animation's drawing in a process of its own (the frames still
-share the web server's process); a cold whole-view fill at 2 m faster than 41 s; a phone layout check.
+Hazard and arrival time (his approval first); the preview for the max depth's sister fields; the first 2 m frame of a
+new window (each worker lays the window out, 2.5 to 3.7 s); a phone layout check.

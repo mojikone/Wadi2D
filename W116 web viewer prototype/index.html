@@ -65,7 +65,8 @@
 const DEPTH_STOPS = [[0.0, 190, 225, 255, 0], [0.05, 165, 210, 250, 110], [0.5, 70, 140, 225, 190],
                      [2.0, 20, 75, 175, 225], [5.0, 8, 30, 100, 245]];
 const CODE_MAX = 65535, PER_M = 100;   // depth in cm, packed in red and green
-const AHEAD = 4;                       // frames fetched at once
+let AHEAD = 4;                         // frames fetched at once: twice the server's drawing workers
+const PREVIEWS_KEPT = 48;              // preview frames of a block held coloured
 const COLOURED_BYTES = 400e6;          // coloured frames held, all blocks together
 const BLOCKS_KEPT = 6;                 // blocks (zoom level and place) whose frames stay in the browser
 const T = { events: [], fetches: [], draws: [], tiles: [] };   // timings, read by the test
@@ -137,8 +138,10 @@ function useBlock(wanted) {
   let b = blocks.get(wanted.key);
   if (!b) {
     b = { ...wanted, raw: new Map(), coloured: new Map(), colouring: new Set(), inflight: new Set(), retry: new Set(),
-          started: performance.now(), firstAt: 0, fullAt: 0, lastUsed: performance.now() };
+          started: performance.now(), firstAt: 0, fullAt: 0, lastUsed: performance.now(),
+          preview: null, previewCanvas: new Map() };
     blocks.set(b.key, b);
+    loadPreview(b);
     T.events.push({ kind: "block", at: performance.now(), extent: b.extent, size: b.size, z: b.z, res: b.res });
     while (blocks.size > BLOCKS_KEPT) {   // the block used longest ago goes
       const old = [...blocks.values()].filter(o => o !== b).sort((p, q) => p.lastUsed - q.lastUsed)[0];
@@ -150,6 +153,39 @@ function useBlock(wanted) {
   if (block !== b) { block = b; trimColoured(); setTimeout(pump, 0); }
   return b;
 }
+
+// ---- the preview: every frame of a block at the run's cells or coarser, in one request (preview.py), shown while
+// the frame at full detail is not yet in, and played on with a note
+async function loadPreview(b) {
+  if (!blocks.has(b.key) || b.preview) return;
+  b.preview = "loading";
+  const t0 = performance.now();
+  const [xmin, ymin, xmax, ymax] = b.extent;
+  try {
+    const r = await fetch(`/api/preview?${new URLSearchParams({ xmin, ymin, xmax, ymax, res: b.res })}`);
+    if (r.status === 503) { b.preview = null; setTimeout(() => loadPreview(b), 2000); return; }   // still being built
+    if (r.status === 204 || !r.ok) { b.preview = "none"; return; }
+    const codes = new Uint16Array(await r.arrayBuffer());
+    b.preview = { codes, rows: +r.headers.get("X-Rows"), cols: +r.headers.get("X-Cols"), level: +r.headers.get("X-Level-M"),
+                  extent: r.headers.get("X-Extent").split(",").map(Number), ms: performance.now() - t0, bytes: codes.byteLength };
+    T.events.push({ kind: "preview", z: b.z, ms: b.preview.ms, level: b.preview.level, at: performance.now() });
+    animSource.changed(); showStats();
+  } catch (e) { b.preview = null; setTimeout(() => loadPreview(b), 2000); }
+}
+function previewOf(b, i) {   // frame i of the block's preview, coloured on a small canvas (synchronous: a few ms)
+  if (!b.preview || typeof b.preview !== "object") return null;
+  let c = b.previewCanvas.get(i);
+  if (c) { b.previewCanvas.delete(i); b.previewCanvas.set(i, c); return c; }
+  const { codes, rows, cols } = b.preview, n = rows * cols, off = i * n;
+  c = document.createElement("canvas"); c.width = cols; c.height = rows;
+  const ctx = c.getContext("2d"), img = ctx.createImageData(cols, rows), px = new Uint32Array(img.data.buffer);
+  for (let k = 0; k < n; k++) px[k] = lut[codes[off + k]];
+  ctx.putImageData(img, 0, 0);
+  b.previewCanvas.set(i, c);
+  while (b.previewCanvas.size > PREVIEWS_KEPT) b.previewCanvas.delete(b.previewCanvas.keys().next().value);
+  return c;
+}
+function hasPreview(b) { return !!b && typeof b.preview === "object" && b.preview !== null; }
 
 function order() {   // the slider's frame, then outward, two ahead for each one behind; while playing, ahead only
   const n = info.frames, out = [current];
@@ -245,10 +281,15 @@ const animSource = new ol.source.ImageCanvas({
     const place = (o, bitmap) => ctx.drawImage(bitmap, (o.extent[0] - extent[0]) * sx, (extent[3] - o.extent[3]) * sy,
                                                (o.extent[2] - o.extent[0]) * sx, (o.extent[3] - o.extent[1]) * sy);
     for (const i of [current, current + 1, current - 1, current + 2]) if (i >= 0 && i < info.frames) ensureColoured(b, i);
-    const shown = b.coloured.has(current) ? current : nearestColoured(b);
-    let under = 0;
+    let shown = b.coloured.has(current) ? current : -1, under = 0, previewed = false;
+    if (shown < 0 && hasPreview(b)) {   // this time at the cells, before an own frame of another time
+      const c = previewOf(b, current), e = b.preview.extent;
+      ctx.drawImage(c, (e[0] - extent[0]) * sx, (extent[3] - e[3]) * sy, (e[2] - e[0]) * sx, (e[3] - e[1]) * sy);
+      previewed = true;
+    }
+    if (shown < 0 && !previewed) shown = nearestColoured(b);
     if (shown >= 0) place(b, b.coloured.get(shown));   // the block covers the screen: its own picture alone (a dry
-    else {                                               // pixel is clear, and a stand-in under it showed water there)
+    else if (!previewed) {                               // pixel is clear, and a stand-in under it showed water there)
       // until it has one, the other blocks of this place already in the browser stand in, coarse under fine, so the
       // screen is never empty on a zoom or a pan
       const others = [...blocks.values()].filter(o => o !== b && overlaps(o.extent, extent)).sort((p, q) => q.res - p.res);
@@ -258,7 +299,7 @@ const animSource = new ol.source.ImageCanvas({
         else if (o.raw.size) ensureColoured(o, o.raw.has(current) ? current : [...o.raw.keys()][0]);
       }
     }
-    T.events.push({ kind: "draw", frame: current, shown, under, z: b.z, ms: performance.now() - t0, at: performance.now() });
+    T.events.push({ kind: "draw", frame: current, shown, under, previewed, z: b.z, ms: performance.now() - t0, at: performance.now() });
     showStats();
     return canvas;
   },
@@ -317,6 +358,7 @@ slider.addEventListener("input", () => setFrame(+slider.value));
 // showing an older picture). Short of it, playback waits, says so, and resumes once REBUFFER_S of frames are in.
 function readyAhead(k) {
   let n = 0;
+  if (hasPreview(block)) return k;
   for (let j = 0; j < k; j++) { if (!block || !block.raw.has((current + j) % info.frames)) break; n++; }
   return n;
 }
@@ -326,15 +368,16 @@ function tick() {
   const fps = +document.getElementById("fps").value, next = (current + 1) % info.frames;
   if (mode === "anim") {
     const need = Math.min(info.frames, Math.max(3, Math.round(fps * REBUFFER_S)));
-    if (!stalled && !(block && block.raw.has(current) && block.raw.has(next))) {
+    const ready = i => block && (block.raw.has(i) || hasPreview(block));   // full detail, or the preview of it
+    if (!stalled && !(ready(current) && ready(next))) {
       stalled = true; T.events.push({ kind: "stall", frame: current, at: performance.now() });
     }
     if (stalled) {
       if (readyAhead(need) < need) { showStats(); playTimer = setTimeout(tick, 100); return; }
       stalled = false; T.events.push({ kind: "resume", frame: current, at: performance.now() });
     }
-    if (!block.coloured.has(current) || !block.coloured.has(next)) {   // in hand, being coloured: a few ms
-      ensureColoured(block, current); ensureColoured(block, next); playTimer = setTimeout(tick, 15); return;
+    if (block.raw.has(next) && !block.coloured.has(next)) {   // in hand, being coloured: a few ms
+      ensureColoured(block, next); playTimer = setTimeout(tick, 15); return;
     }
   }
   setFrame(next);
@@ -359,7 +402,7 @@ document.querySelectorAll("input[name=layer]").forEach(r => r.addEventListener("
 document.getElementById("threshold").addEventListener("change", e => {
   threshold = Math.max(0, +e.target.value || 0);
   buildLut(threshold);
-  for (const b of blocks.values()) { for (const bitmap of b.coloured.values()) bitmap.close(); b.coloured.clear(); }
+  for (const b of blocks.values()) { for (const bitmap of b.coloured.values()) bitmap.close(); b.coloured.clear(); b.previewCanvas.clear(); }
   maxLayer.updateStyleVariables({ cut: cutOf(threshold) });
   animSource.changed();
 });
@@ -383,6 +426,7 @@ function showLoaded() {
   const ctx = strip.getContext("2d"), n = info.frames, cw = w / n;
   ctx.clearRect(0, 0, w, strip.height);
   if (!block || mode !== "anim") return;
+  if (hasPreview(block)) { ctx.fillStyle = "#33465c"; ctx.fillRect(0, 0, w, strip.height); }
   for (let i = 0; i < n; i++) {
     const style = block.raw.has(i) ? "#7fa7d9" : block.inflight.has(i) ? "#46617f" : null;
     if (style) { ctx.fillStyle = style; ctx.fillRect(Math.floor(i * cw), 0, Math.ceil(cw), strip.height); }
@@ -392,8 +436,11 @@ function showStatus() {
   let text = "";
   if (mode === "anim" && block) {
     const need = Math.min(info.frames, Math.max(3, Math.round(+document.getElementById("fps").value * REBUFFER_S)));
-    if (playing && stalled) text = `Loading frames… ${readyAhead(need)}/${need}`;
-    else if (!block.coloured.has(current) && !block.raw.has(current)) text = "Loading this frame…";
+    const full = `${block.raw.size}/${info.frames}`;
+    if (playing && stalled) text = block.preview === "loading" ? "Loading preview…" : `Loading frames… ${readyAhead(need)}/${need}`;
+    else if (!block.coloured.has(current) && hasPreview(block))
+      text = `Preview at ${block.preview.level} m · full detail loading ${full}`;
+    else if (!block.coloured.has(current)) text = "Loading this frame…";
   }
   document.getElementById("status").textContent = text;
 }
@@ -407,6 +454,7 @@ function showStats() {
     rows = [
       ["Frames of this view in the browser", `${block.raw.size} / ${info.frames}`],
       ["Views kept in the browser", `${blocks.size}`],
+      ["Preview of all frames", hasPreview(block) ? `${block.preview.level} m, ${(block.preview.ms / 1000).toFixed(2)} s, ${(block.preview.bytes / 2 ** 20).toFixed(1)} MB` : (block.preview || "…")],
       ["First frame of this view", block.firstAt ? `${((block.firstAt - block.started) / 1000).toFixed(2)} s` : "…"],
       ["Whole view in the browser", block.fullAt ? `${((block.fullAt - block.started) / 1000).toFixed(1)} s` : "…"],
       ["Last frame fetched", last ? `${last.ms.toFixed(0)} ms (${(last.bytes / 1024).toFixed(0)} kB)` : "…"],
@@ -428,7 +476,7 @@ function showStats() {
 (async () => {
   buildLut(threshold);
   info = await (await fetch("/api/info")).json();
-  grid = info.grid; BLOCK = grid.tile / 2;
+  grid = info.grid; BLOCK = grid.tile / 2; AHEAD = Math.max(4, 2 * (info.draw_workers || 2));
   document.getElementById("run").textContent = `· ${info.run}`;
   slider.max = info.frames - 1;
   const finest = grid.resolutions[grid.resolutions.length - 1];
