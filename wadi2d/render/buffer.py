@@ -85,6 +85,9 @@ class ViewBuffer:
         """Stopped: another view is being filled. Its frames stay, and filling resumes when it is shown again."""
         self.held = 0
         self.tries: dict[int, int] = {}
+        self.wanted: dict[int, None] = {}
+        """Frames a request is waiting for in full, oldest first: drawn before the focus's neighbours (W116: a web
+        viewer asking for several frames at once moved the focus with each, and an early one waited 62 s)."""
         self.lock = threading.Condition()
 
     def cancel(self) -> None:
@@ -122,6 +125,11 @@ class ViewBuffer:
             focus = self.focus
             if focus not in self.final:  # the frame on screen first, its detail waited for
                 return focus
+            for frame in list(self.wanted):
+                if frame in self.final:
+                    del self.wanted[frame]
+                else:
+                    return frame
             missing = [n for n in range(self.frames) if n not in self.drawn]
             if missing and (not self.full() or focus in missing):
                 return min(missing, key=lambda n: (2 * abs(n - focus) - (1 if n > focus else 0), n))
@@ -137,8 +145,12 @@ class ViewBuffer:
             return self.drawn.get(frame)
 
     def take_final(self, frame: int, timeout: float | None):
-        """Frame ``frame`` once drawn with its detail, within ``timeout`` s (None: however long), else None."""
+        """Frame ``frame`` once drawn with its detail, within ``timeout`` s (None: however long), else None; while
+        it waits, it is drawn before any frame merely near the focus."""
         with self.lock:
+            if frame not in self.final:
+                self.wanted[frame] = None
+                self.lock.notify_all()
             self.lock.wait_for(lambda: frame in self.final or self.cancelled, timeout=timeout)
             return self.drawn.get(frame) if frame in self.final else None
 

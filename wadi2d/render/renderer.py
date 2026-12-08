@@ -63,6 +63,7 @@ class FrameRenderer:
         from concurrent.futures import ThreadPoolExecutor
 
         self.draw_lock = threading.RLock()
+        self.select_lock = threading.Lock()
         """One drawing at a time: the buffer's worker and a request drawing for itself share the windows and the card."""
         self.buffer = None
         """The view being filled now; ``buffers`` holds the last few by their view and field."""
@@ -128,23 +129,24 @@ class FrameRenderer:
 
         frame = self.source.frame_at(t_s)
         key = (view, field)
-        buffer = self.buffer
-        if buffer is None or buffer.key != key:
-            if buffer is not None:
-                buffer.cancel()  # its frames stay; it is filled again when it is shown again
-            buffer = self.buffers.pop(key, None)
-            budget = self.buffer_bytes / VIEWS_KEPT
-            if buffer is None:
-                buffer = ViewBuffer(key, len(self.source.names), budget)
-            buffer.resume()
-            self.buffers[key] = buffer
-            while len(self.buffers) > VIEWS_KEPT:
-                self.buffers.pop(next(iter(self.buffers))).cancel()
-            self.buffer = buffer
-            buffer.aim(frame)
-            self.worker.submit(fill, self, buffer, view, field)
-        else:
-            buffer.aim(frame)
+        with self.select_lock:  # requests from several threads at once (a web viewer, W116) pick one buffer
+            buffer = self.buffer
+            if buffer is None or buffer.key != key:
+                if buffer is not None:
+                    buffer.cancel()  # its frames stay; it is filled again when it is shown again
+                buffer = self.buffers.pop(key, None)
+                budget = self.buffer_bytes / VIEWS_KEPT
+                if buffer is None:
+                    buffer = ViewBuffer(key, len(self.source.names), budget)
+                buffer.resume()
+                self.buffers[key] = buffer
+                while len(self.buffers) > VIEWS_KEPT:
+                    self.buffers.pop(next(iter(self.buffers))).cancel()
+                self.buffer = buffer
+                buffer.aim(frame)
+                self.worker.submit(fill, self, buffer, view, field)
+            else:
+                buffer.aim(frame)
         if wait_s is None:  # asked to wait for the detail however long it takes, as a drawing was
             found = buffer.take_final(frame, None)
             if found is not None:
