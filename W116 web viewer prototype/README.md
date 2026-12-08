@@ -19,6 +19,39 @@ his domain omanfp.com later (the sewer app's way: this PC, a Cloudflare named tu
 - Engine changes for it: the renderer's buffer choice under a lock (requests from many threads), and frames a request
   waits for in full drawn before those merely near the focus (an early one waited 62 s).
 
+### Tiles, second build (his "build tiles for both", 2026-12-08)
+
+His two faults: the animation drew coarse pixels zoomed in, and the max depth showed the previous zoom for a while.
+- The coarse pixels: one failed window had switched the map pixel off for the whole run, unrecorded. Now a failed
+  window falls back to cells alone and is printed; an empty window answers at once (it had hung 90 s).
+- One grid for both layers (`/api/info` `grid`): origin at the run's lattice corner, levels 512, 256 ... 4, 2 m a pixel
+  (the map pixel), 256-pixel tiles; the map zooms by those levels (and 1 and 0.5 m past the map pixel).
+- Max depth: real tiles (`/api/max_tile`), read from the raster of record in two worker processes of their own
+  (`maxtiles.py`): in the server's process a tile waited for the animation's drawing, median 0.4 s, 4.4 s the slowest.
+  The browser keeps every tile (a day), the server the last 4,096; coloured on the graphics card (WebGL), so the
+  threshold restyles at once. A zoom shows the coarser tiles it holds until the finer come.
+- Animation: the view rounded out to the grid at its level (half-tile steps) is one block; the browser keeps 6 blocks
+  with their frames, so a return to a zoom or place is drawn from memory, and a pan inside a block or a zoom past 2 m
+  reuses it. Until a new block has a frame of its own, the blocks already held stand in (coarse under fine); then its
+  own picture alone (a stand-in under its clear dry pixels had shown water there). A frame still coming is asked again,
+  never kept.
+- Engine: frames a request waits for in full now come before the focus. Each frame the page asked for moved the
+  focus, so the slider's own frame on a first 4 m zoom waited 46 s for its neighbours.
+
+Measured (`measure_tiles.py`, headless Chrome 1366 x 768, W1D T1, server just started unless said):
+
+| | Time |
+|---|---|
+| A zoom or pan redrawn on screen (a stand-in or its own) | 3 to 40 ms |
+| Own frame, first visit: whole run / 2 m / 4 m | 1.4 to 1.7 s / 1.7 to 2.0 s / 1.5 to 3.3 s |
+| Own frame, back to a zoom or place seen, or 1 m past the map pixel | 0.0 s |
+| Whole 2 m view (192 frames) in the browser | 41 s (the block is 1,536 x 896, 1.3 x the screen); 2.9 s when the server already holds it |
+| Drawn at, zoomed in | 2 m (the map pixel); 4 m at 1:15,000; 4 m for an 8 m level, 10 m for 16 m |
+| Max depth tile in the browser | median 9 to 38 ms, slowest 77 ms; a new view complete in 0.06 to 0.2 s |
+| Max depth, back to a zoom seen | no tile asked again |
+
+Screenshots `measure/tiles_*.png`, numbers `measure/tiles.json`.
+
 ## Measured (`measure.py`, a fresh headless Chrome, 1366 x 768, his W1D T1 run, this PC's RTX 5080)
 
 | | Whole run (cells, 100 m) | 1:39,000 (10 m) | 1:3,667 on a wadi (2 m) |
@@ -44,9 +77,9 @@ render process beside it, as QGIS has it. `measure/`: `measure.json`, screenshot
 - The server refuses every request that came through Cloudflare without a valid Access token signed by his team
   (`keyvanlu-m.cloudflareaccess.com`); checked from outside: 403 on the page and the data. His Access application for the
   subdomain (Zero Trust > Access > Applications > Add > Self-hosted, subdomain wadi2d, domain omanfp.com, policy "Me")
-  is his to add in the dashboard; until then nobody can open it. Its tag can then be pinned (`WADI2D_ACCESS_AUD`).
+  was added by him the same day; its tag is pinned (`WADI2D_ACCESS_AUD`), so only its tokens are taken.
 
 ## Not done
 
-His Access application (dashboard); hazard and arrival
-time (his approval first); the render in its own process; tiles for sharing between viewers; a phone layout check.
+Hazard and arrival time (his approval first); the animation's drawing in a process of its own (the frames still
+share the web server's process); a cold whole-view fill at 2 m faster than 41 s; a phone layout check.

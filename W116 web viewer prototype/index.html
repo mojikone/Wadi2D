@@ -16,12 +16,12 @@
   #top h1 { font-size: 14px; margin: 0 0 6px; }
   #top .run { color: var(--muted); }
   #layers label { margin-right: 12px; cursor: pointer; }
-  #stats { top: 12px; right: 12px; min-width: 250px; font-variant-numeric: tabular-nums; }
+  #stats { top: 12px; right: 12px; min-width: 260px; font-variant-numeric: tabular-nums; }
   #stats div { display: flex; justify-content: space-between; gap: 12px; }
   #stats span:first-child { color: var(--muted); }
   #bar { left: 12px; right: 12px; bottom: 16px; display: flex; align-items: center; gap: 12px; }
   #bar button { background: var(--accent); color: white; border: 0; border-radius: 6px; padding: 6px 12px; font-weight: 600; cursor: pointer; min-width: 64px; }
-  #bar select, #bar input[type=number] { background: #1d2633; color: var(--text); border: 1px solid #334; border-radius: 4px; padding: 3px; }
+  #bar select, input[type=number] { background: #1d2633; color: var(--text); border: 1px solid #334; border-radius: 4px; padding: 3px; }
   #slider { flex: 1; accent-color: var(--accent); }
   #time { min-width: 150px; text-align: right; font-variant-numeric: tabular-nums; }
   #legend { left: 12px; bottom: 70px; }
@@ -29,7 +29,7 @@
   #legend .ticks { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; width: 220px; }
   #probe { color: var(--muted); margin-top: 6px; min-height: 16px; }
   .ol-attribution { font-size: 10px; }
-  @media (max-width: 640px) { #stats { display: none; } #top { max-width: calc(100% - 24px); } #bar { flex-wrap: wrap; } }
+  @media (max-width: 640px) { #stats { display: none; } #top { max-width: calc(100% - 24px); } #bar { flex-wrap: wrap; } #legend { display: none; } }
 </style>
 </head>
 <body>
@@ -60,17 +60,17 @@
 // ---- colours: the plugin's depth stops (style.py DEPTH_STOPS), depth m then RGBA
 const DEPTH_STOPS = [[0.0, 190, 225, 255, 0], [0.05, 165, 210, 250, 110], [0.5, 70, 140, 225, 190],
                      [2.0, 20, 75, 175, 225], [5.0, 8, 30, 100, 245]];
-const CODE_MAX = 65535;            // depth in cm, packed in red and green
-const PER_M = 100;
-const AHEAD = 4;                   // frames fetched at once
-const COLOURED_KEPT = 96;          // coloured frames held, nearest the slider (a fast drag outran 48)
-const T = { events: [], fetches: [], draws: [] };   // timings, read by the test
+const CODE_MAX = 65535, PER_M = 100;   // depth in cm, packed in red and green
+const AHEAD = 4;                       // frames fetched at once
+const COLOURED_BYTES = 400e6;          // coloured frames held, all blocks together
+const BLOCKS_KEPT = 6;                 // blocks (zoom level and place) whose frames stay in the browser
+const T = { events: [], fetches: [], draws: [], tiles: [] };   // timings, read by the test
 window.__w116 = T;
-let lut = new Uint32Array(CODE_MAX + 1);
+let lut = new Uint32Array(CODE_MAX + 1), threshold = 0.1;
 
-function buildLut(threshold) {
+function buildLut(cutM) {
   const littleEndian = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
-  const cut = Math.round(threshold * PER_M);
+  const cut = Math.round(cutM * PER_M);
   for (let code = 0; code <= CODE_MAX; code++) {
     const d = code / PER_M;
     if (code < cut || code === 0) { lut[code] = 0; continue; }
@@ -86,168 +86,215 @@ function buildLut(threshold) {
 
 const scratch = document.createElement("canvas");
 const scratchCtx = scratch.getContext("2d", { willReadFrequently: true });
-async function colour(blob) {
-  const t0 = performance.now();
-  const raw = await createImageBitmap(blob);
+async function pixelsOf(blob) {
+  const raw = await createImageBitmap(blob, { premultiplyAlpha: "none", colorSpaceConversion: "none" });
   scratch.width = raw.width; scratch.height = raw.height;
   scratchCtx.clearRect(0, 0, raw.width, raw.height);
   scratchCtx.drawImage(raw, 0, 0);
-  const img = scratchCtx.getImageData(0, 0, raw.width, raw.height);
+  raw.close();
+  return scratchCtx.getImageData(0, 0, scratch.width, scratch.height);
+}
+async function colour(blob) {
+  const t0 = performance.now();
+  const img = await pixelsOf(blob);
   const px = new Uint32Array(img.data.buffer), src = img.data;
-  for (let i = 0, j = 0; i < px.length; i++, j += 4) {
-    px[i] = src[j + 3] ? lut[(src[j] << 8) | src[j + 1]] : 0;
-  }
+  for (let i = 0, j = 0; i < px.length; i++, j += 4) px[i] = src[j + 3] ? lut[(src[j] << 8) | src[j + 1]] : 0;
   const out = await createImageBitmap(img);
   T.draws.push(performance.now() - t0);
   return out;
 }
 
-// ---- the run
 proj4.defs("EPSG:32640", "+proj=utm +zone=40 +datum=WGS84 +units=m +no_defs");
 ol.proj.proj4.register(proj4);
-let info = null, current = 0, mode = "anim", playing = null;
+let info = null, grid = null, BLOCK = 128, current = 0, mode = "anim", playing = null;
 
-// ---- one view's buffer: the raw frames (small PNGs) and the coloured ones nearest the slider
-const view = { key: "", extent: null, size: null, raw: new Map(), coloured: new Map(), colouring: new Set(),
-               inflight: new Set(), started: 0, firstAt: 0, fullAt: 0, max: null, maxKey: "" };
+// ---- the animation: frames drawn by the engine for blocks on the shared grid. A block is the view's extent rounded
+// out to the grid at the level of the screen, so a small pan or a return to an earlier zoom finds its frames ready.
+const blocks = new Map();
+let block = null;              // the block on screen
 
-function keyOf(extent, size) { return extent.map(v => v.toFixed(2)).join(",") + "|" + size.join("x"); }
+function levelFor(resolution) {   // the finest level no finer than the screen; the map pixel when zoomed past it
+  const r = grid.resolutions;
+  for (let i = r.length - 1; i >= 0; i--) if (r[i] >= resolution * (1 - 1e-9)) return i;
+  return 0;
+}
+function blockFor(extent, resolution) {
+  const z = levelFor(resolution), res = grid.resolutions[z], span = BLOCK * res, [ox, oy] = grid.origin;
+  const x0 = Math.floor((extent[0] - ox) / span), x1 = Math.ceil((extent[2] - ox) / span);
+  const y0 = Math.floor((oy - extent[3]) / span), y1 = Math.ceil((oy - extent[1]) / span);
+  return { key: `${z}/${x0}/${y0}/${x1}/${y1}`, z, res,
+           extent: [ox + x0 * span, oy - y1 * span, ox + x1 * span, oy - y0 * span],
+           size: [(x1 - x0) * BLOCK, (y1 - y0) * BLOCK] };
+}
 
-function newView(extent, size) {
-  const prev = { bitmap: shownBitmap(), extent: view.extent };
-  Object.assign(view, { key: keyOf(extent, size), extent, size, raw: new Map(), coloured: new Map(),
-                        colouring: new Set(), inflight: new Set(), started: performance.now(), firstAt: 0, fullAt: 0, prev });
-  T.events.push({ kind: "view", at: performance.now(), extent, size });
-  pump();
+function useBlock(wanted) {
+  let b = blocks.get(wanted.key);
+  if (!b) {
+    b = { ...wanted, raw: new Map(), coloured: new Map(), colouring: new Set(), inflight: new Set(), retry: new Set(),
+          started: performance.now(), firstAt: 0, fullAt: 0, lastUsed: performance.now() };
+    blocks.set(b.key, b);
+    T.events.push({ kind: "block", at: performance.now(), extent: b.extent, size: b.size, z: b.z, res: b.res });
+    while (blocks.size > BLOCKS_KEPT) {   // the block used longest ago goes
+      const old = [...blocks.values()].filter(o => o !== b).sort((p, q) => p.lastUsed - q.lastUsed)[0];
+      for (const bitmap of old.coloured.values()) bitmap.close();
+      blocks.delete(old.key);
+    }
+  }
+  b.lastUsed = performance.now();
+  if (block !== b) { block = b; trimColoured(); setTimeout(pump, 0); }
+  return b;
 }
 
 function order() {   // the slider's frame, then outward, two ahead for each one behind
-  const n = info.frames, out = [current], seen = new Set(out);
+  const n = info.frames, out = [current];
   let ahead = current + 1, behind = current - 1;
-  while (out.length < n) {
-    for (let k = 0; k < 2 && ahead < n; k++, ahead++) { out.push(ahead); seen.add(ahead); }
-    if (behind >= 0) { out.push(behind); seen.add(behind); behind--; }
-    if (ahead >= n && behind < 0) break;
+  while (ahead < n || behind >= 0) {
+    for (let k = 0; k < 2 && ahead < n; k++, ahead++) out.push(ahead);
+    if (behind >= 0) { out.push(behind); behind--; }
   }
   return out;
 }
 
-function url(path, extra) {
-  const [xmin, ymin, xmax, ymax] = view.extent;
-  const q = new URLSearchParams({ xmin, ymin, xmax, ymax, w: view.size[0], h: view.size[1], ...extra });
-  return `${path}?${q}`;
-}
-
-async function fetchFrame(i) {
-  const key = view.key, t0 = performance.now();
-  view.inflight.add(i);
+async function fetchFrame(b, i) {
+  const t0 = performance.now();
+  b.inflight.add(i);
   try {
-    const r = await fetch(url("/api/frame", { t: info.frames_s[i], exact: 1 }));
-    if (!r.ok) { T.events.push({ kind: "error", i, status: r.status, text: (await r.text()).slice(0, 200) }); return; }
+    const [xmin, ymin, xmax, ymax] = b.extent;
+    const q = new URLSearchParams({ t: info.frames_s[i], xmin, ymin, xmax, ymax, w: b.size[0], h: b.size[1], exact: 1 });
+    const r = await fetch(`/api/frame?${q}`);
+    if (!r.ok) { T.events.push({ kind: "error", i, status: r.status }); return; }
     const blob = await r.blob();
-    if (key !== view.key) return;
-    view.raw.set(i, { blob, detail: r.headers.get("X-Detail"), pixel: r.headers.get("X-Pixel-M") });
-    T.fetches.push({ i, ms: performance.now() - t0, server: +r.headers.get("X-Total-Ms"), bytes: blob.size });
-    if (!view.firstAt) { view.firstAt = performance.now(); T.events.push({ kind: "first", ms: view.firstAt - view.started }); }
-    if (view.raw.size === info.frames && !view.fullAt) {
-      view.fullAt = performance.now(); T.events.push({ kind: "full", ms: view.fullAt - view.started });
+    if (+r.headers.get("X-Pending") > 0) {   // not yet this frame at full detail: asked again shortly, never kept
+      T.events.push({ kind: "pending", i, z: b.z, at: performance.now(), ms: performance.now() - t0 });
+      b.retry.add(i); setTimeout(() => { b.retry.delete(i); if (b === block) pump(); }, 700); return;
     }
-    if (Math.abs(i - current) <= 1 || !view.coloured.size) ensureColoured(i); else colourAhead();
+    b.raw.set(i, { blob, detail: r.headers.get("X-Detail"), pixel: r.headers.get("X-Pixel-M") });
+    T.fetches.push({ i, z: b.z, at: performance.now(), ms: performance.now() - t0, server: +r.headers.get("X-Total-Ms"), bytes: blob.size,
+                     pixel: +r.headers.get("X-Pixel-M") });
+    if (!b.firstAt) { b.firstAt = performance.now(); T.events.push({ kind: "first", z: b.z, ms: b.firstAt - b.started }); }
+    if (b.raw.size === info.frames && !b.fullAt) { b.fullAt = performance.now(); T.events.push({ kind: "full", z: b.z, ms: b.fullAt - b.started }); }
+    if (b === block && (Math.abs(i - current) <= 1 || !b.coloured.size)) ensureColoured(b, i); else if (b === block) colourAhead();
   } finally {
-    view.inflight.delete(i);
-    if (key === view.key) pump();
+    b.inflight.delete(i);
+    if (b === block) pump();
   }
 }
 
 function pump() {
-  if (!info || mode !== "anim" || !view.extent) return;
+  if (!info || mode !== "anim" || !block) return;
   for (const i of order()) {
-    if (view.inflight.size >= AHEAD) break;
-    if (!view.raw.has(i) && !view.inflight.has(i)) fetchFrame(i);
+    if (block.inflight.size >= AHEAD) break;
+    if (!block.raw.has(i) && !block.inflight.has(i) && !block.retry.has(i)) fetchFrame(block, i);
   }
   showStats();
 }
 
-async function ensureColoured(i) {
-  if (view.coloured.has(i) || view.colouring.has(i) || !view.raw.has(i)) return;
-  const key = view.key;
-  view.colouring.add(i);
-  const bitmap = await colour(view.raw.get(i).blob);
-  view.colouring.delete(i);
-  if (key !== view.key) return;
-  view.coloured.set(i, bitmap);
-  if (view.coloured.size > COLOURED_KEPT) {   // keep those nearest the slider
-    const far = [...view.coloured.keys()].sort((a, b) => Math.abs(b - current) - Math.abs(a - current))[0];
-    view.coloured.get(far).close(); view.coloured.delete(far);
+function colouredKept(b) { return Math.max(6, Math.floor(COLOURED_BYTES / (4 * b.size[0] * b.size[1]))); }
+function trimColoured() {   // the block on screen keeps its budget; the others keep the frames by the slider
+  for (const b of blocks.values()) {
+    const keep = b === block ? colouredKept(b) : 3;
+    while (b.coloured.size > keep) {
+      const far = [...b.coloured.keys()].sort((p, q) => Math.abs(q - current) - Math.abs(p - current))[0];
+      b.coloured.get(far).close(); b.coloured.delete(far);
+    }
   }
-  if (i === current || i === nearestColoured()) animSource.changed();
-  colourAhead();
 }
-
+async function ensureColoured(b, i) {
+  if (b.coloured.has(i) || b.colouring.has(i) || !b.raw.has(i)) return;
+  b.colouring.add(i);
+  const bitmap = await colour(b.raw.get(i).blob);
+  b.colouring.delete(i);
+  if (!blocks.has(b.key)) { bitmap.close(); return; }
+  b.coloured.set(i, bitmap);
+  trimColoured();
+  animSource.changed();
+  if (b === block) colourAhead();
+}
 function colourAhead() {   // the frames nearest the slider coloured while nothing else waits: a drag finds them ready
-  if (view.colouring.size) return;
-  for (const i of order().slice(0, COLOURED_KEPT)) {
-    if (view.raw.has(i) && !view.coloured.has(i)) { ensureColoured(i); return; }
+  if (!block || block.colouring.size) return;
+  for (const i of order().slice(0, colouredKept(block))) {
+    if (block.raw.has(i) && !block.coloured.has(i)) { ensureColoured(block, i); return; }
   }
 }
-
-function nearestColoured() {
+function nearestColoured(b) {
   let best = -1, gap = Infinity;
-  for (const i of view.coloured.keys()) { const g = Math.abs(i - current) + (i > current ? 0.1 : 0); if (g < gap) { gap = g; best = i; } }
+  for (const i of b.coloured.keys()) { const g = Math.abs(i - current) + (i > current ? 0.1 : 0); if (g < gap) { gap = g; best = i; } }
   return best;
 }
-function shownBitmap() { const i = view.coloured.has(current) ? current : nearestColoured(); return i >= 0 ? view.coloured.get(i) : null; }
-
-// ---- the layers
-function canvasFor(size) { const c = document.createElement("canvas"); c.width = size[0]; c.height = size[1]; return c; }
+function contains(a, b) { const e = 1e-6; return a[0] <= b[0] + e && a[1] <= b[1] + e && a[2] >= b[2] - e && a[3] >= b[3] - e; }
+function overlaps(a, b) { return a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]; }
 
 const animSource = new ol.source.ImageCanvas({
   ratio: 1, projection: "EPSG:32640",
   canvasFunction(extent, resolution, pixelRatio, size) {
     const t0 = performance.now();
     size = size.map(Math.round);
-    if (keyOf(extent, size) !== view.key) newView(extent, size);
-    const canvas = canvasFor(size), ctx = canvas.getContext("2d");
-    for (const i of [current, current + 1, current - 1, current + 2]) if (i >= 0 && i < info.frames) ensureColoured(i);
-    const bitmap = shownBitmap();
-    if (bitmap) ctx.drawImage(bitmap, 0, 0);
-    else if (view.prev && view.prev.bitmap && view.prev.extent) {   // the last view's picture, placed, until this view's first frame
-      const [a, b, c, d] = view.prev.extent, sx = size[0] / (extent[2] - extent[0]), sy = size[1] / (extent[3] - extent[1]);
-      ctx.drawImage(view.prev.bitmap, (a - extent[0]) * sx, (extent[3] - d) * sy, (c - a) * sx, (d - b) * sy);
+    const wanted = blockFor(extent, resolution);   // a block of this level already holding the view serves it: a pan
+    const holders = [...blocks.values()].filter(o => o.z === wanted.z && contains(o.extent, extent));   // inside it,
+    const b = useBlock(holders.sort((p, q) => q.raw.size - p.raw.size)[0] || wanted);   // or a zoom past the map pixel
+    const canvas = document.createElement("canvas"); canvas.width = size[0]; canvas.height = size[1];
+    const ctx = canvas.getContext("2d"); ctx.imageSmoothingEnabled = false;
+    const sx = size[0] / (extent[2] - extent[0]), sy = size[1] / (extent[3] - extent[1]);
+    const place = (o, bitmap) => ctx.drawImage(bitmap, (o.extent[0] - extent[0]) * sx, (extent[3] - o.extent[3]) * sy,
+                                               (o.extent[2] - o.extent[0]) * sx, (o.extent[3] - o.extent[1]) * sy);
+    for (const i of [current, current + 1, current - 1, current + 2]) if (i >= 0 && i < info.frames) ensureColoured(b, i);
+    const shown = b.coloured.has(current) ? current : nearestColoured(b);
+    let under = 0;
+    if (shown >= 0) place(b, b.coloured.get(shown));   // the block covers the screen: its own picture alone (a dry
+    else {                                               // pixel is clear, and a stand-in under it showed water there)
+      // until it has one, the other blocks of this place already in the browser stand in, coarse under fine, so the
+      // screen is never empty on a zoom or a pan
+      const others = [...blocks.values()].filter(o => o !== b && overlaps(o.extent, extent)).sort((p, q) => q.res - p.res);
+      for (const o of others) {
+        const i = o.coloured.has(current) ? current : nearestColoured(o);
+        if (i >= 0) { place(o, o.coloured.get(i)); under++; }
+        else if (o.raw.size) ensureColoured(o, o.raw.has(current) ? current : [...o.raw.keys()][0]);
+      }
     }
-    T.events.push({ kind: "draw", frame: current, shown: bitmap ? (view.coloured.has(current) ? current : nearestColoured()) : -1, ms: performance.now() - t0, at: performance.now() });
+    T.events.push({ kind: "draw", frame: current, shown, under, z: b.z, ms: performance.now() - t0, at: performance.now() });
     showStats();
     return canvas;
   },
 });
 
-const maxSource = new ol.source.ImageCanvas({
-  ratio: 1, projection: "EPSG:32640",
-  canvasFunction(extent, resolution, pixelRatio, size) {
-    size = size.map(Math.round);
-    const canvas = canvasFor(size), key = keyOf(extent, size);
-    if (view.maxKey !== key) {
-      view.maxKey = key; const t0 = performance.now();
-      const [xmin, ymin, xmax, ymax] = extent;
-      fetch(`/api/max?${new URLSearchParams({ xmin, ymin, xmax, ymax, w: size[0], h: size[1] })}`)
-        .then(async r => { const bitmap = await colour(await r.blob());
-          if (view.maxKey !== key) return;
-          view.max = { bitmap, pixel: r.headers.get("X-Pixel-M"), ms: performance.now() - t0, server: +r.headers.get("X-Total-Ms") };
-          T.events.push({ kind: "max", ms: view.max.ms, server: view.max.server }); maxSource.changed(); });
-    }
-    if (view.max && view.max.bitmap) canvas.getContext("2d").drawImage(view.max.bitmap, 0, 0, size[0], size[1]);
-    showStats();
-    return canvas;
-  },
-});
+// ---- the maximum depth: tiles of the shared grid, read from the raster of record and coloured on the graphics card
+let maxSource = null, maxLayer = null;
+const tileStats = { loaded: 0, ms: [] };
+function cutOf(m) { return Math.max(m, 0.001); }
+function depthStyle() {
+  const stops = [];
+  for (const s of DEPTH_STOPS) stops.push(s[0], [s[1], s[2], s[3], s[4] / 255]);
+  return { variables: { cut: cutOf(threshold) },   // dry pixels hold 0, so the cut never falls to 0
+           color: ["case", ["<", ["band", 1], ["var", "cut"]], [0, 0, 0, 0],
+                   ["interpolate", ["linear"], ["band", 1], ...stops]] };
+}
+function makeMaxLayer() {
+  const tileGrid = new ol.tilegrid.TileGrid({ origin: grid.origin, resolutions: grid.resolutions, tileSize: grid.tile,
+                                              extent: info.extent });
+  maxSource = new ol.source.DataTile({
+    projection: "EPSG:32640", tileGrid, bandCount: 1, interpolate: false, transition: 0,
+    async loader(z, x, y) {
+      const t0 = performance.now();
+      const r = await fetch(`/api/max_tile?z=${z}&x=${x}&y=${y}`);
+      const img = await pixelsOf(await r.blob());
+      const out = new Float32Array(grid.tile * grid.tile), src = img.data;
+      for (let i = 0, j = 0; i < out.length; i++, j += 4) out[i] = src[j + 3] ? ((src[j] << 8) | src[j + 1]) / PER_M : 0;
+      const ms = performance.now() - t0;
+      tileStats.loaded++; tileStats.ms.push(ms); T.tiles.push({ z, x, y, ms, at: performance.now() });
+      showStats();
+      return out;
+    },
+  });
+  maxLayer = new ol.layer.WebGLTile({ source: maxSource, style: depthStyle(), visible: false, preload: 2,
+                                      cacheSize: 2048 });
+  map.addLayer(maxLayer);
+}
 
 const animLayer = new ol.layer.Image({ source: animSource });
-const maxLayer = new ol.layer.Image({ source: maxSource, visible: false });
 const imagery = new ol.layer.Tile({ source: new ol.source.XYZ({
   url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
   attributions: "Imagery © Esri, Maxar, Earthstar Geographics", maxZoom: 19, crossOrigin: "anonymous" }) });
-const map = new ol.Map({ target: "map", layers: [imagery, animLayer, maxLayer], pixelRatio: 1,
-  view: new ol.View({ projection: "EPSG:32640", center: [0, 0], zoom: 2 }) });
+const map = new ol.Map({ target: "map", layers: [imagery, animLayer], pixelRatio: 1 });
 
 // ---- controls
 const slider = document.getElementById("slider");
@@ -266,14 +313,18 @@ document.getElementById("play").addEventListener("click", () => {
 });
 document.getElementById("fps").addEventListener("change", () => { if (playing) { document.getElementById("play").click(); document.getElementById("play").click(); } });
 document.querySelectorAll("input[name=layer]").forEach(r => r.addEventListener("change", () => {
-  mode = r.value; animLayer.setVisible(mode === "anim"); maxLayer.setVisible(mode === "max");
+  mode = document.querySelector("input[name=layer]:checked").value;
+  animLayer.setVisible(mode === "anim"); maxLayer.setVisible(mode === "max");
   document.getElementById("bar").style.visibility = mode === "anim" ? "visible" : "hidden";
-  if (mode === "max") maxSource.changed(); else { animSource.changed(); pump(); }
+  if (mode === "anim") { animSource.changed(); pump(); }
+  showStats();
 }));
 document.getElementById("threshold").addEventListener("change", e => {
-  buildLut(+e.target.value || 0);
-  for (const b of view.coloured.values()) b.close(); view.coloured.clear();
-  view.maxKey = ""; animSource.changed(); maxSource.changed();
+  threshold = Math.max(0, +e.target.value || 0);
+  buildLut(threshold);
+  for (const b of blocks.values()) { for (const bitmap of b.coloured.values()) bitmap.close(); b.coloured.clear(); }
+  maxLayer.updateStyleVariables({ cut: cutOf(threshold) });
+  animSource.changed();
 });
 let probeTimer = null;
 map.on("pointermove", e => {
@@ -286,34 +337,45 @@ map.on("pointermove", e => {
       `depth ${r.depth.toFixed(2)} m · speed ${r.speed == null ? "–" : r.speed.toFixed(2)} m/s · H${r.hazard ?? "–"}`;
   }, 250);
 });
+map.on("moveend", showStats);
 
-let serverStats = { buffered: 0 };
-setInterval(async () => { try { serverStats = await (await fetch("/api/stats")).json(); showStats(); } catch (e) {} }, 1500);
 function showStats() {
   if (!info) return;
-  const last = T.fetches[T.fetches.length - 1], raw = view.raw.get(current) || [...view.raw.values()][0];
-  const drew = T.draws.slice(-20), shown = view.coloured.has(current) ? current : nearestColoured();
-  const rows = mode === "anim" ? [
-    ["Frames in the browser", `${view.raw.size} / ${info.frames}`],
-    ["Frames drawn by the engine", `${serverStats.buffered} / ${info.frames}`],
-    ["First frame of this view", view.firstAt ? `${((view.firstAt - view.started) / 1000).toFixed(2)} s` : "…"],
-    ["Whole view in the browser", view.fullAt ? `${((view.fullAt - view.started) / 1000).toFixed(1)} s` : "…"],
-    ["Last frame fetched", last ? `${last.ms.toFixed(0)} ms (${(last.bytes / 1024).toFixed(0)} kB)` : "…"],
-    ["Colouring a frame", drew.length ? `${(drew.reduce((a, b) => a + b, 0) / drew.length).toFixed(0)} ms` : "…"],
-    ["Shown / asked", `${shown >= 0 ? shown + 1 : "–"} / ${current + 1}`],
-    ["Detail", raw ? `${raw.detail} · ${raw.pixel} m` : "…"],
-  ] : [
-    ["Max depth raster", view.max ? `${view.max.pixel} m pixel` : "…"],
-    ["Loaded in", view.max ? `${view.max.ms.toFixed(0)} ms (server ${view.max.server.toFixed(0)} ms)` : "…"],
-  ];
+  let rows;
+  if (mode === "anim" && block) {
+    const last = T.fetches[T.fetches.length - 1], raw = block.raw.get(current) || [...block.raw.values()][0];
+    const drew = T.draws.slice(-20), shown = block.coloured.has(current) ? current : nearestColoured(block);
+    rows = [
+      ["Frames of this view in the browser", `${block.raw.size} / ${info.frames}`],
+      ["Views kept in the browser", `${blocks.size}`],
+      ["First frame of this view", block.firstAt ? `${((block.firstAt - block.started) / 1000).toFixed(2)} s` : "…"],
+      ["Whole view in the browser", block.fullAt ? `${((block.fullAt - block.started) / 1000).toFixed(1)} s` : "…"],
+      ["Last frame fetched", last ? `${last.ms.toFixed(0)} ms (${(last.bytes / 1024).toFixed(0)} kB)` : "…"],
+      ["Colouring a frame", drew.length ? `${(drew.reduce((p, q) => p + q, 0) / drew.length).toFixed(0)} ms` : "…"],
+      ["Shown / asked", `${shown >= 0 ? shown + 1 : "–"} / ${current + 1}`],
+      ["Drawn at", raw ? `${raw.pixel} m a pixel (${raw.detail})` : "…"],
+    ];
+  } else {
+    const ms = tileStats.ms.slice(-30);
+    rows = [
+      ["Max depth tiles", `${tileStats.loaded} loaded`],
+      ["A tile, last 30", ms.length ? `${(ms.reduce((p, q) => p + q, 0) / ms.length).toFixed(0)} ms` : "…"],
+      ["Screen", `${(map.getView().getResolution() || 0).toFixed(1)} m a pixel`],
+    ];
+  }
   document.getElementById("stats").innerHTML = rows.map(([a, b]) => `<div><span>${a}</span><span>${b}</span></div>`).join("");
 }
 
 (async () => {
-  buildLut(0.1);
+  buildLut(threshold);
   info = await (await fetch("/api/info")).json();
+  grid = info.grid; BLOCK = grid.tile / 2;
   document.getElementById("run").textContent = `· ${info.run}`;
   slider.max = info.frames - 1;
+  const finest = grid.resolutions[grid.resolutions.length - 1];
+  map.setView(new ol.View({ projection: "EPSG:32640", resolutions: [...grid.resolutions, finest / 2, finest / 4],
+                            constrainResolution: true, center: ol.extent.getCenter(info.extent), zoom: 3 }));
+  makeMaxLayer();
   map.getView().fit(info.extent, { padding: [20, 20, 80, 20] });
   setFrame(Math.min(info.frames - 1, Math.round(info.frames / 2)));
 })();

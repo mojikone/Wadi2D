@@ -15,19 +15,18 @@ Then open http://127.0.0.1:8790/ . It listens on this PC only (8765 is the sewer
 from __future__ import annotations
 
 import argparse
-import io
 import os
 import threading
 import time
+from collections import OrderedDict
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+import maxtiles
 import numpy as np
-import rasterio
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse, Response
-from PIL import Image
-from rasterio.enums import Resampling
-from rasterio.windows import from_bounds
+from maxtiles import MAX_FILES, pack
 
 from wadi2d.products.pixels import to_host
 from wadi2d.render.renderer import FrameRenderer
@@ -35,11 +34,13 @@ from wadi2d.render.run_source import open_run
 from wadi2d.render.view import View
 
 HERE = Path(__file__).resolve().parent
-MAX_FILES = {"depth": "pixel_depth.tif", "speed": "pixel_speed.tif", "hazard": "pixel_hazard.tif"}
-SCALE = {"depth": 100.0, "speed": 100.0, "hazard": 1.0}
 """Values to the 16 bits sent: depth and speed in centimetres (to 655 m, 655 m/s), hazard its class. Centimetres send a
 2 m frame of W1D T1 in 93 kB where millimetres took 223 kB; a value under the cursor is read exact from the engine."""
 
+TILE = 256
+TILE_WORKERS = 2
+TILES_KEPT = 4096
+"""Tiles held in memory once served (about 10 kB each), for a second browser or a reload."""
 MAX_KEPT = 64
 max_cache: dict = {}
 ACCESS_TEAM = "https://keyvanlu-m.cloudflareaccess.com"
@@ -79,22 +80,11 @@ async def access_gate(request, call_next):
     if not ACCESS_AUD:
         print(f"access: aud {claims.get('aud')} for {claims.get('email', '?')}", flush=True)
     return await call_next(request)
+
+
 state: dict = {}
 lock = threading.Lock()
-
-
-def pack(values: np.ndarray, field: str) -> bytes:
-    """(h, w) float32, NaN dry, to a PNG: the value in red (high byte) and green (low byte), alpha 0 where dry."""
-    values = np.asarray(values, np.float32)
-    dry = ~np.isfinite(values)
-    code = np.clip(np.rint(np.nan_to_num(values) * SCALE[field]), 1, 65535).astype(np.uint16)
-    rgba = np.zeros(values.shape + (4,), np.uint8)
-    rgba[..., 0] = code >> 8
-    rgba[..., 1] = code & 255
-    rgba[..., 3] = np.where(dry, 0, 255)
-    out = io.BytesIO()
-    Image.fromarray(rgba, "RGBA").save(out, format="PNG", compress_level=6)  # 19 ms for 1366 x 768
-    return out.getvalue()
+tile_cache: OrderedDict = OrderedDict()
 
 
 def view_of(xmin: float, ymin: float, xmax: float, ymax: float, w: int, h: int) -> View:
@@ -115,7 +105,21 @@ def info() -> JSONResponse:
         "note": source.note,
         "backend": state["renderer"].backend,
         "max_fields": [name for name, f in MAX_FILES.items() if (source.run / "pixels" / f).is_file()],
+        "grid": grid(),
     })  # fmt: skip
+
+
+def grid() -> dict:
+    """The tile grid both layers share (W116): its origin the run's lattice corner, so a tile's pixels at the map pixel
+    lie on the maps' own pixels; each level half the one before, from 512 m a pixel down to the map pixel."""
+    source = state["source"]
+    finest = state.get("map_pixel") or 2.0
+    levels = []
+    res = finest
+    while res <= 512.0:
+        levels.append(res)
+        res *= 2.0
+    return {"origin": [source.x0, source.y0], "resolutions": levels[::-1], "tile": TILE}
 
 
 @app.get("/api/frame")
@@ -138,49 +142,53 @@ def frame(
     return Response(body, media_type="image/png", headers=headers)
 
 
+def read_max(
+    field: str, xmin: float, ymin: float, xmax: float, ymax: float, w: int, h: int
+) -> tuple[np.ndarray, float]:
+    """The raster of record over an extent, read in this process (one thread at a time)."""
+    with lock:
+        return maxtiles.read_max(
+            str(state["source"].run / "pixels" / MAX_FILES[field]), field, xmin, ymin, xmax, ymax, w, h
+        )
+
+
 @app.get("/api/max")
 def maximum(
     xmin: float, ymin: float, xmax: float, ymax: float, w: int, h: int, field: str = "depth"
 ) -> Response:  # fmt: skip
-    """The raster of record over a view, read at the screen's size: GDAL takes its reduced copies when zoomed out. It
-    never changes, so the last views asked for are kept ready."""
+    """The raster of record over a view, kept for the last views asked for."""
     start = time.perf_counter()
     key = (field, round(xmin, 2), round(ymin, 2), round(xmax, 2), round(ymax, 2), w, h)
     held = max_cache.get(key)
-    if held is not None:
-        body, pixel = held
-        return Response(body, media_type="image/png", headers={
-            "X-Pixel-M": f"{pixel:g}", "X-Total-Ms": f"{(time.perf_counter() - start) * 1000:.1f}", "Cache-Control": "no-store",
-            "Access-Control-Expose-Headers": "X-Pixel-M, X-Total-Ms"})  # fmt: skip
-    path = state["source"].run / "pixels" / MAX_FILES[field]
-    values = np.full((h, w), np.nan, np.float32)
-    with lock:
-        src = state.get(("max", field))
-        if src is None:  # opened once (setdefault opened the raster on every request: 1.3 to 1.8 s each)
-            src = state[("max", field)] = rasterio.open(path)
-        left, bottom, right, top = src.bounds
-        cx0, cy0, cx1, cy1 = max(xmin, left), max(ymin, bottom), min(xmax, right), min(ymax, top)
-        if cx1 > cx0 and cy1 > cy0:  # the part of the view the raster covers, read alone: a boundless read went
-            # through a warped copy, slow and blind to the raster's reduced copies (2.8 s at 1:39,000)
-            sx, sy = w / (xmax - xmin), h / (ymax - ymin)
-            c0, c1 = int(round((cx0 - xmin) * sx)), int(round((cx1 - xmin) * sx))
-            r0, r1 = int(round((ymax - cy1) * sy)), int(round((ymax - cy0) * sy))
-            if c1 > c0 and r1 > r0:
-                window = from_bounds(cx0, cy0, cx1, cy1, src.transform)
-                part = src.read(1, window=window, out_shape=(r1 - r0, c1 - c0), resampling=Resampling.nearest)
-                part = part.astype(np.float32)
-                part[(part == src.nodata) | (part <= -9000)] = np.nan
-                values[r0:r1, c0:c1] = part
-    if field == "hazard":
-        values[values <= 0] = np.nan
-    pixel = src.res[0]
-    body = pack(values, field)
-    max_cache[key] = (body, pixel)
-    while len(max_cache) > MAX_KEPT:
-        max_cache.pop(next(iter(max_cache)))
-    headers = {"X-Pixel-M": f"{pixel:g}", "X-Total-Ms": f"{(time.perf_counter() - start) * 1000:.1f}",
-               "Cache-Control": "no-store", "Access-Control-Expose-Headers": "X-Pixel-M, X-Total-Ms"}  # fmt: skip
-    return Response(body, media_type="image/png", headers=headers)
+    if held is None:
+        values, pixel = read_max(field, xmin, ymin, xmax, ymax, w, h)
+        held = max_cache[key] = (pack(values, field), pixel)
+        while len(max_cache) > MAX_KEPT:
+            max_cache.pop(next(iter(max_cache)))
+    body, pixel = held
+    return Response(body, media_type="image/png", headers={
+        "X-Pixel-M": f"{pixel:g}", "X-Total-Ms": f"{(time.perf_counter() - start) * 1000:.1f}", "Cache-Control": "no-store",
+        "Access-Control-Expose-Headers": "X-Pixel-M, X-Total-Ms"})  # fmt: skip
+
+
+@app.get("/api/max_tile")
+def max_tile(z: int, x: int, y: int, field: str = "depth") -> Response:
+    """One 256-pixel tile of the raster of record on the shared grid. It never changes: the browser keeps it."""
+    g = grid()
+    res = g["resolutions"][z]
+    xmin = g["origin"][0] + x * TILE * res
+    ymax = g["origin"][1] - y * TILE * res
+    key = (field, z, x, y)
+    held = tile_cache.get(key)
+    if held is None:
+        path = str(state["source"].run / "pixels" / MAX_FILES[field])
+        held = state["tiles"].submit(maxtiles.tile, path, field, xmin, ymax, res, TILE).result()
+        tile_cache[key] = held
+        while len(tile_cache) > TILES_KEPT:
+            tile_cache.popitem(last=False)
+    body, pixel = held
+    return Response(body, media_type="image/png", headers={
+        "Cache-Control": "private, max-age=86400", "X-Pixel-M": f"{pixel:g}"})  # fmt: skip
 
 
 @app.get("/api/point")
@@ -196,6 +204,8 @@ def stats() -> JSONResponse:
         "buffered": 0 if buffer is None else len(buffer.final),
         "frames": len(state["source"].names),
         "buffer_mb": 0.0 if buffer is None else round(buffer.held / 1024**2, 1),
+        "map_pixel_failed": getattr(renderer.lattice, "failed", "") if renderer.lattice else "",
+        "windows_failed": len(getattr(renderer.lattice, "window_failed", {}) or {}) if renderer.lattice else 0,
     })  # fmt: skip
 
 
@@ -216,6 +226,16 @@ def main() -> None:
     source = open_run(Path(args.run))
     state["source"] = source
     state["renderer"] = FrameRenderer(source, args.backend)
+    renderer = state["renderer"]
+    state["map_pixel"] = renderer.lattice.map_pixel if renderer.lattice else (
+        renderer.store.pixel if renderer.store is not None else source.dx)  # fmt: skip
+    state["tiles"] = ProcessPoolExecutor(TILE_WORKERS)
+    for field, name in MAX_FILES.items():  # the workers started and the rasters opened before the first visit
+        if (source.run / "pixels" / name).is_file():
+            for _ in range(TILE_WORKERS):
+                state["tiles"].submit(
+                    maxtiles.tile, str(source.run / "pixels" / name), field, source.x0, source.y0, 512.0, 1
+                )
     print(f"ready: {source.run.name}, {len(source.names)} frames, drawn on {state['renderer'].backend}", flush=True)
     uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
 
