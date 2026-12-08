@@ -33,7 +33,20 @@ A view seen before is drawn from the server's cache (19 ms in the browser). Whil
 being drawn the max depth waited 0.6 to 3 s: the drawing runs in the web server's own process; the cure is the engine's
 render process beside it, as QGIS has it. `measure/`: `measure.json`, screenshots, a GIF of a drag and playback at 1:3,667.
 
+## Online: https://wadi2d.omanfp.com (his go of 2026-12-08)
+
+- The sewer app's pattern, kept apart from it: this PC, a separate Cloudflare named tunnel `wadi2d` (created with the
+  existing account certificate), its own config `C:\Users\mojtaba\.cloudflared\wadi2d.yml` (ingress
+  wadi2d.omanfp.com to http://127.0.0.1:8790, then 404), log `%LOCALAPPDATA%\cloudflared\wadi2d.log`, the DNS CNAME
+  made by `tunnel route dns`. Nothing of the sewer tunnel `w19`, its config, port 8765 or its Access application touched.
+- Started by hand, like the sewer app: the server `python server.py <run> --port 8790` from this folder, and
+  `cloudflared tunnel --no-autoupdate --config <wadi2d.yml> --logfile <wadi2d.log> run wadi2d` (always with --config).
+- The server refuses every request that came through Cloudflare without a valid Access token signed by his team
+  (`keyvanlu-m.cloudflareaccess.com`); checked from outside: 403 on the page and the data. His Access application for the
+  subdomain (Zero Trust > Access > Applications > Add > Self-hosted, subdomain wadi2d, domain omanfp.com, policy "Me")
+  is his to add in the dashboard; until then nobody can open it. Its tag can then be pinned (`WADI2D_ACCESS_AUD`).
+
 ## Not done
 
-Public address (needs his yes, a separate tunnel and a Cloudflare Access application in his dashboard); hazard and arrival
+His Access application (dashboard); hazard and arrival
 time (his approval first); the render in its own process; tiles for sharing between viewers; a phone layout check.
