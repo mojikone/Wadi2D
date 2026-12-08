@@ -1,0 +1,310 @@
+    0.92 console error: Failed to load resource: the server responded with a status of 404 (Not Found)
+    0.94 screen up after 0.05 s
+    0.94 level 2.0
+    0.94 eval> play(false); setFrame(40)
+    0.94 eval< ok in 0.00 s
+    0.94 eval> performance.now()
+    0.95 eval< ok in 0.00 s
+    0.95 eval> map.getView().setCenter([457850.0, 2711400.0]); map.getView().setResolution(2.0)
+    0.95 eval< ok in 0.00 s
+    0.95 eval> document.getElementById('fps').value = '4'; play(true)
+    0.95 eval< ok in 0.00 s
+   12.95 eval> (from => { const d = window.__w116.events.filter(e => e.kind === 'draw' && e.at >= from &&
+   12.96 eval< ok in 0.01 s
+   12.96 eval> play(false)
+   12.96 eval< ok in 0.01 s
+   12.96 eval> current
+   12.97 eval< ok in 0.01 s
+   12.97 eval> performance.now()
+   12.97 eval< ok in 0.00 s
+   12.97 eval> setFrame(81)
+   12.98 eval< ok in 0.00 s
+   13.03 eval> setFrame(82)
+   13.03 eval< ok in 0.00 s
+   13.08 eval> setFrame(83)
+   13.09 eval< ok in 0.01 s
+   13.14 eval> setFrame(84)
+   13.14 eval< ok in 0.00 s
+   13.19 eval> setFrame(85)
+   13.20 eval< ok in 0.01 s
+   13.25 eval> setFrame(86)
+   13.25 eval< ok in 0.00 s
+   13.30 eval> setFrame(87)
+   13.31 eval< ok in 0.00 s
+   13.36 eval> setFrame(88)
+   13.36 eval< ok in 0.00 s
+   13.41 eval> setFrame(89)
+   13.42 eval< ok in 0.00 s
+   13.47 eval> setFrame(90)
+   13.48 eval< ok in 0.01 s
+   13.53 eval> setFrame(91)
+   13.53 eval< ok in 0.00 s
+   13.58 eval> setFrame(92)
+   13.58 eval< ok in 0.00 s
+   13.63 eval> setFrame(93)
+   13.64 eval< ok in 0.00 s
+   13.69 eval> setFrame(94)
+   13.69 eval< ok in 0.01 s
+   13.75 eval> setFrame(95)
+   13.75 eval< ok in 0.01 s
+   13.80 eval> setFrame(96)
+   13.81 eval< ok in 0.00 s
+   13.86 eval> setFrame(97)
+   13.86 eval< ok in 0.00 s
+   13.91 eval> setFrame(98)
+   13.92 eval< ok in 0.00 s
+   13.97 eval> setFrame(99)
+   13.97 eval< ok in 0.00 s
+   14.02 eval> setFrame(100)
+   14.03 eval< ok in 0.01 s
+   14.08 eval> setFrame(101)
+   14.08 eval< ok in 0.00 s
+   14.13 eval> setFrame(102)
+   14.14 eval< ok in 0.01 s
+   14.19 eval> setFrame(103)
+   14.19 eval< ok in 0.01 s
+   14.24 eval> setFrame(104)
+   14.25 eval< ok in 0.00 s
+   14.30 eval> setFrame(105)
+   14.30 eval< ok in 0.00 s
+   14.35 eval> setFrame(106)
+   14.35 eval< ok in 0.00 s
+   14.41 eval> setFrame(107)
+   14.41 eval< ok in 0.01 s
+   14.46 eval> setFrame(108)
+   14.47 eval< ok in 0.00 s
+   14.52 eval> setFrame(109)
+   14.52 eval< ok in 0.01 s
+   14.57 eval> setFrame(110)
+   14.58 eval< ok in 0.00 s
+   14.63 eval> (from => { const d = window.__w116.events.filter(e => e.kind === 'draw' && e.at >= from &&
+   14.64 eval< ok in 0.01 s
+   14.64 eval> setFrame(60); play(true)
+   14.65 eval< ok in 0.01 s
+   14.65 eval> performance.now()
+   14.65 eval< ok in 0.00 s
+   14.65 eval> performance.now()
+   14.66 eval< ok in 0.01 s
+   14.66 eval> map.getView().setCenter([459216.0, 2711400.0]); map.getView().setResolution(2.0)
+   14.68 eval< ok in 0.02 s
+   18.68 eval> performance.now()
+   18.68 eval< ok in 0.00 s
+   18.68 eval> map.getView().setCenter([460582.0, 2711400.0]); map.getView().setResolution(2.0)
+   18.69 eval< ok in 0.00 s
+   22.69 eval> performance.now()
+   22.69 eval< ok in 0.00 s
+   22.69 eval> map.getView().setCenter([461948.0, 2711400.0]); map.getView().setResolution(2.0)
+   22.69 eval< ok in 0.00 s
+   26.70 eval> play(false)
+   26.70 eval< ok in 0.01 s
+   26.70 eval> (from => { const d = window.__w116.events.filter(e => e.kind === 'draw' && e.at >= from &&
+   26.70 eval< ok in 0.00 s
+   26.70 eval> window.__w116.events.filter(e => e.kind === 'error').length
+   26.71 eval< ok in 0.00 s
+   26.71 level 2.0 done: {'first_sharp_s': 1.47, 'pictures': 46, 'sharp_share': 0.888, 'own_share': 0.888, 'preview_share': 0.098, 'older_share': 0, 'blank_share': 0.016, 'stalls': 0, 'stalled_s': 0, 'requests': 116, 'mb': 57.2, 'started_s': 1.73}
+   26.71 level 8.0
+   26.71 eval> play(false); setFrame(40)
+   26.71 eval< ok in 0.00 s
+   26.71 eval> performance.now()
+   26.73 eval< ok in 0.02 s
+   26.73 eval> map.getView().setCenter([452000.0, 2711400.0]); map.getView().setResolution(8.0)
+   26.74 eval< ok in 0.01 s
+   26.74 eval> document.getElementById('fps').value = '4'; play(true)
+   26.74 eval< ok in 0.01 s
+   38.74 eval> (from => { const d = window.__w116.events.filter(e => e.kind === 'draw' && e.at >= from &&
+   38.75 eval< ok in 0.01 s
+   38.75 eval> play(false)
+   38.75 eval< ok in 0.00 s
+   38.75 eval> current
+   38.75 eval< ok in 0.00 s
+   38.75 eval> performance.now()
+   38.75 eval< ok in 0.00 s
+   38.75 eval> setFrame(77)
+   38.76 eval< ok in 0.00 s
+   38.81 eval> setFrame(78)
+   38.81 eval< ok in 0.00 s
+   38.86 eval> setFrame(79)
+   38.87 eval< ok in 0.00 s
+   38.92 eval> setFrame(80)
+   38.92 eval< ok in 0.01 s
+   38.97 eval> setFrame(81)
+   38.98 eval< ok in 0.00 s
+   39.03 eval> setFrame(82)
+   39.03 eval< ok in 0.00 s
+   39.08 eval> setFrame(83)
+   39.09 eval< ok in 0.00 s
+   39.14 eval> setFrame(84)
+   39.14 eval< ok in 0.00 s
+   39.19 eval> setFrame(85)
+   39.20 eval< ok in 0.01 s
+   39.25 eval> setFrame(86)
+   39.26 eval< ok in 0.01 s
+   39.31 eval> setFrame(87)
+   39.31 eval< ok in 0.01 s
+   39.36 eval> setFrame(88)
+   39.37 eval< ok in 0.01 s
+   39.42 eval> setFrame(89)
+   39.43 eval< ok in 0.01 s
+   39.48 eval> setFrame(90)
+   39.48 eval< ok in 0.01 s
+   39.53 eval> setFrame(91)
+   39.54 eval< ok in 0.01 s
+   39.59 eval> setFrame(92)
+   39.59 eval< ok in 0.00 s
+   39.64 eval> setFrame(93)
+   39.65 eval< ok in 0.00 s
+   39.70 eval> setFrame(94)
+   39.70 eval< ok in 0.01 s
+   39.75 eval> setFrame(95)
+   39.76 eval< ok in 0.01 s
+   39.81 eval> setFrame(96)
+   39.82 eval< ok in 0.00 s
+   39.87 eval> setFrame(97)
+   39.87 eval< ok in 0.00 s
+   39.92 eval> setFrame(98)
+   39.93 eval< ok in 0.01 s
+   39.98 eval> setFrame(99)
+   39.98 eval< ok in 0.00 s
+   40.03 eval> setFrame(100)
+   40.04 eval< ok in 0.01 s
+   40.09 eval> setFrame(101)
+   40.10 eval< ok in 0.00 s
+   40.15 eval> setFrame(102)
+   40.15 eval< ok in 0.01 s
+   40.20 eval> setFrame(103)
+   40.21 eval< ok in 0.00 s
+   40.26 eval> setFrame(104)
+   40.26 eval< ok in 0.01 s
+   40.31 eval> setFrame(105)
+   40.32 eval< ok in 0.01 s
+   40.37 eval> setFrame(106)
+   40.38 eval< ok in 0.01 s
+   41.76 eval> (from => { const d = window.__w116.events.filter(e => e.kind === 'draw' && e.at >= from &&
+   41.77 eval< ok in 0.00 s
+   41.77 eval> setFrame(60); play(true)
+   41.77 eval< ok in 0.00 s
+   41.77 eval> performance.now()
+   41.77 eval< ok in 0.00 s
+   41.77 eval> performance.now()
+   41.77 eval< ok in 0.00 s
+   41.77 eval> map.getView().setCenter([446536.0, 2711400.0]); map.getView().setResolution(8.0)
+   41.78 eval< ok in 0.00 s
+   45.78 eval> performance.now()
+   45.78 eval< ok in 0.00 s
+   45.78 eval> map.getView().setCenter([441072.0, 2711400.0]); map.getView().setResolution(8.0)
+   45.79 eval< ok in 0.01 s
+   49.79 eval> performance.now()
+   49.80 eval< ok in 0.01 s
+   49.80 eval> map.getView().setCenter([435608.0, 2711400.0]); map.getView().setResolution(8.0)
+   49.80 eval< ok in 0.00 s
+   53.80 eval> play(false)
+   53.80 eval< ok in 0.00 s
+   53.80 eval> (from => { const d = window.__w116.events.filter(e => e.kind === 'draw' && e.at >= from &&
+   53.81 eval< ok in 0.00 s
+   53.81 eval> window.__w116.events.filter(e => e.kind === 'error').length
+   53.81 eval< ok in 0.00 s
+   53.81 level 8.0 done: {'first_sharp_s': 2.83, 'pictures': 58, 'sharp_share': 0.627, 'own_share': 0.627, 'preview_share': 0.37, 'older_share': 0, 'blank_share': 0.014, 'stalls': 0, 'stalled_s': 0, 'requests': 36, 'mb': 23.5, 'started_s': 2.84}
+   53.81 level 16.0
+   53.81 eval> play(false); setFrame(40)
+   53.81 eval< ok in 0.00 s
+   53.81 eval> performance.now()
+   53.94 eval< ok in 0.12 s
+   53.94 eval> map.getView().setCenter([452000.0, 2716000.0]); map.getView().setResolution(16.0)
+   53.94 eval< ok in 0.00 s
+   53.94 eval> document.getElementById('fps').value = '4'; play(true)
+   53.95 eval< ok in 0.01 s
+   65.94 eval> (from => { const d = window.__w116.events.filter(e => e.kind === 'draw' && e.at >= from &&
+   65.95 eval< ok in 0.00 s
+   65.95 eval> play(false)
+   65.95 eval< ok in 0.00 s
+   65.95 eval> current
+   65.96 eval< ok in 0.00 s
+   65.96 eval> performance.now()
+   65.96 eval< ok in 0.00 s
+   65.96 eval> setFrame(76)
+   65.96 eval< ok in 0.00 s
+   66.01 eval> setFrame(77)
+   66.02 eval< ok in 0.00 s
+   66.07 eval> setFrame(78)
+   66.07 eval< ok in 0.00 s
+   66.12 eval> setFrame(79)
+   66.12 eval< ok in 0.00 s
+   66.17 eval> setFrame(80)
+   66.18 eval< ok in 0.00 s
+   66.23 eval> setFrame(81)
+   66.23 eval< ok in 0.00 s
+   66.28 eval> setFrame(82)
+   66.28 eval< ok in 0.00 s
+   66.34 eval> setFrame(83)
+   66.34 eval< ok in 0.00 s
+   66.39 eval> setFrame(84)
+   66.39 eval< ok in 0.00 s
+   66.44 eval> setFrame(85)
+   66.44 eval< ok in 0.00 s
+   66.50 eval> setFrame(86)
+   66.50 eval< ok in 0.00 s
+   66.55 eval> setFrame(87)
+   66.55 eval< ok in 0.00 s
+   66.60 eval> setFrame(88)
+   66.61 eval< ok in 0.00 s
+   66.66 eval> setFrame(89)
+   66.66 eval< ok in 0.01 s
+   66.71 eval> setFrame(90)
+   66.72 eval< ok in 0.00 s
+   66.77 eval> setFrame(91)
+   66.77 eval< ok in 0.00 s
+   66.82 eval> setFrame(92)
+   66.83 eval< ok in 0.00 s
+   66.88 eval> setFrame(93)
+   66.88 eval< ok in 0.01 s
+   66.93 eval> setFrame(94)
+   66.93 eval< ok in 0.00 s
+   66.99 eval> setFrame(95)
+   66.99 eval< ok in 0.00 s
+   67.04 eval> setFrame(96)
+   67.04 eval< ok in 0.00 s
+   67.09 eval> setFrame(97)
+   67.10 eval< ok in 0.00 s
+   67.15 eval> setFrame(98)
+   67.15 eval< ok in 0.00 s
+   67.20 eval> setFrame(99)
+   67.21 eval< ok in 0.00 s
+   67.26 eval> setFrame(100)
+   67.29 eval< ok in 0.03 s
+   67.34 eval> setFrame(101)
+   67.34 eval< ok in 0.00 s
+   67.39 eval> setFrame(102)
+   67.39 eval< ok in 0.00 s
+   67.44 eval> setFrame(103)
+   67.45 eval< ok in 0.00 s
+   67.50 eval> setFrame(104)
+   67.50 eval< ok in 0.00 s
+   67.55 eval> setFrame(105)
+   67.55 eval< ok in 0.00 s
+   69.14 eval> (from => { const d = window.__w116.events.filter(e => e.kind === 'draw' && e.at >= from &&
+   69.15 eval< ok in 0.01 s
+   69.15 eval> setFrame(60); play(true)
+   69.16 eval< ok in 0.00 s
+   69.16 eval> performance.now()
+   69.17 eval< ok in 0.01 s
+   69.17 eval> performance.now()
+   69.17 eval< ok in 0.00 s
+   69.17 eval> map.getView().setCenter([441072.0, 2716000.0]); map.getView().setResolution(16.0)
+   69.18 eval< ok in 0.00 s
+   73.18 eval> performance.now()
+   73.18 eval< ok in 0.00 s
+   73.18 eval> map.getView().setCenter([430144.0, 2716000.0]); map.getView().setResolution(16.0)
+   73.18 eval< ok in 0.00 s
+   77.18 eval> performance.now()
+   77.19 eval< ok in 0.00 s
+   77.19 eval> map.getView().setCenter([419216.0, 2716000.0]); map.getView().setResolution(16.0)
+   77.19 eval< ok in 0.00 s
+   81.19 eval> play(false)
+   81.19 eval< ok in 0.00 s
+   81.19 eval> (from => { const d = window.__w116.events.filter(e => e.kind === 'draw' && e.at >= from &&
+   81.19 eval< ok in 0.00 s
+   81.19 eval> window.__w116.events.filter(e => e.kind === 'error').length
+   81.20 eval< ok in 0.00 s
+   81.20 level 16.0 done: {'first_sharp_s': 3.21, 'pictures': 56, 'sharp_share': 0.503, 'own_share': 0.503, 'preview_share': 0.497, 'older_share': 0, 'blank_share': 0.007, 'stalls': 0, 'stalled_s': 0, 'requests': 27, 'mb': 14.1, 'started_s': 3.13}
+   81.60 all done
+exit 0

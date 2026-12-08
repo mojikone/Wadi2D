@@ -320,10 +320,25 @@ fresh server, by `measure/start/trace_measure.py`; logs are `measure/start/cpu_*
 On the CPU the old page never shows a sharp frame at 8 or 16 m within 12 s; the new one does at 8 m every time. Play
 after the start is drawing-bound on the CPU (4 to 5 % sharp) and says nothing about the GPU.
 
-The GPU comparison is not done. One old-page run on the GPU, `stream_before_local_1.json`, gave a first sharp frame at
-2.73 s at 8 m and 5.46 s at 16 m. The new page's GPU run hung for 2.4 h inside the measuring harness, with its output
-discarded, and was stopped. Four traced reruns, two of each page, then finished in 84 to 107 s each, so [Likely] a stalled
-headless Chrome or Playwright call, not the page. The GPU comparison waits for the end of W117.
+On the GPU, after W117: three pairs, old and new page alternating, each on a fresh server (`measure/start/gpu_*.log`).
+"Started" is the time from pressing Play to the frames moving, so a longer hold cannot pass for a sharper start.
+
+| | Old page (3 runs) | New page (3 runs) |
+|---|---|---|
+| 2 m: started / first sharp / share sharp | 1.5 to 1.8 s / 1.2 to 1.6 s / 88 to 91 % | 1.7 to 1.8 s / 1.5 to 1.6 s / 88 to 89 % |
+| 8 m | 2.5 s / 2.5 to 3.0 s / 53 to 67 % | 2.7 to 2.8 s / 2.6 to 3.0 s / 49 to 65 % |
+| 16 m (old page: 2 runs) | 2.5 s / 5.5 to 5.8 s / 34 to 36 % | 2.6 to 3.2 s / 3.2 to 4.6 s / 48 to 50 % |
+
+At 16 m the new page shows its first sharp frame about 2 s sooner and keeps a third more of play sharp, for a start
+0.1 to 0.7 s later. At 2 and 8 m the two pages are within each other's spread. Three runs a side; the spread is wide.
+
+**A freeze, older than this change.** The first old-page GPU run froze at 16 m: about 12 s after Play the page's main
+thread stopped answering, and the renderer was killed 535 s later. The new page's GPU run at 10:44 stalled the same
+way: 2.4 h with its output discarded, so the first reading, a stalled harness, is withdrawn. Two freezes in eight GPU runs of this test,
+both at 16 m during play; none in four CPU runs. A visitor's tab would hang the same way [Likely]. Not caught:
+`measure/start/catch_freeze.py`, which pauses the page's debugger when a call gets no answer and prints the JavaScript
+stack, ran eight times on fresh GPU servers with the new page and saw no freeze (`measure/start/catch/`). Two in sixteen
+GPU runs in all, one on each page; the cause is open.
 
 The live server reads `index.html` on every request, so https://wadi2d.omanfp.com has served this page since the edit.
 

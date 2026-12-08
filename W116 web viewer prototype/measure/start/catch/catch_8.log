@@ -1,0 +1,19 @@
+    0.80 level 2.0
+   12.81   play: first sharp 1.37 s, {"pictures": 45, "sharp_share": 0.898, "own_share": 0.898, "preview_share": 0.092, "older_share": 0, "blank_share": 0.013, "stalls": 0, "stalled_s": 0, "requests": 106, "mb": 53.4}
+   14.70   drag: sharp after 0.0 s
+   15.49   pan 1: sharp after 0.76 s
+   19.44   pan 2: sharp after 0.69 s
+   23.32   pan 3: sharp after 0.56 s
+   26.77 level 8.0
+   38.82   play: first sharp 2.7 s, {"pictures": 53, "sharp_share": 0.58, "own_share": 0.58, "preview_share": 0.417, "older_share": 0, "blank_share": 0.017, "stalls": 0, "stalled_s": 0, "requests": 32, "mb": 22.8}
+   42.28   drag: sharp after 1.58 s
+   44.63   pan 1: sharp after 2.35 s
+   46.30   pan 2: sharp after 0.0 s
+   54.31   pan 3: sharp after nan s
+   54.31 level 16.0
+   66.34   play: first sharp 3.64 s, {"pictures": 55, "sharp_share": 0.496, "own_share": 0.496, "preview_share": 0.504, "older_share": 0, "blank_share": 0.005, "stalls": 0, "stalled_s": 0, "requests": 28, "mb": 14.7}
+   69.42   drag: sharp after 1.18 s
+   71.66   pan 1: sharp after 2.23 s
+   75.81   pan 2: sharp after 2.37 s
+   78.59   pan 3: sharp after 1.13 s
+   81.48 no freeze
