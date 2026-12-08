@@ -149,6 +149,7 @@ on its own frame or the preview and none blank, the view back at 2 m whole 45.5 
 new box shape lays out its aligned cells once). Against a fresh 2 m view of 15 pieces, all 192 frames in 15.4 s, the
 20 pieces after the moves took 45.5 s with 72 piece-frames already in; 203 draws of about 0.3 s over three workers
 account for some 20 to 25 s of it, the rest is not explained. The run's first own-frame times are 3.0 to 5.5 s.
+(Superseded by the streaming build: 23.0 s, see "Checked last" below.)
 
 The 8 and 16 m stand-ins (`measure_standin.py`: the page's piece requests held unanswered so only the preview can
 draw; `measure/standin.json`, `standin_*.png`): at the wadi and at a view lying wholly on the grid, at 8 and 16 m, all
@@ -205,6 +206,20 @@ smoothed preview: the engine draws a screen there in 0.55 to 0.7 s, under the pl
 in 5 s or more. Five workers did not help on this PC (only 4 requests leave the browser at once; each worker lays out
 its own copy of every new area): 2 m 80 %, 8 m 17 %; three kept. Not tested: the tunnel itself (HTTP/2) from outside,
 a phone, his own eye on the feel.
+
+Checked last (`measure/final/`, `measure/longplay_*.json`):
+- A loop found and fixed (`06c7a95`): while playing the page asked up to a whole run ahead, and its own clean-up
+  cancels any frame more than half a run ahead as passed, so a long play asked, cancelled and asked again. The ask
+  now stops at half a run. `measure_longplay.py`, 60 s of play at 2 m, 4 frames a second: on this PC and on 30 Mbit/s
+  alike 192 requests, 192 frames drawn, 192 in the browser, none cancelled, 95.6 MB; sharp all the time from 10 s on
+  (31 to 79 % in the first 5 s).
+- A fresh 2 m view filled while paused, the same probe on the build before streaming and on this one, each on a server
+  just started: 19.2 s against 16.0 s; a half-screen pan 10.8 and 11.4 s against 10.0 and 10.1 s (workers busy 82 %
+  against 91 %). The pan table's single runs (17.1 against 20.8 s, 9.1 against 14.0 s) were noise; the table above
+  with 15.4 s is the build before streaming.
+- Moving while it loads, remeasured: the view back at 2 m whole 23.0 s after the zoom back (was 45.5 s), the 2 m own
+  frame 1.9 s (was 5.5 s), no loaded frame dropped, no error; 208 draws of 0.27 s median over three workers are 19 s of
+  it. So the 45.5 s was mostly workers left idle, not drawing.
 
 ## Measured (`measure.py`, a fresh headless Chrome, 1366 x 768, his W1D T1 run, this PC's RTX 5080)
 

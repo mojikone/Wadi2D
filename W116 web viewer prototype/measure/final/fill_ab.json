@@ -1,0 +1,6 @@
+{"note": "measure_fill.py, each run on a server just started, this PC, 3 workers; before = 6504b45 (16-bit, a queue per worker), after = 06c7a95",
+ "fresh_2m_view_fill_s": {"before": [19.2], "after": [16.0]},
+ "half_screen_pan_fill_s": {"before": [10.8, 11.4], "after": [10.1, 10.0]},
+ "workers_busy": {"before": [0.68, 0.82, 0.83], "after": [0.86, 0.91, 0.91]},
+ "draw_ms_median": {"before": [176.5, 121, 130.7], "after": [188.4, 120.8, 122.1]},
+ "round_trip_ms_median": {"before": [564, 295, 325], "after": [270, 175, 175]}}

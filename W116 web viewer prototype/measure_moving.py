@@ -79,7 +79,12 @@ def main() -> None:
         done = wait(page, "screen.list.every(complete)", 600)
         record("whole view in")
         page.screenshot(path=str(out / "moving_final.png"))
-        draws = page.evaluate(f"window.__w116.fetches.filter(f => f.at >= {mark} && !f.held).map(f => f.draw)")
+        drawn = page.evaluate(f"window.__w116.fetches.filter(f => f.at >= {mark} && !f.held)"
+                              ".map(f => [f.draw, f.wait || 0, f.pack || 0, f.ms])")
+        draws = [d[0] for d in drawn]
+        waits = sorted(d[1] for d in drawn)
+        packs = sorted(d[2] for d in drawn)
+        round_trips = sorted(d[3] for d in drawn)
         results["moving"] = {
             "steps": steps,
             "kept_frames_never_dropped": all(b >= a for a, b in zip(samples, samples[1:], strict=False)),
@@ -88,6 +93,11 @@ def main() -> None:
             "draw_ms_median": sorted(draws)[len(draws) // 2] if draws else None,
             "draws_over_800_ms": sum(1 for d in draws if d > 800),
             "draw_ms_largest": sorted(draws)[-5:],
+            "queue_wait_ms_median": waits[len(waits) // 2] if waits else None,
+            "queue_wait_ms_largest": waits[-5:],
+            "pack_ms_median": packs[len(packs) // 2] if packs else None,
+            "round_trip_ms_median": round(round_trips[len(round_trips) // 2]) if round_trips else None,
+            "round_trip_ms_largest": [round(x) for x in round_trips[-5:]],
             "errors": page.evaluate("window.__w116.events.filter(e => e.kind === 'error')"),
         }
         print(json.dumps(results["moving"], indent=1), flush=True)
