@@ -1,0 +1,54 @@
+[
+ {
+  "view": "wadi_16m",
+  "r": 16.0,
+  "pieces": 20,
+  "draw": {
+   "own": 0,
+   "previewed": 20,
+   "older": 0,
+   "waiting": 0
+  },
+  "all_on_preview_s": 0.16,
+  "detail": true
+ },
+ {
+  "view": "on_grid_16m",
+  "r": 16.0,
+  "pieces": 20,
+  "draw": {
+   "own": 0,
+   "previewed": 20,
+   "older": 0,
+   "waiting": 0
+  },
+  "all_on_preview_s": 0.01,
+  "detail": true
+ },
+ {
+  "view": "wadi_8m",
+  "r": 8.0,
+  "pieces": 20,
+  "draw": {
+   "own": 0,
+   "previewed": 20,
+   "older": 0,
+   "waiting": 0
+  },
+  "all_on_preview_s": 0.01,
+  "detail": true
+ },
+ {
+  "view": "on_grid_8m",
+  "r": 8.0,
+  "pieces": 20,
+  "draw": {
+   "own": 0,
+   "previewed": 20,
+   "older": 0,
+   "waiting": 0
+  },
+  "all_on_preview_s": 0.0,
+  "detail": true
+ }
+]

@@ -146,8 +146,15 @@ view shows the 20 m preview of the same time in 0.05 s and its own 2 m frame in 
 the last had loaded: no loaded frame was ever dropped (8, 31, 53, 72 frames of pieces kept, then 2,320), every step
 on its own frame or the preview and none blank, the view back at 2 m whole 45.5 s after the zoom back
 (`moving_final.png`), no error. The engine drew 203 boxes, median 272 ms; 10 took over 0.8 s, the longest 4.5 s (a
-new box shape lays out its aligned cells once). The 16 m stand-in was not caught: the server held that view's frames
-from the run before and drew them at once.
+new box shape lays out its aligned cells once). Against a fresh 2 m view of 15 pieces, all 192 frames in 15.4 s, the
+20 pieces after the moves took 45.5 s with 72 piece-frames already in; 203 draws of about 0.3 s over three workers
+account for some 20 to 25 s of it, the rest is not explained. The run's first own-frame times are 3.0 to 5.5 s.
+
+The 8 and 16 m stand-ins (`measure_standin.py`: the page's piece requests held unanswered so only the preview can
+draw; `measure/standin.json`, `standin_*.png`): at the wadi and at a view lying wholly on the grid, at 8 and 16 m, all
+20 pieces drawn from the 20 m preview within 0.2 s, none waiting, no blank piece. The first try in
+`measure_moving.py` did not catch it (its 16 m row reads no stand-in and an own frame at 0.0 s): its wait for a
+screen of stand-ins only timed out after 30 s, by when the own frames had come; the cause of that is not established.
 
 ## Measured (`measure.py`, a fresh headless Chrome, 1366 x 768, his W1D T1 run, this PC's RTX 5080)
 
