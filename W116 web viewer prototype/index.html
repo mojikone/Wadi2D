@@ -233,7 +233,9 @@ function order() {   // the slider's frame, then outward, two ahead for each one
 }
 function leadFrames() {   // playing: the frames that pass while a frame asked for now is drawn and sent
   const fps = +document.getElementById("fps").value, lat = latency.get(screen ? screen.r : 0) ?? 1.0;
-  return Math.min(Math.floor(info.frames / 2), Math.max(1, Math.ceil((lat + 0.25) * fps)));
+  // at most a quarter of the run: fetchOrder() asks up to half a run ahead, so a window is always asked and a stale
+  // long wait (a slow first layout) is measured again rather than leaving play with nothing asked
+  return Math.min(Math.floor(info.frames / 4), Math.max(1, Math.ceil((lat + 0.25) * fps)));
 }
 function fetchOrder() {   // paused: as order(); playing: from the frame the playhead reaches when one asked for now
   // comes, onward (the frames before it are shown on the preview: asking for them would only bring them too late)

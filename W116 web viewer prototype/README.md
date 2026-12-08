@@ -200,7 +200,8 @@ Built (viewer only; engine untouched):
 | 8 / 16 m, share of play sharp | 0 / 0 % | 26 to 27 / 12 to 26 % | 77 / 16 % (stalled) | 17 to 22 / 4 to 10 % |
 | 8 / 16 m, drag, sharp after letting go | 1.9 / 3.5 s | 0.9 to 1.4 s | 1.9 / 2.9 s | 1.2 s |
 
-Shares before and in the first build are of pictures drawn; with the coarse stand-in they are of time on screen
+The "after" column is the first streaming build (`fc50940`), before the read-ahead fix below; a 12 s play reads at
+most 48 frames ahead either way [Likely unchanged]. Shares before and in the first build are of pictures drawn; with the coarse stand-in they are of time on screen
 (the blank share, of pictures 7 to 31 %, is 0 to 2 % of the time). At 8 and 16 m playing stays mostly on the
 smoothed preview: the engine draws a screen there in 0.55 to 0.7 s, under the play rate, and lays out each new area
 in 5 s or more. Five workers did not help on this PC (only 4 requests leave the browser at once; each worker lays out
@@ -212,14 +213,21 @@ Checked last (`measure/final/`, `measure/longplay_*.json`):
   cancels any frame more than half a run ahead as passed, so a long play asked, cancelled and asked again. The ask
   now stops at half a run. `measure_longplay.py`, 60 s of play at 2 m, 4 frames a second: on this PC and on 30 Mbit/s
   alike 192 requests, 192 frames drawn, 192 in the browser, none cancelled, 95.6 MB; sharp all the time from 10 s on
-  (31 to 79 % in the first 5 s).
+  (31 to 79 % in the first 5 s). The lead (frames the playhead passes while one is fetched) is now held to a quarter
+  of the run, so a window is always asked and a stale long wait is measured again (at half it could, at 8 frames a
+  second and a 12 s mean wait, leave play asking for nothing; never seen); the 60 s play unchanged with it
+  (`longplay_local_cap.json`).
 - A fresh 2 m view filled while paused, the same probe on the build before streaming and on this one, each on a server
   just started: 19.2 s against 16.0 s; a half-screen pan 10.8 and 11.4 s against 10.0 and 10.1 s (workers busy 82 %
-  against 91 %). The pan table's single runs (17.1 against 20.8 s, 9.1 against 14.0 s) were noise; the table above
-  with 15.4 s is the build before streaming.
+  against 91 %). `measure_pans.py` alone cannot rank the builds: on this build three runs gave a fresh 2 m view in
+  20.8, 23.7 and 14.4 s and a pan in 14.0, 14.7 and 8.9 s (`measure/final/pans.json`, `final_h2caps/pans.json`,
+  `final/pans_2.json`), the build before one run, 17.1 and 9.1 s; the two slow runs came back to back. The third run:
+  own frame 1.9 s at 2 m, 1.2 s after a pan, 3.2 s at 4 m; 67 MB where 104 MB were. `final_h2caps/` is the same test
+  with the page told to use the tunnel's 6 and 6 requests over this PC's HTTP/1.1: not faster here, so the local cap of
+  4 and 2 costs nothing measurable. The table above with 15.4 s is the build before streaming.
 - Moving while it loads, remeasured: the view back at 2 m whole 23.0 s after the zoom back (was 45.5 s), the 2 m own
   frame 1.9 s (was 5.5 s), no loaded frame dropped, no error; 208 draws of 0.27 s median over three workers are 19 s of
-  it. So the 45.5 s was mostly workers left idle, not drawing.
+  it. So the 45.5 s was mostly workers left idle, not drawing [Likely: one run each].
 
 ## Measured (`measure.py`, a fresh headless Chrome, 1366 x 768, his W1D T1 run, this PC's RTX 5080)
 

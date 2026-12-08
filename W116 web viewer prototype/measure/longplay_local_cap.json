@@ -1,0 +1,127 @@
+{
+ "label": "local_cap",
+ "mbit": 0.0,
+ "samples": [
+  {
+   "s": 5,
+   "frames_loaded": 35,
+   "requests": 35,
+   "drawn": 35,
+   "cancelled": 0,
+   "mb": 22.9,
+   "sharp_last_5s": 0.8,
+   "frame": 51
+  },
+  {
+   "s": 10,
+   "frames_loaded": 94,
+   "requests": 94,
+   "drawn": 94,
+   "cancelled": 0,
+   "mb": 62.9,
+   "sharp_last_5s": 1,
+   "frame": 71
+  },
+  {
+   "s": 15,
+   "frames_loaded": 146,
+   "requests": 146,
+   "drawn": 146,
+   "cancelled": 0,
+   "mb": 90.7,
+   "sharp_last_5s": 1,
+   "frame": 90
+  },
+  {
+   "s": 20,
+   "frames_loaded": 165,
+   "requests": 165,
+   "drawn": 165,
+   "cancelled": 0,
+   "mb": 93.5,
+   "sharp_last_5s": 1,
+   "frame": 110
+  },
+  {
+   "s": 25,
+   "frames_loaded": 185,
+   "requests": 185,
+   "drawn": 185,
+   "cancelled": 0,
+   "mb": 94.5,
+   "sharp_last_5s": 1,
+   "frame": 130
+  },
+  {
+   "s": 30,
+   "frames_loaded": 192,
+   "requests": 192,
+   "drawn": 192,
+   "cancelled": 0,
+   "mb": 95.6,
+   "sharp_last_5s": 1,
+   "frame": 150
+  },
+  {
+   "s": 35,
+   "frames_loaded": 192,
+   "requests": 192,
+   "drawn": 192,
+   "cancelled": 0,
+   "mb": 95.6,
+   "sharp_last_5s": 1,
+   "frame": 170
+  },
+  {
+   "s": 40,
+   "frames_loaded": 192,
+   "requests": 192,
+   "drawn": 192,
+   "cancelled": 0,
+   "mb": 95.6,
+   "sharp_last_5s": 1,
+   "frame": 190
+  },
+  {
+   "s": 45,
+   "frames_loaded": 192,
+   "requests": 192,
+   "drawn": 192,
+   "cancelled": 0,
+   "mb": 95.6,
+   "sharp_last_5s": 1,
+   "frame": 17
+  },
+  {
+   "s": 50,
+   "frames_loaded": 192,
+   "requests": 192,
+   "drawn": 192,
+   "cancelled": 0,
+   "mb": 95.6,
+   "sharp_last_5s": 1,
+   "frame": 36
+  },
+  {
+   "s": 55,
+   "frames_loaded": 192,
+   "requests": 192,
+   "drawn": 192,
+   "cancelled": 0,
+   "mb": 95.6,
+   "sharp_last_5s": 1,
+   "frame": 55
+  },
+  {
+   "s": 60,
+   "frames_loaded": 192,
+   "requests": 192,
+   "drawn": 192,
+   "cancelled": 0,
+   "mb": 95.6,
+   "sharp_last_5s": 1,
+   "frame": 75
+  }
+ ],
+ "errors": 0
+}
