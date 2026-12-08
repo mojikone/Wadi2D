@@ -1,0 +1,76 @@
+{
+ "viewport": {
+  "width": 1366,
+  "height": 768
+ },
+ "page_to_first_frame_s": 1.95,
+ "page_open_s": 2.21,
+ "animation": [
+  {
+   "view": "whole run",
+   "first_frame_s": 0.0,
+   "whole_view_in_browser_s": 69.3,
+   "detail": "cells 100 m",
+   "mb_in_browser": 6.1,
+   "view_started_ms": 315.59999990463257,
+   "drag_draw_ms_max": 0.5,
+   "drag_draw_ms_mean": 0.1,
+   "drag_steps_on_their_own_frame": "100 of 102",
+   "play_draw_ms_max": 0.3,
+   "play_steps_on_their_own_frame": "48 of 48",
+   "fetch_kb_mean": 22.0
+  },
+  {
+   "view": "1:39,000",
+   "first_frame_s": 3.48,
+   "whole_view_in_browser_s": 45.8,
+   "detail": "pixel 10 m",
+   "mb_in_browser": 69.2,
+   "view_started_ms": 84685.09999990463,
+   "drag_draw_ms_max": 0.4,
+   "drag_draw_ms_mean": 0.1,
+   "drag_steps_on_their_own_frame": "100 of 101",
+   "play_draw_ms_max": 0.5,
+   "play_steps_on_their_own_frame": "48 of 48",
+   "fetch_kb_mean": 294.0
+  },
+  {
+   "view": "1:3,667 on a wadi",
+   "first_frame_s": 1.23,
+   "whole_view_in_browser_s": 28.2,
+   "detail": "pixel 2 m",
+   "mb_in_browser": 15.5,
+   "view_started_ms": 147156,
+   "drag_draw_ms_max": 0.4,
+   "drag_draw_ms_mean": 0.1,
+   "drag_steps_on_their_own_frame": "100 of 101",
+   "play_draw_ms_max": 0.5,
+   "play_steps_on_their_own_frame": "48 of 48",
+   "fetch_kb_mean": 65.0
+  }
+ ],
+ "max_depth": [
+  {
+   "view": "whole run",
+   "loaded_s": NaN,
+   "browser_ms": 566,
+   "server_ms": 0,
+   "raster_pixel_m": "2"
+  },
+  {
+   "view": "1:39,000",
+   "loaded_s": NaN,
+   "browser_ms": 3074,
+   "server_ms": 0,
+   "raster_pixel_m": "2"
+  },
+  {
+   "view": "1:3,667 on a wadi",
+   "loaded_s": NaN,
+   "browser_ms": 1365,
+   "server_ms": 0,
+   "raster_pixel_m": "2"
+  }
+ ],
+ "gif": "D:\\Mojtaba\\Renardet\\Wadi2D\\W116 web viewer prototype\\measure\\drag_and_play_1_3667.gif"
+}
