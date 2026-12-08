@@ -119,17 +119,20 @@ class ViewBuffer:
         return self.held >= self.budget
 
     def next_frame(self) -> int | None:
-        """The frame to draw next: the nearest to the focus not drawn, ahead before behind; then one whose detail was
-        still coming; None when every frame is final, or the budget is spent and the focus is drawn."""
+        """The frame to draw next: one a request is waiting for in full, oldest first; the focus; the nearest to the
+        focus not drawn, ahead before behind; then one whose detail was still coming; None when every frame is final,
+        or the budget is spent and the focus is drawn."""
         with self.lock:
             focus = self.focus
-            if focus not in self.final:  # the frame on screen first, its detail waited for
-                return focus
+            # before the focus (W116: each new request moved the focus, which was drawn first, and the frame on the
+            # web page's slider waited 46 s while its neighbours were asked for)
             for frame in list(self.wanted):
                 if frame in self.final:
                     del self.wanted[frame]
                 else:
                     return frame
+            if focus not in self.final:  # the frame on screen, its detail waited for
+                return focus
             missing = [n for n in range(self.frames) if n not in self.drawn]
             if missing and (not self.full() or focus in missing):
                 return min(missing, key=lambda n: (2 * abs(n - focus) - (1 if n > focus else 0), n))
