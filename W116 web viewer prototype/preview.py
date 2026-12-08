@@ -73,6 +73,8 @@ def build(run: Path, backend: str = "auto", progress: Path | None = None) -> Pat
     frames = len(source.names)
     mask = xp.asarray(source.mask)
     strip = source.strip
+    if strip is None and source.cfg.strips.enabled:  # a preview without its wadis is said, not silent (W117)
+        print(source.note, file=sys.stderr, flush=True)
     part = run / (PREVIEW_FILE + ".part")
     start = time.perf_counter()
     with h5py.File(source.results, "r") as f, h5py.File(part, "w") as out:
