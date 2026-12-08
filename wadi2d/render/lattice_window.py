@@ -67,8 +67,55 @@ def _strip_part(group, cells: np.ndarray) -> Stack | None:
     if cells.size == 0:  # a window touching no join (W116: it raised, and the area was drawn at the 20 m cells)
         return Stack(cells, tuple(np.zeros((1, 0), np.float32) for _ in STRIP_FIELDS))
     lo, hi = int(cells[0]), int(cells[-1]) + 1
-    values = tuple(np.asarray(group[field][0, lo:hi], np.float32)[cells - lo][None, :] for field in STRIP_FIELDS)
-    return Stack(cells, values)
+    runs = _chunk_runs(group[STRIP_FIELDS[0]], cells)
+    if runs is None:
+        values = tuple(np.asarray(group[field][0, lo:hi], np.float32)[cells - lo][None, :] for field in STRIP_FIELDS)
+        return Stack(cells, values)
+    values = []
+    for field in STRIP_FIELDS:  # the chunks the cells fall in, not the span between them (W116: a 1.3 km window's
+        data, out = group[field], np.empty(cells.size, np.float32)  # 400 cells spread over 575,000: 80 ms to 1 ms)
+        for a, b, i, j in runs:
+            out[i:j] = np.asarray(data[0, a:b], np.float32)[cells[i:j] - a]
+        values.append(out[None, :])
+    return Stack(cells, tuple(values))
+
+
+RUNS_MOST = 1000
+"""More runs of chunks than this and the span is read whole: as fast by then."""
+
+
+def _chunk_runs(data, cells: np.ndarray) -> list[tuple[int, int, int, int]] | None:
+    """Spans [a, b) of whole chunks holding ``cells`` (rising), each with the cells [i, j) inside it; None when the
+    dataset is not chunked along the cells or the runs are too many."""
+    chunks = data.chunks
+    if chunks is None or len(chunks) != 2:
+        return None
+    size, end = int(chunks[1]), int(data.shape[1])
+    held = cells // size
+    breaks = np.flatnonzero(np.diff(held) > 1) + 1
+    if breaks.size >= RUNS_MOST:
+        return None
+    starts, stops = np.r_[0, breaks], np.r_[breaks, cells.size]
+    return [(int(held[i]) * size, min((int(held[j - 1]) + 1) * size, end), int(i), int(j)) for i, j in zip(starts, stops, strict=True)]
+
+
+def _held(shared: dict | None, key, read):
+    """What ``read`` gives, kept in ``shared`` for every window of the run when there is one (read only after)."""
+    if shared is None:
+        return read()
+    if key not in shared:
+        shared[key] = _Kept(read())
+    return shared[key].value
+
+
+class _Kept:
+    """A value held in ``shared`` with nothing to close (``LatticeDetail.close`` closes what ``shared`` holds)."""
+
+    def __init__(self, value) -> None:
+        self.value = value
+
+    def close(self) -> None:
+        self.value = None
 
 
 class _Band:
@@ -96,7 +143,7 @@ class LatticeWindow:
         rule = self.rule = cfg.outputs.pixels
         results = self.results = self.run / "results.h5"
         self.names = frame_names(results)
-        peak = run_maxima(results)
+        peak = _held(shared, ("maxima", results), lambda: run_maxima(results))  # read once a run, not a window (0.4 s)
         keep_all = kept_cells(peak["mean_depth"], rule)
         datum = float(tables.zmin[keep_all].min()) if keep_all.any() else 0.0  # the whole run's datum, as the record's
         grid = tables.grid
@@ -106,7 +153,9 @@ class LatticeWindow:
         reader = self.reader = self.held.enter_context(CellReader(cfg, tables, keep, datum=datum, cache=cache))
         rows, cols, k = reader.rows, reader.cols, reader.k
         strips, extent = None, None
-        strip_peak = strip_run_maxima(results) if getattr(tables, "strip", None) is not None else None
+        strip_peak = None
+        if getattr(tables, "strip", None) is not None:
+            strip_peak = _held(shared, ("strip_maxima", results), lambda: strip_run_maxima(results))
         if strip_peak is not None:
             key = ("strips", reader.pixel, reader.datum)
             strips = None if shared is None else shared.get(key)

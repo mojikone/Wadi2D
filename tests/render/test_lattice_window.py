@@ -111,3 +111,30 @@ def test_a_window_touching_no_join_reads_an_empty_stack(tmp_path) -> None:
         some = _strip_part(group, np.array([1, 3], np.int64))
     assert empty.cells.size == 0 and all(v.shape == (1, 0) for v in empty.values)
     assert all(v.shape == (1, 2) for v in some.values)
+
+
+def test_a_window_reads_only_the_chunks_its_cells_fall_in_and_gets_what_the_span_gave(tmp_path) -> None:
+    """W116: a 1.3 km window's 400 aligned cells lay spread over 575,000, and reading the span between the first and
+    last took 80 ms of a 140 ms frame; the chunks they fall in give the same values in 1 ms."""
+    from wadi2d.render import lattice_window
+    from wadi2d.render.lattice_window import STRIP_FIELDS, _chunk_runs, _strip_part
+
+    rng = np.random.default_rng(7)
+    n = 10_000
+    cells = np.unique(np.r_[rng.choice(n, 300, replace=False), 0, 127, 128, 129, n - 1])
+    with h5py.File(tmp_path / "maps.h5", "w") as f:
+        group = f.create_group("map")
+        for k, field in enumerate(STRIP_FIELDS):
+            group.create_dataset(field, data=rng.random((1, n), np.float32) + k, chunks=(1, 128), compression="gzip")
+        runs = _chunk_runs(group[STRIP_FIELDS[0]], cells)
+        read = _strip_part(group, cells)
+        span = [np.asarray(group[field][0, :], np.float32)[cells][None, :] for field in STRIP_FIELDS]
+        lattice_window.RUNS_MOST, kept = 0, lattice_window.RUNS_MOST  # too many runs: the span, as before
+        try:
+            whole = _strip_part(group, cells)
+        finally:
+            lattice_window.RUNS_MOST = kept
+    assert runs is not None and sum(j - i for _a, _b, i, j in runs) == cells.size
+    assert all(a % 128 == 0 and b <= n for a, b, _i, _j in runs)
+    assert all(np.array_equal(v, s) for v, s in zip(read.values, span, strict=True))
+    assert all(np.array_equal(v, s) for v, s in zip(whole.values, span, strict=True))
