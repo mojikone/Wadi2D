@@ -246,10 +246,12 @@ Found, timing one window's lay-out stage by stage on W1D T1:
   as a third window: about half the lay-outs during pans.
 
 Built:
-- Engine (`f27618a`, shared with the QGIS slider; the maps of record build as before): the run-wide parts worked once
-  a run and held; the node slots taken from the rings when no ring holds a node twice (checked against the search on
-  every slot); the strip's extent worked once; the join tested only near the window. Every pixel identical to the bit
-  (63 arrays at 2, 4 and 10 m).
+- Engine (`f27618a`, shared with the QGIS slider): the run-wide parts worked once a run and held; the node slots taken
+  from the rings when no ring holds a node twice (checked against the search on every slot); the strip's extent worked
+  once; the join tested only near the window. Every pixel identical to the bit at HEAD on his run, which carries 225
+  terrain objects (pit fills): 63 arrays, 21 million wet pixels at 2, 4 and 10 m, each window built after the one
+  before was closed. The maps of record go through the same join test, node slots, extent and cell reader: same
+  results by the products tests, not rerun on a real run.
 - Engine (`4d5c717`): `reuse_ratio`, off by default (QGIS as before): a view inside a window already laid out at the
   same pixel is drawn on it up to that many times its own area; the viewer sets 4. Same pixels (checked at 2, 4, 10 m).
 - Viewer: 2 reading threads a worker (1 was no better), 2,048 DEM chunks mapped, each coarser pixel's set-up made
@@ -277,6 +279,11 @@ and 15.8 s; a half-screen pan 10.1 and 9.9 s against 9.9 and 9.9 s; interleaved,
 192 requests for 192 frames, none cancelled, 83 % sharp in the first 5 s (31 to 79 % before), sharp after. One run by
 mistake on a server that had laid the same areas out gave a first sharp frame in 0.4 to 0.6 s at every zoom (not
 kept): what is left at 8 and 16 m is still lay-out and drawing, not the network [Likely].
+
+Tests at HEAD (`4d5c717` with the viewer commit): 934 passed, render, products, DEM store, strips and the plugin's
+slider and map tests (`measure/layout/tests_at_head.txt`); the full suite not run. The slider in the real dock, W115's
+three scenarios in throwaway QGIS profiles on his run: 10 of 10, 8 of 8 (drag), 7 of 7 (playback, every step within
+QGIS's 250 ms) (`measure/layout/real_dock_*.txt`). His QGIS takes the change at its next restart.
 
 Left, each a choice: every one of the three workers still lays out its own copy of each new area (sending an area's
 frames to the worker holding it trades against spreading them); an 8 m screen is drawn at the 4 m pixel (four times
