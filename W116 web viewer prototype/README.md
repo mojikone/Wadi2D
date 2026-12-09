@@ -378,8 +378,9 @@ replay seamlessly, the site working as now meanwhile. Only the coarse layer can 
   the 20 m tiles under each piece still from the server (180 requests: level 0 is not in the file); a second visit
   with the same profile: all 12 files from the browser, 0 requests. On a 10 Mbit/s line the first sharp 2 m frame on
   arrival: 1.47 to 1.53 s with the file downloading, 1.48 to 1.52 s with it off (three pairs, frames held by the server).
-- Not done: the 2 m pieces kept in the browser between visits; Cloudflare's copy at its edge not yet checked from
-  outside (needs the service token); a phone.
+- Cloudflare keeps its own copy (checked 2026-12-09 through the service token): every file `cf-cache-status: HIT`,
+  6.7 MB in 0.6 to 1.3 s to this PC; `/api/*` stays `DYNAMIC` (not kept), as intended.
+- Not done: the 2 m pieces kept in the browser between visits; a phone.
 
 ## Online: https://wadi2d.omanfp.com (his go of 2026-12-08)
 
@@ -399,6 +400,13 @@ replay seamlessly, the site working as now meanwhile. Only the coarse layer can 
   alive, not answering) is not caught. Health check: `cloudflared tunnel --config <wadi2d.yml> info wadi2d` lists a
   connector and http://127.0.0.1:8793/api/stats answers; a 302 from the public address proves nothing (Access answers
   at Cloudflare's edge with the tunnel dead).
+- **The public address from this PC without a login (his "1", 2026-12-09):** Access service token `claude-wadi2d`
+  (1 year, to 9 Dec 2027) let in by the reusable policy `claude-service-token` (Action Service Auth) added to the
+  wadi2d application beside his "Me"; its values in `%USERPROFILE%\.cloudflared\wadi2d_claude_token.json` (out of git);
+  `online/check_public.ps1 [-Path /api/stats]` fetches through Cloudflare with it and prints status and cache status,
+  never the token. The viewer took the token's signed JWT unchanged (team and audience already checked). The token's
+  first secret reached a tool output (Cloudflare's new `cfast_` secrets slipped past a hex-only filter) and was revoked
+  at once by a second rotation; the secret in the file was copied by the page's own copy button, never read.
 - The server refuses every request that came through Cloudflare without a valid Access token signed by his team
   (`keyvanlu-m.cloudflareaccess.com`); checked from outside: 403 on the page and the data. His Access application for the
   subdomain (Zero Trust > Access > Applications > Add > Self-hosted, subdomain wadi2d, domain omanfp.com, policy "Me")
