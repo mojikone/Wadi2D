@@ -366,6 +366,33 @@ def preview_frames(xmin: float, ymin: float, xmax: float, ymax: float, res: floa
         "X-Frames": str(attrs["frames"]), "X-Extent": ",".join(f"{v:.3f}" for v in extent)})  # fmt: skip
 
 
+@app.get("/api/bundle")
+def bundle_index() -> Response:
+    """The whole run the browser keeps (``preview.build_bundle``): its index, or 503 while it is made (once per
+    preview, in a tile worker, seconds). The page fetches its files in the background and keeps them."""
+    if _preview_attrs() is None:
+        return JSONResponse({"building": "preview"}, status_code=503, headers={"Retry-After": "5"})
+    index = preview.bundle_index(state["source"].run)
+    if index is not None:
+        return JSONResponse(index, headers={"Cache-Control": "no-store"})
+    job = state.get("bundle_job")
+    if job is not None and job.done() and job.exception() is not None:
+        return JSONResponse({"failed": repr(job.exception())}, status_code=500)
+    if job is None or job.done():
+        state["bundle_job"] = state["tiles"].submit(preview.build_bundle, str(state["source"].run), PREVIEW_SIDE)
+    return JSONResponse({"building": "bundle"}, status_code=503, headers={"Retry-After": "3"})
+
+
+@app.get("/bundle/{version}/{name}")
+def bundle_file(version: str, name: str) -> Response:
+    """A file of the bundle at an address that changes with the preview, so the browser and Cloudflare may keep it."""
+    found = preview.bundle_file(state["source"].run, version, name)
+    if found is None:
+        return Response(status_code=404)
+    return FileResponse(found, media_type="application/octet-stream",
+                        headers={"Cache-Control": "public, max-age=31536000, immutable"})  # fmt: skip
+
+
 def _preview_progress() -> dict:
     try:
         return json.loads(Path(state["preview_progress"]).read_text())
@@ -480,6 +507,8 @@ def main() -> None:
                 state["tiles"].submit(
                     maxtiles.tile, str(source.run / "pixels" / name), field, source.x0, source.y0, 512.0, 1
                 )
+    if preview.is_current(source.run) and preview.bundle_index(source.run) is None:  # ready before the first visit
+        state["bundle_job"] = state["tiles"].submit(preview.build_bundle, str(source.run), PREVIEW_SIDE)
     print(f"ready: {source.run.name}, {len(source.names)} frames, drawn on {state['backend']} by {len(state['draw'])} workers", flush=True)
     uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
 

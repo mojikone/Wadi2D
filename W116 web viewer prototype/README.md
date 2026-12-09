@@ -356,6 +356,31 @@ A view seen before is drawn from the server's cache (19 ms in the browser). Whil
 being drawn the max depth waited 0.6 to 3 s: the drawing runs in the web server's own process; the cure is the engine's
 render process beside it, as QGIS has it. `measure/`: `measure.json`, screenshots, a GIF of a drag and playback at 1:3,667.
 
+### The whole run kept in the browser (his "build it", 2026-12-08, after the early-warning site's way)
+
+His ask: as the early-warning site does, download the whole file with the playback bar showing its progress, then
+replay seamlessly, the site working as now meanwhile. Only the coarse layer can be whole: [Likely] the run at 2 m is
+3 to 5 GB (wet ground under 3 % of a frame, still about 26 million pixels at 2 m); measured on W1D T1 in the page's
+8-bit form, all 192 frames: 69 MB at 20 m, 21 MB at 40 m, 4.6 MB at 80 m. His choice: twice the cell size and coarser.
+
+- `preview.build_bundle`: the preview's levels 1 to 5 (40 to 640 m on W1D T1) as one file per 16 frames, the same tile
+  bodies `/api/ptile` sends, and an index; `web_bundle/<version>/` beside `web_preview.h5`, the version naming the
+  preview as it is (a rebuilt preview gives new addresses). W1D T1: 29.1 MB in 12 files (0.13 to 6.7 MB), 8.5 s,
+  made by the server at its start and on the first ask (`/api/bundle`); the files at `/bundle/<version>/<file>`,
+  `Cache-Control: public, max-age=31536000, immutable`, ranges served.
+- The page (`startBundle`): starts once the first view holds its frame; fetches from the slider's 16 frames onward in
+  pieces of 1 MB, each only while the screen holds its own frame and Play waits for nothing; keeps each file in the
+  browser's storage (Cache Storage, older versions dropped); a preview tile in hand is unpacked there in place of a
+  request. A second strip under the slider fills by 16 frames as files arrive; the stats panel says MB done or "in this
+  browser"; off with data saver, without `DecompressionStream`, or with `?bundle=0` in the address.
+- Measured on this PC (`measure_bundle.py`, `measure/bundle/`): the whole run in 0.5 to 0.7 s; then playing 8 s at
+  8 frames a second at 32, 64 and 128 m: 0 preview requests, 0 stalls; at 16 m the 80 m stand-ins unpacked in the page,
+  the 20 m tiles under each piece still from the server (180 requests: level 0 is not in the file); a second visit
+  with the same profile: all 12 files from the browser, 0 requests. On a 10 Mbit/s line the first sharp 2 m frame on
+  arrival: 1.47 to 1.53 s with the file downloading, 1.48 to 1.52 s with it off (three pairs, frames held by the server).
+- Not done: the 2 m pieces kept in the browser between visits; Cloudflare's copy at its edge not yet checked from
+  outside (needs the service token); a phone.
+
 ## Online: https://wadi2d.omanfp.com (his go of 2026-12-08)
 
 - The sewer app's pattern, kept apart from it: this PC, a separate Cloudflare named tunnel `wadi2d` (created with the

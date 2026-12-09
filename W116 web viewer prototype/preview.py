@@ -24,6 +24,10 @@ import h5py
 import numpy as np
 
 PREVIEW_FILE = "web_preview.h5"
+BUNDLE_DIR = "web_bundle"
+BUNDLE_LEVELS = (1, 2, 3, 4, 5)
+"""The whole run the browser keeps (his go of 2026-12-08): the levels of twice the cell size and coarser (W1D T1: 40 to
+640 m), one file per 16 frames, the same tile bodies :func:`slab_tile` sends."""
 FORMAT = 1
 LEVELS = 6
 """The cell size times 1, 2, 4, 8, 16 and 32 (W1D T1: 20 to 640 m)."""
@@ -153,6 +157,65 @@ def slab_tile(path: str, level: int, tx: int, ty: int, slab: int, side: int) -> 
         codes[:, : r1 - r0, : c1 - c0] = data[t0:t1, r0:r1, c0:c1]
     shuffled = np.ascontiguousarray(codes.view(np.uint8).reshape(-1, 2).T)
     return gzip.compress(shuffled.tobytes(), compresslevel=4, mtime=0), t0, max(t1 - t0, 0)
+
+
+def bundle_version(run: Path) -> str:
+    """Names the preview as it is now: a rebuilt preview gives the bundle new file addresses."""
+    found = path_of(run).stat()
+    return f"{FORMAT}.{int(found.st_mtime)}.{found.st_size}"
+
+
+def bundle_index(run: Path) -> dict | None:
+    """The bundle's index when it is whole and made from the preview as it is now; None otherwise."""
+    try:
+        version = bundle_version(run)
+        return json.loads((Path(run) / BUNDLE_DIR / version / "index.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def bundle_file(run: Path, version: str, name: str) -> Path | None:
+    """One of the current bundle's files by the names its index gives; None for anything else."""
+    index = bundle_index(run)
+    if index is None or index["version"] != version or name not in {s["file"] for s in index["slabs"]}:
+        return None
+    found = Path(run) / BUNDLE_DIR / version / name
+    return found if found.is_file() else None
+
+
+def build_bundle(run: str, side: int) -> dict:
+    """Write the bundle beside the preview (``web_bundle/<version>/``: a file per 16 frames holding every tile of
+    :data:`BUNDLE_LEVELS`, ``side`` pixels a side, as :func:`slab_tile` sends it, then ``index.json`` with each tile's
+    place in its file); older versions are removed where nothing holds them open. Returns the index."""
+    import shutil
+
+    run = Path(run)
+    path, version = str(path_of(run)), bundle_version(run)
+    attrs = info(path)
+    frames = int(attrs["frames"])
+    home = run / BUNDLE_DIR
+    part = home / (version + ".part")
+    shutil.rmtree(part, ignore_errors=True)
+    part.mkdir(parents=True)
+    index = {"version": version, "side": side, "levels": list(BUNDLE_LEVELS), "frames": frames, "slab": SLAB, "slabs": []}
+    for s in range(-(-frames // SLAB)):
+        name, entries, offset = f"slab{s:02d}.bin", [], 0
+        with open(part / name, "wb") as f:
+            for k in BUNDLE_LEVELS:
+                ny, nx = -(-int(attrs["ny"]) // 2**k), -(-int(attrs["nx"]) // 2**k)
+                for ty in range(-(-ny // side)):
+                    for tx in range(-(-nx // side)):
+                        body, first, count = slab_tile(path, k, tx, ty, s, side)
+                        f.write(body)
+                        entries.append([k, tx, ty, first, count, offset, len(body)])
+                        offset += len(body)
+        index["slabs"].append({"file": name, "bytes": offset, "entries": entries})
+    (part / "index.json").write_text(json.dumps(index), encoding="utf-8")
+    for old in home.iterdir():
+        if old != part:
+            shutil.rmtree(old, ignore_errors=True)
+    part.replace(home / version)
+    return index
 
 
 def window(attrs: dict, xmin: float, ymin: float, xmax: float, ymax: float, res: float, cap: int):

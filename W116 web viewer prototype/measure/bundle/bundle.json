@@ -1,0 +1,145 @@
+{
+ "first_visit": {
+  "whole_run_in_s": 0.73,
+  "index": {
+   "kind": "bundle-index",
+   "fromDisk": 0,
+   "slabs": 12,
+   "at": 649.7000000476837
+  },
+  "done": {
+   "kind": "bundle-done",
+   "ms": 476.09999990463257,
+   "fromDisk": 0,
+   "at": 880.5
+  },
+  "off": null,
+  "file_requests": 35,
+  "files": [
+   [
+    6,
+    3031270,
+    25
+   ],
+   [
+    7,
+    2236974,
+    18
+   ],
+   [
+    8,
+    1724341,
+    12
+   ],
+   [
+    9,
+    1405046,
+    12
+   ],
+   [
+    10,
+    1214044,
+    11
+   ],
+   [
+    11,
+    1098667,
+    10
+   ],
+   [
+    0,
+    130902,
+    4
+   ],
+   [
+    1,
+    347375,
+    5
+   ],
+   [
+    2,
+    2466531,
+    19
+   ],
+   [
+    3,
+    6711392,
+    43
+   ],
+   [
+    4,
+    4859286,
+    40
+   ],
+   [
+    5,
+    3845831,
+    28
+   ]
+  ],
+  "play_32m": {
+   "frames_shown": 59,
+   "slabs_unpacked_here": 6,
+   "slabs_from_server": 0,
+   "stalls": 0,
+   "preview_requests": 0
+  },
+  "play_64m": {
+   "frames_shown": 58,
+   "slabs_unpacked_here": 0,
+   "slabs_from_server": 0,
+   "stalls": 0,
+   "preview_requests": 0
+  },
+  "play_128m": {
+   "frames_shown": 58,
+   "slabs_unpacked_here": 0,
+   "slabs_from_server": 0,
+   "stalls": 0,
+   "preview_requests": 0
+  },
+  "play_16m": {
+   "frames_shown": 60,
+   "slabs_unpacked_here": 18,
+   "slabs_from_server": 180,
+   "stalls": 0,
+   "preview_requests": 180
+  }
+ },
+ "second_visit": {
+  "whole_run_in_s": 0.62,
+  "index": {
+   "kind": "bundle-index",
+   "fromDisk": 12,
+   "slabs": 12,
+   "at": 767.5
+  },
+  "done": {
+   "kind": "bundle-done",
+   "ms": 392.59999990463257,
+   "fromDisk": 12,
+   "at": 767.5999999046326
+  },
+  "off": null,
+  "file_requests": 0,
+  "files": []
+ },
+ "10mbit_off": {
+  "first_sharp_2m_s": 1.48,
+  "whole_run": {
+   "state": "off",
+   "done": 0,
+   "total": 0,
+   "paused": 0
+  }
+ },
+ "10mbit_on": {
+  "first_sharp_2m_s": 1.47,
+  "whole_run": {
+   "state": "loading",
+   "done": 3031270,
+   "total": 29071659,
+   "paused": 0
+  }
+ }
+}

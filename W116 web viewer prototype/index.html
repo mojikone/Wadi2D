@@ -25,6 +25,7 @@
   #track { flex: 1; display: flex; flex-direction: column; gap: 3px; }
   #slider { width: 100%; margin: 0; accent-color: var(--accent); }
   #loaded { width: 100%; height: 4px; border-radius: 2px; background: #2a3442; }
+  #whole { width: 100%; height: 3px; border-radius: 2px; background: #1c2530; }
   #status { min-width: 130px; color: #f0b44c; font-size: 12px; text-align: right; }
   #time { min-width: 150px; text-align: right; font-variant-numeric: tabular-nums; }
   #legend { left: 12px; bottom: 70px; }
@@ -55,7 +56,7 @@
 <div id="bar" class="panel">
   <button id="play">Play</button>
   <select id="fps"><option>1</option><option selected>2</option><option>4</option><option>8</option></select><span style="color:var(--muted)">frames/s</span>
-  <div id="track"><input id="slider" type="range" min="0" value="0" step="1"><canvas id="loaded" height="4"></canvas></div>
+  <div id="track"><input id="slider" type="range" min="0" value="0" step="1"><canvas id="loaded" height="4"></canvas><canvas id="whole" height="3"></canvas></div>
   <div id="status"></div>
   <div id="time"></div>
 </div>
@@ -341,23 +342,30 @@ async function fetchParts(i, list, prio = 1) {
   }
 }
 async function fetchSlab(t, s) {
-  const t0 = performance.now();
+  const t0 = performance.now(), local = bundleEntry(t, s);
   t.inflight.add(s); slabsBusy++;
   try {
-    const r = await fetch(`/api/ptile?${new URLSearchParams({ k: t.level, side: t.side, tx: t.tx, ty: t.ty, s })}`);
-    if (r.status === 503) {   // the preview is being built (once per run, about a minute)
-      previewBuilding = true; t.retry.add(s); setTimeout(() => { t.retry.delete(s); pump(); }, 2000); return;
+    let bytes, first, count;
+    if (local) {   // the whole run in hand (startBundle): the same body the server sends, unpacked here
+      const body = new Blob([new Uint8Array(local.buf, local.off, local.len)]).stream().pipeThrough(new DecompressionStream("gzip"));
+      bytes = new Uint8Array(await new Response(body).arrayBuffer()); first = local.first; count = local.count;
+    } else {
+      const r = await fetch(`/api/ptile?${new URLSearchParams({ k: t.level, side: t.side, tx: t.tx, ty: t.ty, s })}`);
+      if (r.status === 503) {   // the preview is being built (once per run, about a minute)
+        previewBuilding = true; t.retry.add(s); setTimeout(() => { t.retry.delete(s); pump(); }, 2000); return;
+      }
+      if (!r.ok) { T.events.push({ kind: "error", slab: s, key: t.key, status: r.status }); return; }
+      previewBuilding = false;
+      bytes = new Uint8Array(await r.arrayBuffer());   // low bytes, then high bytes (preview.slab_tile)
+      first = +r.headers.get("X-First"); count = +r.headers.get("X-Frames");
     }
-    if (!r.ok) { T.events.push({ kind: "error", slab: s, key: t.key, status: r.status }); return; }
-    previewBuilding = false;
-    const bytes = new Uint8Array(await r.arrayBuffer());   // low bytes, then high bytes (preview.slab_tile)
-    const first = +r.headers.get("X-First"), count = +r.headers.get("X-Frames"), n = t.side * t.side * count;
+    const n = t.side * t.side * count;
     const codes = new Uint16Array(n);
     for (let j = 0; j < n; j++) codes[j] = bytes[j] | (bytes[n + j] << 8);
     t.slabs.set(s, { codes, first, count });
     t.slabBytes += codes.byteLength; slabBytes += codes.byteLength;
     if (slabBytes > SLAB_BYTES) trimSlabs();
-    T.slabs.push({ key: t.key, s, ms: performance.now() - t0, at: performance.now() });
+    T.slabs.push({ key: t.key, s, ms: performance.now() - t0, at: performance.now(), local: !!local });
     for (let j = 0; j < count; j++) arrived(t, first + j);
   } catch (e) {
     T.events.push({ kind: "error", slab: s, key: t.key, message: String(e) });
@@ -366,6 +374,96 @@ async function fetchSlab(t, s) {
     pump();
   }
 }
+// ---- the whole run at twice the cell size and coarser, kept in the browser (his go of 2026-12-08, after the early-
+// warning site's way): one file per 16 frames, fetched in the background from the slider's frames on once the screen
+// holds its own frame, paused while the screen or Play waits, kept in the browser's storage so a return visit fetches
+// nothing. Zoomed out the animation then asks the server for nothing; zoomed in, the stand-ins of 8 and 16 m too.
+const BUNDLE_CACHE = "wadi2d-bundle";
+const BUNDLE_PIECE = 1 << 20;   // bytes a request: under a second on a 10 Mbit/s line
+let bundle = null;   // { state, version, side, levels, slabs, entries, data: Map(slab -> ArrayBuffer), done, total, ... }
+const sleep = ms => new Promise(ok => setTimeout(ok, ms));
+function bundleUrl(s) { return `/bundle/${bundle.version}/${bundle.slabs[s].file}`; }
+function bundleEntry(t, s) {   // where a preview tile's 16 frames lie in the bundle, if in hand
+  if (!bundle || !bundle.data || !bundle.data.has(s) || t.kind !== "p" || t.side !== bundle.side || !bundle.levels.has(t.level)) return null;
+  const e = bundle.entries[s].get(`${t.level}/${t.tx}/${t.ty}`);
+  return e ? { buf: bundle.data.get(s), first: e[3], count: e[4], off: e[5], len: e[6] } : null;
+}
+function bundleOff(why) { bundle.state = "off"; bundle.why = why; T.events.push({ kind: "bundle-off", why, at: performance.now() }); showStats(); }
+async function startBundle() {
+  if (bundle) return;
+  bundle = { state: "asking", done: 0, total: 0, fails: 0, fromDisk: 0, paused: 0, started: performance.now() };
+  if (new URLSearchParams(location.search).get("bundle") === "0") return bundleOff("turned off in the address");
+  if (navigator.connection && navigator.connection.saveData) return bundleOff("data saver on");
+  if (typeof DecompressionStream === "undefined") return bundleOff("this browser cannot unpack it");
+  let index = null;
+  while (!index) {
+    const r = await fetch("/api/bundle").catch(() => null);
+    if (r && r.ok) index = await r.json();
+    else if (r && r.status === 503) await sleep(3000);
+    else return bundleOff("not offered by the server");
+  }
+  Object.assign(bundle, { version: index.version, side: index.side, levels: new Set(index.levels), slabs: index.slabs,
+                          entries: index.slabs.map(s => new Map(s.entries.map(e => [`${e[0]}/${e[1]}/${e[2]}`, e]))),
+                          data: new Map(), total: index.slabs.reduce((a, s) => a + s.bytes, 0), state: "loading" });
+  try {   // the browser's storage: the files of this version kept, those of older versions dropped
+    bundle.cache = await caches.open(BUNDLE_CACHE);
+    for (const key of await bundle.cache.keys()) if (!key.url.includes(`/bundle/${bundle.version}/`)) bundle.cache.delete(key);
+    for (let s = 0; s < bundle.slabs.length; s++) {
+      const hit = await bundle.cache.match(bundleUrl(s));
+      if (hit) { tookSlab(s, await hit.arrayBuffer()); bundle.fromDisk++; }
+    }
+  } catch (e) { bundle.cache = null; }   // no storage (a private window, say): kept for this visit only
+  T.events.push({ kind: "bundle-index", fromDisk: bundle.fromDisk, slabs: bundle.slabs.length, at: performance.now() });
+  bundleStep();
+}
+function tookSlab(s, buf) { bundle.data.set(s, buf); bundle.done += buf.byteLength; showStats(); pump(); }
+function bundleMayRun() {   // never in front of what is looked at: the screen holds its own frame and Play waits for nothing
+  if (!screen || mode !== "anim") return true;
+  return lastDraw.waiting === 0 && lastDraw.own === screen.list.length && !(playing && (holdUntil || stalled));
+}
+async function bundleStep() {
+  if (bundle.state !== "loading") return;
+  const n = bundle.slabs.length, from = slabOf(current);
+  let s = -1;
+  for (let j = 0; j < n; j++) if (!bundle.data.has((from + j) % n)) { s = (from + j) % n; break; }
+  if (s < 0) {
+    bundle.state = "done";
+    T.events.push({ kind: "bundle-done", ms: performance.now() - bundle.started, fromDisk: bundle.fromDisk, at: performance.now() });
+    showStats(); return;
+  }
+  if (!bundleMayRun()) { setTimeout(bundleStep, 400); return; }
+  const t0 = performance.now(), size = bundle.slabs[s].bytes;
+  try {   // in pieces of BUNDLE_PIECE, each only while the screen waits for nothing: a slow line is never held long
+    const buf = new Uint8Array(size);
+    let at = 0;
+    while (at < size) {
+      if (!bundleMayRun()) { bundle.paused++; await sleep(400); continue; }
+      const end = Math.min(at + BUNDLE_PIECE, size) - 1;
+      const r = await fetch(bundleUrl(s), { headers: { Range: `bytes=${at}-${end}` } });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const part = new Uint8Array(await r.arrayBuffer());
+      if (r.status === 200) { if (part.byteLength !== size) throw new Error("size"); buf.set(part); at = size; }   // no ranges: whole
+      else { buf.set(part, at); at += part.byteLength; }
+    }
+    if (bundle.cache) bundle.cache.put(bundleUrl(s), new Response(buf.buffer)).catch(() => {});
+    tookSlab(s, buf.buffer); bundle.fails = 0;
+    T.events.push({ kind: "bundle-slab", s, bytes: size, ms: performance.now() - t0, at: performance.now() });
+  } catch (e) {
+    T.events.push({ kind: "bundle-error", s, message: String(e), at: performance.now() });
+    if (++bundle.fails >= 5) return bundleOff("the download failed five times");
+    setTimeout(bundleStep, 2000 * bundle.fails); return;
+  }
+  setTimeout(bundleStep, 0);
+}
+function bundleText() {
+  if (!bundle) return "…";
+  const mb = b => (b / 2 ** 20).toFixed(1);
+  if (bundle.state === "off") return `off: ${bundle.why}`;
+  if (bundle.state === "asking") return "preparing…";
+  if (bundle.state === "done") return `in this browser, ${mb(bundle.total)} MB${bundle.fromDisk === bundle.slabs.length ? " (kept from before)" : ""}`;
+  return `${mb(bundle.done)} of ${mb(bundle.total)} MB${bundleMayRun() ? "" : " · paused while the screen waits"}`;
+}
+
 function arrived(t, i) {
   if (!onScreen.has(t.key)) return;
   if (i === current) { ensureColoured(t, i); redraw(); } else colourAhead();
@@ -533,6 +631,7 @@ const animSource = new ol.source.ImageCanvas({
     if (viewState && !viewState.firstAt && drew.own === screen.list.length) {
       viewState.firstAt = performance.now();
       T.events.push({ kind: "first", ms: viewState.firstAt - viewState.started, tiles: viewState.tiles, at: viewState.firstAt });
+      if (!bundle) setTimeout(startBundle, 0);   // the whole run once the first view holds its frame
     }
     T.events.push({ kind: "draw", frame: current, ...drew, tiles: screen.list.length, detail: screen.detail, r: screen.r,
                     ms: performance.now() - t0, at: performance.now() });
@@ -692,6 +791,21 @@ function showLoaded() {
     const style = full ? "#7fa7d9" : frameReady(i) ? "#33465c" : screen.list.some(t => t.inflight.has(i)) ? "#46617f" : null;
     if (style) { ctx.fillStyle = style; ctx.fillRect(Math.floor(i * cw), 0, Math.ceil(cw), strip.height); }
   }
+  showWhole();
+}
+function showWhole() {   // the second strip: the whole run's coarse frames in this browser, 16 frames a file
+  const strip = document.getElementById("whole"), w = strip.clientWidth;
+  if (!w || !info) return;
+  if (strip.width !== w) strip.width = w;
+  const ctx = strip.getContext("2d"), n = info.frames, cw = w / n;
+  ctx.clearRect(0, 0, w, strip.height);
+  strip.title = `The whole run at ${info.dx * 2} m and coarser: ${bundleText()}`;
+  if (!bundle || !bundle.data) return;
+  ctx.fillStyle = bundle.state === "done" ? "#4f9a78" : "#5fb58a";
+  for (const s of bundle.data.keys()) {
+    const a = s * info.preview.slab, b = Math.min(n, a + info.preview.slab);
+    ctx.fillRect(Math.floor(a * cw), 0, Math.ceil((b - a) * cw), strip.height);
+  }
 }
 function showStatus() {
   let text = "";
@@ -724,6 +838,7 @@ function showStats() {
       ["Colouring a tile", drew.length ? `${(drew.reduce((p, q) => p + q, 0) / drew.length).toFixed(0)} ms` : "…"],
       ["This frame", `${lastDraw.own} own, ${lastDraw.previewed} stand-in, ${lastDraw.older} older, ${lastDraw.waiting} waiting`],
       ["Drawn at", sample ? `${sample.pixel} m a pixel (${sample.detail})` : screen.detail ? "…" : `${info.dx * 2 ** screen.k} m (preview)`],
+      [`Whole run, ${info.dx * 2} m and coarser`, bundleText()],
     ];
   } else {
     const ms = tileStats.ms.slice(-30);
@@ -753,6 +868,7 @@ function showStats() {
   makeMaxLayer();
   map.getView().fit(info.extent, { padding: [20, 20, 80, 20] });
   setFrame(Math.min(info.frames - 1, Math.round(info.frames / 2)));
+  setTimeout(startBundle, 10000);   // in case no view holds its frame by then (the max depth shown, say)
 })();
 </script>
 </body>
