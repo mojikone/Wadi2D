@@ -6,7 +6,7 @@ his domain omanfp.com later (the sewer app's way: this PC, a Cloudflare named tu
 
 ## How it works
 
-- `server.py`: FastAPI on this PC (127.0.0.1:8790; 8765 is the sewer app's) in front of the engine's own
+- `server.py`: FastAPI on this PC (127.0.0.1:8793 when online, 8790 before 2026-12-08's move; 8765 is the sewer app's) in front of the engine's own
   `FrameRenderer`: the same drawing as the QGIS slider (2 m on aligned cells from the slider pack, the per-view buffer,
   cells by mean depth when zoomed out). `/api/frame` gives one saved map over a view, `/api/max` the raster of record
   (`pixels/pixel_depth.tif`, its reduced copies when zoomed out), `/api/point` the exact values under the cursor.
@@ -360,10 +360,20 @@ render process beside it, as QGIS has it. `measure/`: `measure.json`, screenshot
 
 - The sewer app's pattern, kept apart from it: this PC, a separate Cloudflare named tunnel `wadi2d` (created with the
   existing account certificate), its own config `C:\Users\mojtaba\.cloudflared\wadi2d.yml` (ingress
-  wadi2d.omanfp.com to http://127.0.0.1:8790, then 404), log `%LOCALAPPDATA%\cloudflared\wadi2d.log`, the DNS CNAME
+  wadi2d.omanfp.com to http://127.0.0.1:8793, then 404), log `%LOCALAPPDATA%\cloudflared\wadi2d.log`, the DNS CNAME
   made by `tunnel route dns`. Nothing of the sewer tunnel `w19`, its config, port 8765 or its Access application touched.
-- Started by hand, like the sewer app: the server `python server.py <run> --port 8790` from this folder, and
-  `cloudflared tunnel --no-autoupdate --config <wadi2d.yml> --logfile <wadi2d.log> run wadi2d` (always with --config).
+- **Kept online by a scheduled task since 2026-12-08 (his "Yes set it up"):** "Wadi2D viewer online" runs
+  `online/keep_online.py` with pythonw at logon and every minute; it starts the server
+  (`python server.py <run> --port 8793`, settings in `online/online.json`) and the tunnel
+  (`cloudflared tunnel --no-autoupdate --config <wadi2d.yml> --logfile <wadi2d.log> run wadi2d`, always with --config)
+  when either is not running, never stops anything, and writes each start to `online/keep_online.log`;
+  `online/install_task.ps1` registers it. Why: both had been started by hand from a Claude session and both died
+  unseen on 8 December (the tunnel at 18:25 UTC with no shutdown line, the server later with no error), and port 8790
+  is shared with a plain file server of another of his products, which the tunnel then served at this address. Port
+  8793 is the viewer's alone: a stopped viewer now gives an error page, never another product. A hung server (process
+  alive, not answering) is not caught. Health check: `cloudflared tunnel --config <wadi2d.yml> info wadi2d` lists a
+  connector and http://127.0.0.1:8793/api/stats answers; a 302 from the public address proves nothing (Access answers
+  at Cloudflare's edge with the tunnel dead).
 - The server refuses every request that came through Cloudflare without a valid Access token signed by his team
   (`keyvanlu-m.cloudflareaccess.com`); checked from outside: 403 on the page and the data. His Access application for the
   subdomain (Zero Trust > Access > Applications > Add > Self-hosted, subdomain wadi2d, domain omanfp.com, policy "Me")

@@ -1,0 +1,10 @@
+{
+  "port": 8793,
+  "workers": 3,
+  "run": "D:\\Mojtaba\\Renardet\\2224 WS11\\Wadi 2D test\\W2D test 1\\Output1\\Hybrid2D",
+  "python": "D:\\Mojtaba\\Renardet\\Wadi2D\\.venv\\Scripts\\python.exe",
+  "cloudflared": "C:\\Users\\mojtaba\\AppData\\Local\\cloudflared\\cloudflared.exe",
+  "tunnel": "wadi2d",
+  "tunnel_config": "C:\\Users\\mojtaba\\.cloudflared\\wadi2d.yml",
+  "tunnel_log": "C:\\Users\\mojtaba\\AppData\\Local\\cloudflared\\wadi2d.log"
+}
