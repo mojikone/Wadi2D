@@ -1,0 +1,353 @@
+{
+ "2D": {
+  "job": "D:\\Mojtaba\\Renardet\\Wadi2D\\W79 Block 2 four ways\\jobs\\rerun2_run1_full_2d_aligned.json",
+  "scenario": "D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\scenarios\\2D.wadi2d.json",
+  "rebuilt_job": "D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rebuilt\\rerun2_run1_full_2d_aligned\\job.json",
+  "model_type": "2d",
+  "import_words": [
+   "note: layer \"GGC_2_MERGE_HDSM\" added to the project from D:\\Mojtaba\\Renardet\\2224 WS11\\Batinah\\Block 2\\Hydrology\\Terrain\\GGC_2_MERGE_HDSM.tif",
+   "note: layer \"domain_no_rim\" added to the project from D:\\Mojtaba\\Renardet\\Wadi2D\\W79 Block 2 four ways\\inputs\\domain_no_rim.geojson",
+   "note: layer \"manning_hills_100\" added to the project from D:\\Mojtaba\\Renardet\\Wadi2D\\W79 Block 2 four ways\\runs\\inputs\\manning_hills_100.tif",
+   "note: layer \"suggested_breaklines\" added to the project from D:\\Mojtaba\\Renardet\\Wadi2D\\W79 Block 2 four ways\\runs\\inputs\\suggest\\suggested_breaklines.gpkg",
+   "note: layer \"CN_Include_Hill_Area\" added to the project from D:\\Mojtaba\\Renardet\\2224 WS11\\Batinah\\Block 2\\Hydrology\\HEC_HMS_Block_02\\Hydrology Data\\CN_Include_Hill_Area.tif",
+   "note: layer \"crest_line\" added to the project from D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rerun2_run1_full_2d_aligned_imported_inputs.gpkg",
+   "note: layer \"spillway\" added to the project from D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rerun2_run1_full_2d_aligned_imported_inputs.gpkg",
+   "note: layer \"boundaries\" added to the project from D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rerun2_run1_full_2d_aligned_imported_inputs.gpkg",
+   "note: layer \"design_lines\" added to the project from D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rerun2_run1_full_2d_aligned_imported_inputs.gpkg"
+  ],
+  "dock_comparison": [
+   "Hydrology: the dock cannot hold yet hydrology.curve_number",
+   "Simulation: the dock cannot hold yet outputs.live_every_s, run.checkpoint_every_s"
+  ],
+  "not_held_by_the_engines_reading": {
+   "Hydrology": [
+    "hydrology.curve_number"
+   ],
+   "Simulation": [
+    "outputs.live_every_s",
+    "run.checkpoint_every_s"
+   ]
+  },
+  "inline_layers": {
+   "boundaries": "D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rerun2_run1_full_2d_aligned_imported_inputs.gpkg|layername=boundaries",
+   "crest_line": "D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rerun2_run1_full_2d_aligned_imported_inputs.gpkg|layername=crest_line",
+   "design_lines": "D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rerun2_run1_full_2d_aligned_imported_inputs.gpkg|layername=design_lines",
+   "spillway": "D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rerun2_run1_full_2d_aligned_imported_inputs.gpkg|layername=spillway"
+  },
+  "sections": {
+   "terrain": [
+    "ready",
+    "DEM GGC_2_MERGE_HDSM \u00b7 cell 20 m \u00b7 domain domain_no_rim \u00b7 Manning from manning_hills_100"
+   ],
+   "mesh": [
+    "ready",
+    "The aligned centre mesh along the streams of suggested_breaklines"
+   ],
+   "hydrology": [
+    "ready",
+    "Curve number from CN_Include_Hill_Area"
+   ],
+   "tables": [
+    "ready",
+    "1 pattern \u00b7 1 curve"
+   ],
+   "storm": [
+    "ready",
+    "Depth 251 mm in 24 h, pattern \"Design pattern\""
+   ],
+   "reduction": [
+    "ready",
+    "2D: Area reduction at 100 km2 (0.913)"
+   ],
+   "structures": [
+    "ready",
+    "Crest lines, Spillways"
+   ],
+   "boundaries": [
+    "ready",
+    "4 lines \u00b7 4 normal"
+   ],
+   "points": [
+    "ready",
+    "10 lines and points from design_lines"
+   ],
+   "gauges": [
+    "optional",
+    "None: the run is compared with no record"
+   ],
+   "simulation": [
+    "ready",
+    "48 h \u00b7 automatic step, Courant 0.45 \u00b7 maps every 15 min"
+   ],
+   "run": [
+    "ready",
+    "Into W102 Block 2 models in the dock \u00b7 pixel maps after the run"
+   ],
+   "study": [
+    "optional",
+    "Design flows by drainage area: one run per storm area, started from here"
+   ]
+  }
+ },
+ "Lumped": {
+  "job": "D:\\Mojtaba\\Renardet\\Wadi2D\\W79 Block 2 four ways\\jobs\\rerun2_run2_hms_lumped.json",
+  "scenario": "D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\scenarios\\Lumped.wadi2d.json",
+  "rebuilt_job": "D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rebuilt\\rerun2_run2_hms_lumped\\job.json",
+  "model_type": "lumped",
+  "import_words": [
+   "note: layer \"boundaries\" added to the project from D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rerun2_run2_hms_lumped_imported_inputs.gpkg",
+   "3. Hydrology, the meteorologic file FM_200yr.met was chosen, its storm depth the job's; the rain itself is the Storm section's, as the job's own"
+  ],
+  "dock_comparison": [
+   "Hydrology: the dock cannot hold yet hydrology.curve_number",
+   "Simulation: the dock cannot hold yet outputs.live_every_s, run.checkpoint_every_s, run.lumped_only"
+  ],
+  "not_held_by_the_engines_reading": {
+   "Hydrology": [
+    "hydrology.curve_number"
+   ],
+   "Simulation": [
+    "outputs.live_every_s",
+    "run.checkpoint_every_s",
+    "run.lumped_only"
+   ]
+  },
+  "inline_layers": {
+   "boundaries": "D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rerun2_run1_full_2d_aligned_imported_inputs.gpkg|layername=boundaries",
+   "crest_line": "D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rerun2_run1_full_2d_aligned_imported_inputs.gpkg|layername=crest_line",
+   "design_lines": "D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rerun2_run1_full_2d_aligned_imported_inputs.gpkg|layername=design_lines",
+   "spillway": "D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rerun2_run1_full_2d_aligned_imported_inputs.gpkg|layername=spillway"
+  },
+  "sections": {
+   "terrain": [
+    "ready",
+    "DEM GGC_2_MERGE_HDSM \u00b7 cell 20 m \u00b7 domain domain_no_rim \u00b7 Manning from manning_hills_100"
+   ],
+   "mesh": [
+    "optional",
+    "One cell size everywhere, the one of Terrain"
+   ],
+   "hydrology": [
+    "ready",
+    "HMS project HEC_HMS_Block_02 \u00b7 104 subbasins, 104 lumped \u00b7 curve number from CN_Include_Hill_Area"
+   ],
+   "tables": [
+    "ready",
+    "1 pattern \u00b7 1 curve"
+   ],
+   "storm": [
+    "ready",
+    "Depth 251 mm in 24 h, pattern \"Design pattern\""
+   ],
+   "reduction": [
+    "ready",
+    "lumped: Area reduction at 100 km2 (0.913)"
+   ],
+   "structures": [
+    "optional",
+    "None: the terrain as the DEM has it"
+   ],
+   "boundaries": [
+    "ready",
+    "4 lines \u00b7 4 normal"
+   ],
+   "points": [
+    "optional",
+    "None: no hydrograph or level is recorded during the run"
+   ],
+   "gauges": [
+    "optional",
+    "None: the run is compared with no record"
+   ],
+   "simulation": [
+    "ready",
+    "48 h \u00b7 lumped step 5 min"
+   ],
+   "run": [
+    "ready",
+    "Into W102 Block 2 models in the dock \u00b7 pixel maps after the run"
+   ],
+   "study": [
+    "optional",
+    "Design flows by drainage area: one run per storm area, started from here"
+   ]
+  }
+ },
+ "Hybrid Lumped": {
+  "job": "D:\\Mojtaba\\Renardet\\Wadi2D\\W79 Block 2 four ways\\jobs\\rerun2_run3_hybrid_aligned.json",
+  "scenario": "D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\scenarios\\Hybrid Lumped.wadi2d.json",
+  "rebuilt_job": "D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rebuilt\\rerun2_run3_hybrid_aligned\\job.json",
+  "model_type": "hybrid_lumped",
+  "import_words": [
+   "note: layer \"boundaries\" added to the project from D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rerun2_run3_hybrid_aligned_imported_inputs.gpkg",
+   "note: layer \"design_lines\" added to the project from D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rerun2_run3_hybrid_aligned_imported_inputs.gpkg",
+   "3. Hydrology, the meteorologic file FM_200yr.met was chosen, its storm depth the job's; the rain itself is the Storm section's, as the job's own"
+  ],
+  "dock_comparison": [
+   "Hydrology: the dock cannot hold yet hydrology.curve_number, hydrology.inflows, hydrology.subbasins[].outlet, hydrology.subbasins[].storm_area_km2, hydrology.subbasins[].entry",
+   "Simulation: the dock cannot hold yet outputs.live_every_s, run.checkpoint_every_s"
+  ],
+  "not_held_by_the_engines_reading": {
+   "Hydrology": [
+    "hydrology.curve_number",
+    "hydrology.inflows",
+    "hydrology.subbasins[].outlet",
+    "hydrology.subbasins[].storm_area_km2",
+    "hydrology.subbasins[].entry"
+   ],
+   "Simulation": [
+    "outputs.live_every_s",
+    "run.checkpoint_every_s"
+   ]
+  },
+  "inline_layers": {
+   "boundaries": "D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rerun2_run1_full_2d_aligned_imported_inputs.gpkg|layername=boundaries",
+   "crest_line": "D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rerun2_run1_full_2d_aligned_imported_inputs.gpkg|layername=crest_line",
+   "design_lines": "D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rerun2_run3_hybrid_aligned_imported_inputs.gpkg|layername=design_lines",
+   "spillway": "D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rerun2_run1_full_2d_aligned_imported_inputs.gpkg|layername=spillway"
+  },
+  "sections": {
+   "terrain": [
+    "ready",
+    "DEM GGC_2_MERGE_HDSM \u00b7 cell 20 m \u00b7 domain domain_no_rim \u00b7 Manning from manning_hills_100"
+   ],
+   "mesh": [
+    "ready",
+    "The aligned centre mesh along the streams of suggested_breaklines"
+   ],
+   "hydrology": [
+    "ready",
+    "HMS project HEC_HMS_Block_02 \u00b7 104 subbasins, 26 lumped \u00b7 curve number from CN_Include_Hill_Area"
+   ],
+   "tables": [
+    "ready",
+    "1 pattern \u00b7 1 curve"
+   ],
+   "storm": [
+    "ready",
+    "Depth 251 mm in 24 h, pattern \"Design pattern\""
+   ],
+   "reduction": [
+    "ready",
+    "lumped: Area reduction at 100 km2 (0.913) \u00b7 2D: Area reduction at 100 km2 (0.913)"
+   ],
+   "structures": [
+    "optional",
+    "None: the terrain as the DEM has it"
+   ],
+   "boundaries": [
+    "ready",
+    "4 lines \u00b7 4 normal"
+   ],
+   "points": [
+    "ready",
+    "10 lines and points from design_lines"
+   ],
+   "gauges": [
+    "optional",
+    "None: the run is compared with no record"
+   ],
+   "simulation": [
+    "ready",
+    "48 h \u00b7 automatic step, Courant 0.45 \u00b7 maps every 15 min \u00b7 lumped step 5 min"
+   ],
+   "run": [
+    "ready",
+    "Into W102 Block 2 models in the dock \u00b7 pixel maps after the run"
+   ],
+   "study": [
+    "optional",
+    "Design flows by drainage area: one run per storm area, started from here"
+   ]
+  }
+ },
+ "Hybrid 2D": {
+  "job": "D:\\Mojtaba\\Renardet\\Wadi2D\\W79 Block 2 four ways\\jobs\\rerun2_run4_hybrid_2d_routing_aligned.json",
+  "scenario": "D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\scenarios\\Hybrid 2D.wadi2d.json",
+  "rebuilt_job": "D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rebuilt\\rerun2_run4_hybrid_2d_routing_aligned\\job.json",
+  "model_type": "hybrid_2d",
+  "import_words": [
+   "note: layer \"crest_line\" added to the project from D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rerun2_run4_hybrid_2d_routing_aligned_imported_inputs.gpkg",
+   "note: layer \"spillway\" added to the project from D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rerun2_run4_hybrid_2d_routing_aligned_imported_inputs.gpkg",
+   "note: layer \"boundaries\" added to the project from D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rerun2_run4_hybrid_2d_routing_aligned_imported_inputs.gpkg",
+   "note: layer \"design_lines\" added to the project from D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rerun2_run4_hybrid_2d_routing_aligned_imported_inputs.gpkg",
+   "3. Hydrology, the meteorologic file FM_200yr.met was chosen, its storm depth the job's; the rain itself is the Storm section's, as the job's own"
+  ],
+  "dock_comparison": [
+   "Hydrology: the dock cannot hold yet hydrology.curve_number, hydrology.subbasins[].storm_area_km2, hydrology.subbasins[].entry, hydrology.subbasins[].outlet",
+   "Simulation: the dock cannot hold yet outputs.live_every_s, run.checkpoint_every_s"
+  ],
+  "not_held_by_the_engines_reading": {
+   "Hydrology": [
+    "hydrology.curve_number",
+    "hydrology.subbasins[].storm_area_km2",
+    "hydrology.subbasins[].entry",
+    "hydrology.subbasins[].outlet"
+   ],
+   "Simulation": [
+    "outputs.live_every_s",
+    "run.checkpoint_every_s"
+   ]
+  },
+  "inline_layers": {
+   "boundaries": "D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rerun2_run1_full_2d_aligned_imported_inputs.gpkg|layername=boundaries",
+   "crest_line": "D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rerun2_run1_full_2d_aligned_imported_inputs.gpkg|layername=crest_line",
+   "design_lines": "D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rerun2_run3_hybrid_aligned_imported_inputs.gpkg|layername=design_lines",
+   "spillway": "D:\\Mojtaba\\Renardet\\Wadi2D\\W102 Block 2 models in the dock\\rerun2_run1_full_2d_aligned_imported_inputs.gpkg|layername=spillway"
+  },
+  "sections": {
+   "terrain": [
+    "ready",
+    "DEM GGC_2_MERGE_HDSM \u00b7 cell 20 m \u00b7 domain domain_no_rim \u00b7 Manning from manning_hills_100"
+   ],
+   "mesh": [
+    "ready",
+    "The aligned centre mesh along the streams of suggested_breaklines"
+   ],
+   "hydrology": [
+    "ready",
+    "HMS project HEC_HMS_Block_02 \u00b7 104 subbasins, 26 lumped \u00b7 curve number from CN_Include_Hill_Area"
+   ],
+   "tables": [
+    "ready",
+    "1 pattern \u00b7 1 curve"
+   ],
+   "storm": [
+    "ready",
+    "Depth 251 mm in 24 h, pattern \"Design pattern\""
+   ],
+   "reduction": [
+    "ready",
+    "lumped: Area reduction at 100 km2 (0.913) \u00b7 2D: Area reduction at 100 km2 (0.913)"
+   ],
+   "structures": [
+    "ready",
+    "Crest lines, Spillways"
+   ],
+   "boundaries": [
+    "ready",
+    "4 lines \u00b7 4 normal"
+   ],
+   "points": [
+    "ready",
+    "10 lines and points from design_lines"
+   ],
+   "gauges": [
+    "optional",
+    "None: the run is compared with no record"
+   ],
+   "simulation": [
+    "ready",
+    "48 h \u00b7 automatic step, Courant 0.45 \u00b7 maps every 15 min \u00b7 lumped step 5 min"
+   ],
+   "run": [
+    "ready",
+    "Into W102 Block 2 models in the dock \u00b7 pixel maps after the run"
+   ],
+   "study": [
+    "optional",
+    "Design flows by drainage area: one run per storm area, started from here"
+   ]
+  }
+ }
+}
