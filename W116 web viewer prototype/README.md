@@ -399,7 +399,12 @@ replay seamlessly, the site working as now meanwhile. Only the coarse layer can 
   8793 is the viewer's alone: a stopped viewer now gives an error page, never another product. A hung server (process
   alive, not answering) is not caught. Health check: `cloudflared tunnel --config <wadi2d.yml> info wadi2d` lists a
   connector and http://127.0.0.1:8793/api/stats answers; a 302 from the public address proves nothing (Access answers
-  at Cloudflare's edge with the tunnel dead).
+  at Cloudflare's edge with the tunnel dead). The task runs only while he is logged on to Windows (Interactive, no
+  stored password): after a restart or power cut the site stays down until he logs on, at the PC or by Remote
+  Desktop, then returns within a minute.
+- **Sign-in lasts 1 week (his "Yes extend", 2026-12-10):** the wadi2d application's session duration raised from
+  24 hours to 1 week; his "Me" policy follows the application's. His report that morning that the site was down was
+  the sign-in page after 24 hours; server, tunnel and keeper were fine.
 - **The public address from this PC without a login (his "1", 2026-12-09):** Access service token `claude-wadi2d`
   (1 year, to 9 Dec 2027) let in by the reusable policy `claude-service-token` (Action Service Auth) added to the
   wadi2d application beside his "Me"; its values in `%USERPROFILE%\.cloudflared\wadi2d_claude_token.json` (out of git);
