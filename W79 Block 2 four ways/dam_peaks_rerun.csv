@@ -1,0 +1,21 @@
+run,method,dam,arf_area_km2,arf_factor,inflow_peak_m3s,inflow_time_to_peak_h,inflow_volume_Mm3,outflow_peak_m3s,outflow_time_to_peak_h,outflow_volume_Mm3,inflow_source,outflow_source,ring_inflow_peak_m3s,ring_inflow_volume_Mm3
+1,"Full 2D, rain on the grid, dams as 2D pools",Bidah 03,100.0,0.913,581.1,12.51,3.821,0.0,,0.0,"pool balance: change of the water in the pool + dam-line outflow, 15-min means",dam line,634.9,3.541
+1,"Full 2D, rain on the grid, dams as 2D pools",Faydh 01,100.0,0.913,2320.8,12.26,14.883,0.0,,0.0,"pool balance: change of the water in the pool + dam-line outflow, 15-min means",dam line,2354.1,14.35
+1,"Full 2D, rain on the grid, dams as 2D pools",R5A,100.0,0.913,2075.0,12.76,22.813,604.4,14.46,13.318,"pool balance: change of the water in the pool + dam-line outflow, 15-min means",dam line,2126.2,23.925
+1,"Full 2D, rain on the grid, dams as 2D pools",R2A,100.0,0.913,3949.1,12.76,34.271,1134.5,14.07,19.031,"pool balance: change of the water in the pool + dam-line outflow, 15-min means",dam line,3762.4,34.405
+1,"Full 2D, rain on the grid, dams as 2D pools",Z4C,100.0,0.913,3249.0,13.76,41.681,3458.2,13.91,37.033,"pool balance: change of the water in the pool + dam-line outflow, 15-min means",dam line,3526.1,41.375
+2,"Full HMS way, all lumped, Basin 3 reservoirs",Bidah 03,20.971,0.9749,454.6,12.75,4.326,0.0,,0.0,lumped reservoir inflow,lumped reservoir outflow,,
+2,"Full HMS way, all lumped, Basin 3 reservoirs",Faydh 01,74.304,0.931,1240.2,13.17,15.231,0.0,,0.0,lumped reservoir inflow,lumped reservoir outflow,,
+2,"Full HMS way, all lumped, Basin 3 reservoirs",R5A,117.105,0.9046,1143.5,14.67,22.852,753.8,15.92,13.458,lumped reservoir inflow,lumped reservoir outflow,,
+2,"Full HMS way, all lumped, Basin 3 reservoirs",R2A,175.867,0.8758,1736.0,14.17,32.926,818.4,16.5,17.877,lumped reservoir inflow,lumped reservoir outflow,,
+2,"Full HMS way, all lumped, Basin 3 reservoirs",Z4C,211.085,0.8607,2101.1,15.42,39.178,2025.0,15.83,34.61,lumped reservoir inflow,lumped reservoir outflow,,
+3,"Hybrid, lumped reaches and reservoirs, 2D below the dams",Bidah 03,20.97,0.9749,454.6,12.75,4.326,0.0,,0.0,lumped reservoir inflow,lumped reservoir outflow,,
+3,"Hybrid, lumped reaches and reservoirs, 2D below the dams",Faydh 01,74.3,0.931,1240.2,13.17,15.231,0.0,,0.0,lumped reservoir inflow,lumped reservoir outflow,,
+3,"Hybrid, lumped reaches and reservoirs, 2D below the dams",R5A,117.1,0.9046,1143.5,14.67,22.852,753.8,15.92,13.458,lumped reservoir inflow,lumped reservoir outflow,,
+3,"Hybrid, lumped reaches and reservoirs, 2D below the dams",R2A,175.87,0.8758,1735.9,14.17,32.926,818.4,16.5,17.877,lumped reservoir inflow,lumped reservoir outflow,,
+3,"Hybrid, lumped reaches and reservoirs, 2D below the dams",Z4C,211.09,0.8607,2101.1,15.42,39.177,2025.0,15.83,34.61,lumped reservoir inflow,lumped reservoir outflow,,
+4,"Hybrid, lumped subbasins, all routing and the dams on the grid",Bidah 03,20.97,0.9749,446.5,13.26,4.326,0.0,,0.0,"pool balance: change of the water in the pool + dam-line outflow, 15-min means",dam line,450.0,4.325
+4,"Hybrid, lumped subbasins, all routing and the dams on the grid",Faydh 01,74.3,0.931,1220.8,13.76,15.224,0.0,,0.0,"pool balance: change of the water in the pool + dam-line outflow, 15-min means",dam line,1224.2,15.729
+4,"Hybrid, lumped subbasins, all routing and the dams on the grid",R5A,117.1,0.9046,1135.6,15.01,22.823,668.1,16.34,13.324,"pool balance: change of the water in the pool + dam-line outflow, 15-min means",dam line,1463.8,26.477
+4,"Hybrid, lumped subbasins, all routing and the dams on the grid",R2A,175.87,0.8758,1514.9,14.01,32.826,844.1,17.07,17.547,"pool balance: change of the water in the pool + dam-line outflow, 15-min means",dam line,1875.9,35.757
+4,"Hybrid, lumped subbasins, all routing and the dams on the grid",Z4C,211.09,0.8607,2077.6,16.01,39.135,2019.1,16.19,34.492,"pool balance: change of the water in the pool + dam-line outflow, 15-min means",dam line,2085.4,39.111
