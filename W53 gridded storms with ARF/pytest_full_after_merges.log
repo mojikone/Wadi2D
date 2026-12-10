@@ -1,0 +1,121 @@
+........................................................................ [  3%]
+........................................................................ [  6%]
+........................................................................ [ 10%]
+........................................................................ [ 13%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+....................FF....F............................................. [ 27%]
+............................................F........................... [ 30%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 44%]
+........................................................................ [ 47%]
+........................................................................ [ 51%]
+........................................................................ [ 54%]
+........................................................................ [ 57%]
+........................................................................ [ 61%]
+........................................................................ [ 64%]
+........................................................................ [ 68%]
+........................................................................ [ 71%]
+........................................................................ [ 74%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+........................................................................ [ 85%]
+........................................................................ [ 88%]
+........................................................................ [ 91%]
+........................................................................ [ 95%]
+........................................................................ [ 98%]
+.............................                                            [100%]
+================================== FAILURES ===================================
+__________________________________ test_nals __________________________________
+
+hms_project_dir = WindowsPath('D:/Mojtaba/Renardet/2224 WS11/Batinah/Block 2/Hydrology/HEC_HMS_Block_02')
+
+    def test_nals(hms_project_dir: Path) -> None:
+        model = load_nals(hms_project_dir / "HEC_HMS_Block_02.nals")
+>       assert len(model.analyses) == 13
+E       AssertionError: assert 39 == 13
+E        +  where 39 = len([Analysis(name='DA PMP B1', unknown=[], blocks=[], time_zone_id=None, time_zone_gmt_offset=-28800000, start_date='31 D...R5A', 'R2A', 'J2', 'R2', 'Z4C'], time_series_output='Save All', results_manager_start='', results_manager_end=''), ...])
+E        +    where [Analysis(name='DA PMP B1', unknown=[], blocks=[], time_zone_id=None, time_zone_gmt_offset=-28800000, start_date='31 D...R5A', 'R2A', 'J2', 'R2', 'Z4C'], time_series_output='Save All', results_manager_start='', results_manager_end=''), ...] = NalsFile(header=NalsHeader(name='HEC HMS Block 02', unknown=[], blocks=[], version='4.12', filepath_separator='\\'), a..., 'Bidah 03 Reservoir', 'Bidah 03'], time_series_output='Save All', results_manager_start='', results_manager_end='')]).analyses
+
+tests\hms\test_hms_block2.py:126: AssertionError
+_________________________ test_pdata_project_and_run __________________________
+
+hms_project_dir = WindowsPath('D:/Mojtaba/Renardet/2224 WS11/Batinah/Block 2/Hydrology/HEC_HMS_Block_02')
+
+    def test_pdata_project_and_run(hms_project_dir: Path) -> None:
+        tables = load_pdata(hms_project_dir / "HEC_HMS_Block_02.pdata")
+        assert tables.tables["ARF FM"].pathname == "//ARF FM/AREA-REDUCTION FACTOR///TABLE/"
+        project = load_project(hms_project_dir / "HEC_HMS_Block_02.hms")
+>       assert (len(project.mets), list(project.basins)) == (13, ["Basin 1"])
+E       AssertionError: assert (13, ['Basin ...', 'Basin 1']) == (13, ['Basin 1'])
+E         
+E         At index 1 diff: ['Basin 3', 'Basin 2', 'Basin 1'] != ['Basin 1']
+E         Use -v to get more diff
+
+tests\hms\test_hms_block2.py:136: AssertionError
+______________________________ test_paired_data _______________________________
+
+hms_project_dir = WindowsPath('D:/Mojtaba/Renardet/2224 WS11/Batinah/Block 2/Hydrology/HEC_HMS_Block_02')
+
+    def test_paired_data(hms_project_dir: Path) -> None:
+        tables = load_pdata(hms_project_dir / "HEC_HMS_Block_02.pdata").tables
+        with open_dss(hms_project_dir / "HEC_HMS_Block_02.dss") as file:
+>           assert file.record_count == 6
+E           assert 16 == 6
+E            +  where 16 = <wadi2d.hms.dss.DssFile object at 0x0000018D8DA0EDB0>.record_count
+
+tests\hms\test_hms_block2.py:200: AssertionError
+____________ test_whole_basin_replicates_and_the_report_is_written ____________
+
+replication = Replication(comparisons=[Comparison(analysis='DA PMP B1', point='S18', hms_peak=152.5946796, peak=152.59467957902743, ...d in these polygons', 'DA PMP B3': 'ValueError: no grid cell is centred in these polygons'}, points_without_results={})
+
+    def test_whole_basin_replicates_and_the_report_is_written(replication: Replication) -> None:
+        REPORT.parent.mkdir(parents=True, exist_ok=True)
+>       REPORT.write_text(render(replication, DAMS, ANALYSIS, PREAMBLE), encoding="utf-8", newline="\n")
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\hydrology\test_block2_replication.py:231: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+replication = Replication(comparisons=[Comparison(analysis='DA PMP B1', point='S18', hms_peak=152.5946796, peak=152.59467957902743, ...d in these polygons', 'DA PMP B3': 'ValueError: no grid cell is centred in these polygons'}, points_without_results={})
+dams = ['Faydh 01', 'Bidah 03', 'R5A', 'R2A', 'Z4C']
+reference_analysis = 'DA 100yr B1'
+preamble = '# HEC-HMS replication, Block 2\n\nWritten by `tests/hydrology/test_block2_replication.py`; do not edit by hand. The W... falling limb, then confirmed by the peaks; it is not a documented rule.\n  Without it the 5 yr peaks miss by 7.5 %.\n'
+
+    def render(replication: Replication, dams: list[str], reference_analysis: str, preamble: str) -> str:
+        """The Markdown report: summary per analysis, the dam sites, every error."""
+        analyses = replication.analyses
+        lines = [preamble.rstrip(), "", "## Summary per analysis", ""]
+        lines += ["| Analysis | Worst peak error % | At | Worst dam-site error % | At | Max time error, steps |"]
+        lines += ["|---|---|---|---|---|---|"]
+        lines += [_summary_row(replication, analysis, dams) for analysis in analyses]
+        lines += ["", f"## Dam sites, {reference_analysis}", ""]
+        lines += ["| Dam site | HMS m3/s | Wadi2D m3/s | Error % | Time error, steps |", "|---|---|---|---|---|"]
+        for row in replication.of(reference_analysis, dams):
+            lines.append(
+                f"| {row.point} | {row.hms_peak:.2f} | {row.peak:.2f} | {row.error_percent:+.4f} | {row.time_steps} |"
+            )
+        lines += ["", "## Peak error at every analysis point, %", ""]
+        short = [analysis.split()[1] for analysis in analyses]
+        lines += ["| Point | " + " | ".join(short) + " |", "|---|" + "---|" * len(short)]
+        for point in replication.points:
+>           cells = [f"{replication.of(a, [point])[0].error_percent:+.3f}" for a in analyses]
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           IndexError: list index out of range
+
+wadi2d\hydrology\replication.py:259: IndexError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\cupy\_environment.py:286
+  D:\Mojtaba\Renardet\Wadi2D\.venv\Lib\site-packages\cupy\_environment.py:286: UserWarning: CUDA path could not be detected. Set CUDA_PATH environment variable if CuPy fails to load.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/hms/test_hms_block2.py::test_nals - AssertionError: assert 39 == 13
+FAILED tests/hms/test_hms_block2.py::test_pdata_project_and_run - AssertionEr...
+FAILED tests/hms/test_hms_block2.py::test_paired_data - assert 16 == 6
+FAILED tests/hydrology/test_block2_replication.py::test_whole_basin_replicates_and_the_report_is_written
+exit 1
